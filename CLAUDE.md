@@ -1194,6 +1194,22 @@ Each behind its own toggle, so at most one is open.
   copies**: `on_hold` has no rank of its own, so without it
   `negotiation → on_hold → calling` reads as two legal moves and launders a
   reversal.
+  **The RFQ desk gate (owner's ruling, 2026-10-31):** while the desk is live,
+  a lead before RFQ Raised (Calling / Presentation / Joinery follow-up) can't
+  be moved by hand to RFQ Raised **or past it** (Quote submission,
+  Negotiation) by anyone but the owner (`canSkipRfqDesk`) — only an approved
+  RFQ moves it. On hold / Won / Lost stay open, and a lead already at RFQ
+  Raised or later is untouched. Found by the 31 Oct audit: every RFQ Raised
+  logged since launch had reached the desk, but 12 leads had been tapped to
+  RFQ Raised with no RFQ logged at all — "I raised it and it never reached the
+  technical check". Rule: `isPastRfqGateMove` (`stageProgress.js`), switch:
+  `useRfqDeskLive()` (unknown reads as live); the chips are greyed with a note
+  linking to `/activity?lead=<id>&type=rfq_raised`. Enforced by
+  `enforce_owner_only_stage_change()` (`migration_rfq_desk_stage_gate.sql`),
+  which `stageProgress.test.js` reads to keep the two in step.
+  **A disabled `.vip-chip-select` is faded** (opacity .4): its reason is a
+  `title` tooltip a phone never shows, and at full colour a backward chip used
+  to read as a button that silently did nothing.
 * **Set follow-up** — mounts the **same `FollowUpForm`** Home uses, so a
   reminder set from a lead is a real `follow_ups` row with a real push. Two
   differences: `lead` is passed in so the picker isn't rendered, and
@@ -2056,6 +2072,19 @@ reopening of the old rule.
   lead's desk rows; if every fresh one was sent back it shows the latest
   attempt). The RFQ target was already right — approval credits "the fresh
   one it corrects" — and is unchanged.
+  **A new RFQ REPLACES the one still waiting at the technical check** (owner's
+  ruling, 2026-11-30 — six times since launch a second RFQ was logged while the
+  first waited, putting both in the queue with the second reading "R1").
+  `rfq_from_activity()` withdraws any `with_technical` RFQ on the lead
+  (`migration_rfq_replace_waiting.sql`); RFQs past the check are untouched. A
+  replaced RFQ never passed, so it is set aside like a technical send-back (the
+  replacement of a Fresh one is Fresh; revision numbers skip it). **No column
+  records it:** replaced = withdrawn, never approved, and `withdrawn_at` equals
+  another RFQ's `raised_at` on the lead (one transaction) — `isReplacedRfq`
+  (`rfqKind.js`) and the SQL read the same three facts; a hand withdrawal still
+  counts as prior. Log Activity says "…is still at the technical check. Logging
+  this one replaces it." before saving (desk on only), the success card says it
+  was withdrawn, and Lead Detail's RFQ card reads **Replaced**.
   **A fresh RFQ auto-advances the lead to RFQ Raised**, writing a real
   `stage_history` row alongside the `leads` update (`changed_by` the real
   actor, which matters when a coordinator logs on an exec's behalf). It
@@ -3111,6 +3140,7 @@ default. `roles.js` exports `canCreateLead`, `canLogActivity`,
 `canSeeTeamDirectory`, `canOpenEmployeeProfiles`, `canSeeMyArchitects`,
 `canSeeArchitectNetwork`, `canSeeBdmFollowUps`, `canOpenArchitectProfiles`,
 `canExportLeads`, `canFilterLeadsByBdm`, `canSeeTeamReport`, `canSetQuoteValue`, `canOverrideDeskQuote`,
+`canSkipRfqDesk`,
 `canSeeSalesDashboard`, `canSearch`, `canOpenLeads`,
 `canReviewRfqs`, `canEstimateRfqs`, `canSeeRfqDesk`, `isBdm`,
 `isRfqDeskRole` and `rolesWith(capability)`; `BottomNav` and `App.jsx` both read them.
@@ -3532,7 +3562,11 @@ agree). **Approve (two taps) and Send back (optional note) are ONE component,
 Detail re-reads the lead (`fetchLeadAfterRfqMove`), since the database moved
 its stage. A click on an RFQ that moved on (23514 / P0002,
 `isRfqMovedOnError`) drops the row with the database's own message.
-`RfqUpdatesCard` also lists `rfq_bounced` for whoever approved. **`supabaseFetch.js` now
+`RfqUpdatesCard` also lists `rfq_bounced` for whoever approved. **Both desk
+queues re-ask every minute while on screen** (`DESK_QUEUE_REFRESH_MS`,
+2026-10-31) — the desk keeps Today open all day, so the usual "refresh on
+returning to the app" never fired and a new RFQ sat unseen until a click.
+**`supabaseFetch.js` now
 invalidates the cache after a WRITING RPC** (`isWriteRequest`: every `rfq_*`
 function and `delete_lead_totally`) — every other `/rpc/` is still a read; a
 new function that writes belongs in that list.
@@ -3897,7 +3931,9 @@ with no error. The layered order is:
    it**) → `migration_rfq_desk.sql` (RFQ-DESK.md Step 1) →
    `migration_rfq_desk_advance_fix.sql` → `migration_rfq_desk_reporting.sql` →
    `migration_rfq_desk_in_process.sql` (re-run it after any re-run of
-   `migration_rfq_desk.sql`, which restores the old "every desk lead" body)
+   `migration_rfq_desk.sql`, which restores the old "every desk lead" body) →
+   `migration_rfq_desk_stage_gate.sql` (re-run it after any re-run of a file
+   that defines `enforce_owner_only_stage_change()`)
 9. `migration_rls_per_row_fixes.sql` (2026-09-22) — **must stay the last
    file that defines its 49 policies** (parties, sites, employees, products,
    areas, site_contacts, loss_reasons, targets, lead_change_log,
@@ -3986,6 +4022,34 @@ it leaves orphaned Auth logins to clean up by hand; scripting that risks
 removing your own login.
 
 ### Outstanding migrations
+
+* **`migration_rfq_replace_waiting.sql`** (2026-11-30, **run by the owner the
+  same day, its check returned true; the matching app code was not yet deployed
+  then**) — a new RFQ Raised withdraws the lead's RFQ still at the technical
+  check (see ActivityLog → RFQ Raised). Until that deploy, the old form saves
+  the replacement as Revised and gives no warning. Function body only: a **full re-creation of `rfq_from_activity()`**
+  over `migration_rfq_fresh_after_send_back.sql`'s. **Re-running that file,
+  `migration_lead_products.sql` or `migration_rfq_desk.sql` removes the rule —
+  re-run this file straight after.** Not yet driven live: as a test exec, log
+  two RFQs on one test lead; the first must read Replaced, the second Fresh,
+  and only the second sit in the technical queue. Its companion one-off (not a
+  migration, kept out of this public repo because it names a client, **run
+  2026-11-30**: #190 fresh / sent back, #191 fresh / revision 0 / counted)
+  relabelled lead #1921's approved RFQ #191 as Fresh.
+
+* **`migration_rfq_desk_stage_gate.sql`** (2026-10-31, **not yet run**; safe
+  before or after the deploy — the app greys the chips either way, and until it
+  runs the database still accepts a hand move to RFQ Raised) — the RFQ desk
+  stage gate (see Quick actions → Change stage). Function body only: a **full
+  re-creation of `enforce_owner_only_stage_change()`** from
+  `migration_rfq_desk.sql`'s body (desk exit, role list, BDM pool rule, won/lost
+  rule, on-hold ranking and forward-only rule kept) plus the gate. **Re-running
+  `migration_rfq_desk.sql`, `migration_bdm_role.sql`, `migration_bdm_handoff.sql`,
+  `migration_retire_measurements_design_discussion.sql` or
+  `migration_lead_remarks_and_lixil_notify.sql` removes the gate — re-run this
+  file straight after.** Verify as a real session (never the SQL Editor, which
+  has no `auth.uid()`): the test exec tapping RFQ Raised on a Calling lead must
+  be refused; the owner must not.
 
 * **`migration_rfq_fresh_after_send_back.sql`** (2026-10-09, **run by the
   owner the same day, reported fine**; its CHECKS block was not read back; safe
@@ -4618,6 +4682,10 @@ Today 9–11 ms, Dashboard 26–37 ms, 0 requests; nothing remembered, Today
   is state seeded from the query in an effect and re-seeded on refresh.
 * **A successful write re-fetches whatever is on screen** —
   `invalidateAllQueries()` also calls `queryClient.invalidateQueries()`.
+* **`refetchInterval`** (the desk queues only): re-asks on a timer while the
+  page is visible, never in a hidden tab. Such a query refreshes **quietly**
+  (`meta.quiet`) — the pill doesn't flash "Updating…" each minute — but a failed
+  refresh still reads "Not updated".
 * **Retries:** one extra try after 4s (`retry: 1`), on top of supabaseFetch's
   immediate transport retries — a first load that hit a momentary 500 fills
   itself in (seen live on a manager's Today).

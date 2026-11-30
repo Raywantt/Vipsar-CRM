@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
 import {
   hasStandingPriorRfq,
+  isReplacedRfq,
   isSetAsideRfq,
+  rfqsBeingReplaced,
   rfqKindForLead,
   shouldAdvanceToRfq,
   summariseRfqHistory,
@@ -101,6 +104,74 @@ describe('isSetAsideRfq', () => {
     expect(isSetAsideRfq({ status: 'sent_back', sent_back_from: 'estimation' })).toBe(false)
     expect(isSetAsideRfq({ status: 'with_technical', sent_back_from: null })).toBe(false)
     expect(isSetAsideRfq(null)).toBe(false)
+  })
+})
+
+// Owner's ruling, 2026-11-30: a new RFQ replaces the one still waiting at the
+// technical check, and the replaced one never counted.
+describe('an RFQ replaced while waiting at the technical check', () => {
+  const T1 = '2026-11-27T11:30:12.399522+00:00'
+  const T2 = '2026-11-27T11:45:29.763356+00:00'
+  const T3 = '2026-11-28T09:00:00.000001+00:00'
+  const row = (id, raised_at, status, extra = {}) => ({
+    id, activity_id: id, raised_at, status, sent_back_from: null, approved_at: null, withdrawn_at: null, ...extra,
+  })
+  const replaced = row(1, T1, 'withdrawn', { withdrawn_at: T2 })
+  const waiting = row(2, T2, 'with_technical')
+
+  it('is recognised by being withdrawn the instant another RFQ was raised', () => {
+    expect(isReplacedRfq(replaced, [replaced, waiting])).toBe(true)
+  })
+
+  it('is not a hand withdrawal, an approved one, or one that is still open', () => {
+    const byHand = row(1, T1, 'withdrawn', { withdrawn_at: T3 })
+    expect(isReplacedRfq(byHand, [byHand, waiting])).toBe(false)
+    const approved = { ...replaced, approved_at: T1 }
+    expect(isReplacedRfq(approved, [approved, waiting])).toBe(false)
+    expect(isReplacedRfq(waiting, [replaced, waiting])).toBe(false)
+    expect(isReplacedRfq(null, [])).toBe(false)
+  })
+
+  it('names the waiting RFQs a new one will replace', () => {
+    expect(rfqsBeingReplaced([replaced, waiting]).map((r) => r.id)).toEqual([2])
+    expect(rfqsBeingReplaced(null)).toEqual([])
+  })
+
+  it('classes the replacement of a fresh RFQ as fresh', () => {
+    const first = row(1, T1, 'with_technical')
+    const prior = hasStandingPriorRfq([1], [first], { replacesWaiting: true })
+    expect(rfqKindForLead('calling', prior)).toBe(FRESH_RFQ)
+    // With the desk off nothing is replaced, so the earlier one stands.
+    expect(hasStandingPriorRfq([1], [first])).toBe(true)
+  })
+
+  it('stays fresh through a second replacement and a later send-back', () => {
+    expect(hasStandingPriorRfq([1, 2], [replaced, waiting], { replacesWaiting: true })).toBe(false)
+    const sentBack = { ...waiting, status: 'sent_back', sent_back_from: 'technical' }
+    expect(hasStandingPriorRfq([1, 2], [replaced, sentBack])).toBe(false)
+  })
+
+  it('keeps a replaced revision a revision when an earlier RFQ stands', () => {
+    const quoted = row(1, T1, 'quoted', { approved_at: T1 })
+    const waitingRevision = row(2, T2, 'with_technical')
+    expect(hasStandingPriorRfq([1, 2], [quoted, waitingRevision], { replacesWaiting: true })).toBe(true)
+  })
+
+  it('hands the Fresh date to the replacement and counts no extra revision', () => {
+    const act = (id, created_at, rfq_kind) => ({ id, activity_type: 'rfq_raised', created_at, rfq_kind })
+    const s = summariseRfqHistory([act(2, T2, 'fresh'), act(1, T1, 'fresh')], {}, [replaced, waiting])
+    expect(s.freshAt).toBe(T2)
+    const revisions = summariseRfqHistory([act(2, T2, 'revised'), act(1, T1, 'revised')], {}, [replaced, waiting])
+    expect(revisions.revisedCount).toBe(1)
+  })
+
+  // The database decides the same thing (rfq_from_activity()).
+  it('matches the migration that withdraws it', () => {
+    const sql = readFileSync(new URL('../../Schema/migration_rfq_replace_waiting.sql', import.meta.url), 'utf8')
+    expect(sql).toMatch(/SET status = 'withdrawn', withdrawn_at = now\(\)/)
+    expect(sql).toMatch(/AND status = 'with_technical'/)
+    expect(sql).toMatch(/s\.status = 'withdrawn' AND s\.approved_at IS NULL/)
+    expect(sql).toMatch(/n\.raised_at = s\.withdrawn_at/)
   })
 })
 

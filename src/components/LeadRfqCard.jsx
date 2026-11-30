@@ -21,6 +21,7 @@ import {
   rfqProductsLabel,
   sortRfqsNewestFirst,
 } from '../lib/rfqDesk'
+import { isReplacedRfq } from '../lib/rfqKind'
 import { useProductMap } from '../hooks/useProductMap'
 import { markQuoteSentToClient, startPriceRevision } from '../lib/rfqQueries'
 
@@ -132,6 +133,7 @@ function LeadRfqCard({
           <RfqRow
             key={rfq.id}
             rfq={rfq}
+            replaced={isReplacedRfq(rfq, rfqs)}
             lead={lead}
             viewer={viewer}
             isCurrentQuote={rfq.id === currentQuoteId}
@@ -169,6 +171,7 @@ function LeadRfqCard({
 
 function RfqRow({
   rfq,
+  replaced,
   lead,
   viewer,
   isCurrentQuote,
@@ -242,7 +245,7 @@ function RfqRow({
       <div className="vip-rfq-row-head">
         <span className="vip-rfq-rev">{revisionLabel(rfq)}</span>
         <span className="vip-pill" style={{ background: tone.bg, color: tone.fg }}>
-          {rfqStatusLabel(rfq.status)}
+          {replaced ? 'Replaced' : rfqStatusLabel(rfq.status)}
         </span>
         {age && (
           <span className="vip-rfq-age">{isRfqOpen(rfq) ? `waiting ${age}` : age === 'today' ? 'today' : `${age} ago`}</span>
@@ -333,7 +336,7 @@ function RfqRow({
 
       {rfq.status === RFQ_STATUS.WITHDRAWN && (
         <div className="vip-rfq-facts">
-          Withdrawn {shortDay(rfq.withdrawn_at)}
+          {replaced ? 'Replaced by a newer RFQ' : 'Withdrawn'} {shortDay(rfq.withdrawn_at)}
           {firstName(rfq.withdrawer) ? ` by ${firstName(rfq.withdrawer)}` : ''}
         </div>
       )}

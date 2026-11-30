@@ -508,6 +508,10 @@ a.vip-avatar:hover { text-decoration: none; color: var(--vip-on-shell); }
   background: var(--vip-surface); border: 1px solid var(--vip-line); color: var(--vip-body);
 }
 .vip-chip-select[aria-pressed='true'] { border-color: currentColor; }
+/* A chip that can't be picked (a backward move for a rep, a stage the RFQ desk
+   gates) must LOOK off: its reason is a title tooltip, which a phone never
+   shows, so at full colour it read as a button that silently did nothing. */
+.vip-chip-select:disabled { opacity: .4; cursor: not-allowed; }
 .vip-chip-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
 
 /* ---------- 7. Segmented controls (tabs, date range, filters) ----------- */

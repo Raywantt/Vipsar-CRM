@@ -33,7 +33,14 @@ class SupabaseResultError extends Error {
 // `persist: false` keeps a query in memory only — for a large payload that is
 // only ever a fallback (useAttentionBuckets' download-everything path), which
 // isn't worth writing to the device.
-export function useCachedQuery(key, fetchFn, { enabled = true, staleTime, persist = true } = {}) {
+//
+// `refetchInterval` (ms) re-asks on a timer while the page is VISIBLE — for a
+// work queue someone keeps open in front of them all day (the RFQ desk), where
+// the usual "refresh on returning to the app" never fires. A hidden tab doesn't
+// poll (TanStack's refetchIntervalInBackground stays false). Such a query
+// refreshes QUIETLY once it has an answer — the header pill doesn't flash
+// "Updating…" every minute — but a failed refresh still reads "Not updated".
+export function useCachedQuery(key, fetchFn, { enabled = true, staleTime, persist = true, refetchInterval } = {}) {
   const query = useQuery({
     queryKey: scopedKey(key),
     queryFn: async () => {
@@ -43,7 +50,8 @@ export function useCachedQuery(key, fetchFn, { enabled = true, staleTime, persis
     },
     enabled,
     ...(staleTime != null ? { staleTime } : {}),
-    meta: { persist },
+    ...(refetchInterval ? { refetchInterval } : {}),
+    meta: { persist, quiet: Boolean(refetchInterval) },
   })
 
   let result
@@ -79,7 +87,9 @@ function computeSyncState() {
   let stale = false
   for (const q of queries) {
     if (!q.getObserversCount()) continue // not on screen
-    if (q.state.fetchStatus === 'fetching') updating = true
+    if (q.state.fetchStatus === 'fetching') {
+      if (!(q.meta?.quiet && q.state.data !== undefined)) updating = true
+    }
     else if (q.state.status === 'error' || q.state.errorUpdatedAt > q.state.dataUpdatedAt) stale = true
   }
   return updating ? 'updating' : stale ? 'stale' : 'synced'

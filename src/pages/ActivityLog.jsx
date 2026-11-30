@@ -8,11 +8,18 @@ import PartySearchOrCreate from '../components/PartySearchOrCreate'
 import NumPadInput from '../components/NumPadInput'
 import { LOGGABLE_ACTIVITY_TYPES, ACTIVITY_LABELS, ACCOMPANIABLE_ACTIVITY_TYPES } from '../lib/activityTypes'
 import { PICKABLE_MEETING, meetingTypeForStage } from '../lib/meetingBucket'
-import { FRESH_RFQ, RFQ_KIND_LABELS, hasStandingPriorRfq, rfqKindForLead, shouldAdvanceToRfq } from '../lib/rfqKind'
+import {
+  FRESH_RFQ,
+  RFQ_KIND_LABELS,
+  hasStandingPriorRfq,
+  rfqKindForLead,
+  rfqsBeingReplaced,
+  shouldAdvanceToRfq,
+} from '../lib/rfqKind'
 import { stageLabel } from '../lib/leadStageOptions'
 import { SITE_STAGE_OPTIONS } from '../lib/siteStageOptions'
 import { MEETING_LOCATION_OPTIONS, meetingLocationLabel } from '../lib/meetingLocationOptions'
-import { formatTimeRange } from '../lib/format'
+import { formatDateShort, formatTimeRange } from '../lib/format'
 import { todayISO } from '../lib/followupDates'
 import { createFollowUp, markFollowUpDone } from '../lib/followUpQueries'
 import { logsActivityOnBehalf, logsActivityOnTeamLeads, isBdm } from '../lib/roles'
@@ -71,22 +78,26 @@ async function resolvePausedAtStage(leadId) {
 // function's own comment for why: stage alone can't be trusted as evidence an
 // RFQ already happened). An RFQ the Production Executive sent back from the
 // technical check doesn't stand: the corrected one is the lead's fresh RFQ
-// (owner's ruling, 2026-10-09). Two small reads, resolved by rfqKind.js.
-async function hasPriorRfqActivity(leadId) {
+// (owner's ruling, 2026-10-09). Nor does one still waiting there, when the new
+// RFQ goes to the desk: it is about to be replaced (owner's ruling,
+// 2026-11-30). Two small reads, resolved by rfqKind.js. `waiting` is what will
+// be replaced, so the form can say so.
+async function resolvePriorRfqs(leadId, goesToDesk) {
   const { activityIds, deskRfqs } = await fetchPriorRfqsForKind(leadId)
-  return hasStandingPriorRfq(activityIds, deskRfqs)
+  return {
+    hasPrior: hasStandingPriorRfq(activityIds, deskRfqs, { replacesWaiting: goesToDesk }),
+    waiting: goesToDesk ? rfqsBeingReplaced(deskRfqs) : [],
+  }
 }
 
 // What an RFQ Raised promises about its approval, once the RFQ desk is on —
 // read by the hint before saving and the success card after, so the two say
 // the same thing. Only a FRESH RFQ counts toward the target (RFQ-DESK.md §3) —
 // once per lead, on the day the lead's first RFQ passes (Step 6,
-// rfqs.counts_toward_target). A revision only counts when it is the
-// correction of a fresh one that never passed — and the correction of one the
-// technical check SENT BACK is itself Fresh now (hasStandingPriorRfq), so what
-// is left is a revision of one still waiting, which this form can't see
-// cheaply, so a revision still promises nothing. Any kind moves a lead still
-// before RFQ Raised.
+// rfqs.counts_toward_target). The correction of a fresh one that never passed
+// (sent back by the technical check, or replaced while waiting there) is
+// itself Fresh (hasStandingPriorRfq), so a revision promises nothing. Any kind
+// moves a lead still before RFQ Raised.
 function deskApprovalNote(isFresh, leadBeforeRfq) {
   if (isFresh) {
     return ` It counts toward the RFQ target${leadBeforeRfq ? ', and the lead moves to RFQ Raised,' : ''} once it's approved.`
@@ -184,6 +195,9 @@ function ActivityLog() {
   // and re-resolved fresh inside handleSubmit itself for the actual write,
   // since the on_hold branch needs an async lookup this can't wait on.
   const [resolvedRfqKind, setResolvedRfqKind] = useState(null)
+  // The lead's RFQs still waiting at the technical check — logging another
+  // withdraws them, and the form says so before the rep taps Log it.
+  const [waitingRfqs, setWaitingRfqs] = useState([])
   // RFQ Raised's two facts for the desk (RFQ-DESK.md §3 "What it changes for
   // sales"): how many windows, and which products (one or more — the lead's
   // own list, below). Both required on this form; the
@@ -333,25 +347,27 @@ function ActivityLog() {
   // lookup to know what it paused at; every other case resolves instantly.
   // This is display-only — handleSubmit resolves its own copy for the
   // actual write, so a slow network never risks writing a stale guess.
+  const deskLive = isDeskLive(deskSettings)
   useEffect(() => {
-    if (activityType !== 'rfq_raised' || !selectedLead) {
-      setResolvedRfqKind(null)
-      return
-    }
+    setResolvedRfqKind(null)
+    setWaitingRfqs([])
+    if (activityType !== 'rfq_raised' || !selectedLead) return
     let cancelled = false
     async function resolve() {
       const stage =
         selectedLead.current_stage === 'on_hold'
           ? await resolvePausedAtStage(selectedLead.id)
           : selectedLead.current_stage ?? 'calling'
-      const priorRfq = await hasPriorRfqActivity(selectedLead.id)
-      if (!cancelled) setResolvedRfqKind(rfqKindForLead(stage, priorRfq))
+      const prior = await resolvePriorRfqs(selectedLead.id, deskLive)
+      if (cancelled) return
+      setResolvedRfqKind(rfqKindForLead(stage, prior.hasPrior))
+      setWaitingRfqs(prior.waiting)
     }
     resolve()
     return () => {
       cancelled = true
     }
-  }, [activityType, selectedLead])
+  }, [activityType, selectedLead, deskLive])
 
   const isOfficeDay = activityType === 'office_day'
   const isSiteVisit = activityType === 'site_visit'
@@ -404,7 +420,6 @@ function ActivityLog() {
   const resolvedMeetingType =
     isClientMeeting && selectedLead ? meetingTypeForStage(selectedLead.current_stage) : null
   const isRfqRaised = activityType === 'rfq_raised'
-  const deskLive = isDeskLive(deskSettings)
   // Whether this RFQ moves the lead to RFQ Raised stage — only ever for a lead
   // genuinely sitting before it in the funnel right now (never
   // on_hold/won/lost, see shouldAdvanceToRfq). Uses the lead's real current
@@ -605,18 +620,22 @@ function ActivityLog() {
     // at the moment of the insert, and this decides whether the form ALSO
     // moves the lead — the two must not both do it, or both skip it. If the
     // read fails, the answer from page load stands; if that never came either,
-    // the form behaves as it did before the desk existed (the lead moves here,
-    // and an approval later finds it already at RFQ Raised — harmless).
+    // the desk is taken to be ON (it has been since 2026-10-06): the form
+    // moving the lead itself would now be refused by the stage gate
+    // (migration_rfq_desk_stage_gate.sql), sinking the rest of the lead update.
     let sendsToDesk = false
+    let replacedCount = 0
     if (activityType === 'rfq_raised' && selectedLead) {
       const stageForClassification =
         selectedLead.current_stage === 'on_hold'
           ? await resolvePausedAtStage(selectedLead.id)
           : selectedLead.current_stage ?? 'calling'
-      const priorRfq = await hasPriorRfqActivity(selectedLead.id)
-      finalRfqKind = rfqKindForLead(stageForClassification, priorRfq)
       const { data: settingsNow } = await fetchRfqDeskSettings()
-      sendsToDesk = settingsNow ? isDeskLive(settingsNow) : deskLive
+      sendsToDesk = settingsNow ? isDeskLive(settingsNow) : deskSettings ? deskLive : true
+      // Read before the insert: the trigger behind it withdraws what waits.
+      const prior = await resolvePriorRfqs(selectedLead.id, sendsToDesk)
+      finalRfqKind = rfqKindForLead(stageForClassification, prior.hasPrior)
+      replacedCount = prior.waiting.length
       willAdvanceToRfq =
         !sendsToDesk &&
         !loggingOnTeamLead &&
@@ -890,7 +909,7 @@ function ActivityLog() {
     }
 
     setSubmitting(false)
-    setResult({ activity, warnings, stageMovedToRfq, reminderClosed, deskOutcome })
+    setResult({ activity, warnings, stageMovedToRfq, reminderClosed, deskOutcome, replacedCount })
   }
 
   if (result) {
@@ -974,6 +993,9 @@ function ActivityLog() {
         {result.stageMovedToRfq && <p className="vip-form-note">Stage moved to RFQ Raised.</p>}
         {result.deskOutcome != null && (
           <p className="vip-form-note">Sent to the technical check.{result.deskOutcome}</p>
+        )}
+        {result.replacedCount > 0 && (
+          <p className="vip-form-note">The earlier RFQ waiting at the technical check was withdrawn.</p>
         )}
         {result.reminderClosed && <p className="vip-form-note">Reminder closed.</p>}
         {notes && <p className="vip-form-note">Notes: {notes}</p>}
@@ -1409,6 +1431,12 @@ function ActivityLog() {
                       ? ' — the lead will move to RFQ Raised stage.'
                       : '.'}
                 </div>
+              )}
+              {isRfqRaised && waitingRfqs.length > 0 && (
+                <p className="vip-form-note" role="status">
+                  The RFQ raised {formatDateShort(waitingRfqs[0].raised_at)} is still at the technical check. Logging this
+                  one replaces it.
+                </p>
               )}
               {activityType === 'booking_update' && (
                 <label className="vip-field">

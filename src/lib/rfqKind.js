@@ -78,17 +78,45 @@ export function isSetAsideRfq(deskRfq) {
   return deskRfq?.status === 'sent_back' && deskRfq?.sent_back_from === 'technical'
 }
 
+// A new RFQ Raised withdraws the one still waiting at the technical check
+// (owner's ruling, 2026-11-30 — rfq_from_activity() in
+// migration_rfq_replace_waiting.sql). Such a replaced RFQ never passed either.
+// Nothing stores the fact: it is withdrawn, never approved, and was withdrawn
+// at the very instant another RFQ on the lead was raised (one transaction). An
+// RFQ withdrawn by hand matches no other row's raised_at. `deskRfqs` is every
+// desk row on the lead; the SQL reads the same three facts.
+export function isReplacedRfq(deskRfq, deskRfqs) {
+  if (deskRfq?.status !== 'withdrawn' || deskRfq.approved_at || !deskRfq.withdrawn_at) return false
+  return (deskRfqs ?? []).some((other) => other.id !== deskRfq.id && other.raised_at === deskRfq.withdrawn_at)
+}
+
+// The RFQs on the lead that logging a new one will replace.
+export function rfqsBeingReplaced(deskRfqs) {
+  return (deskRfqs ?? []).filter((r) => r.status === 'with_technical')
+}
+
+// Activity ids of the desk RFQs that never passed the technical check.
+function setAsideActivityIds(deskRfqs) {
+  return new Set(
+    (deskRfqs ?? [])
+      .filter((r) => r.activity_id != null && (isSetAsideRfq(r) || isReplacedRfq(r, deskRfqs)))
+      .map((r) => r.activity_id)
+  )
+}
+
 // Whether any earlier RFQ Raised activity on the lead still stands — the
 // `hasPriorRfq` rfqKindForLead wants. `priorActivityIds` is every RFQ Raised
 // activity the lead has; `deskRfqs` the lead's desk rows. An activity with no
 // desk row (logged before the desk was live, or while it was off) always
-// stands, as does one still waiting, approved, quoted or withdrawn — so
-// "sent back, sent back again, raised a third time" stays fresh until one
-// passes, and everything else is classed exactly as before.
-export function hasStandingPriorRfq(priorActivityIds, deskRfqs) {
-  const setAside = new Set(
-    (deskRfqs ?? []).filter((r) => r.activity_id != null && isSetAsideRfq(r)).map((r) => r.activity_id)
-  )
+// stands, as does one approved, quoted or withdrawn by hand. Set aside: one the
+// technical check sent back, one already replaced, and — when this new RFQ goes
+// to the desk (`replacesWaiting`) — the one it is about to replace. So "sent
+// back, raised again, replaced" stays fresh until one passes.
+export function hasStandingPriorRfq(priorActivityIds, deskRfqs, { replacesWaiting = false } = {}) {
+  const setAside = setAsideActivityIds(deskRfqs)
+  if (replacesWaiting) {
+    for (const r of rfqsBeingReplaced(deskRfqs)) setAside.add(r.activity_id)
+  }
   return (priorActivityIds ?? []).some((id) => !setAside.has(id))
 }
 
@@ -177,16 +205,18 @@ export function summariseRfqHistory(activities, lead, deskRfqs = []) {
     return { raised: false, source: null, freshAt: null, revisedAt: null, revisedCount: 0 }
   }
 
-  const revisions = rfqs.filter((a) => a.rfq_kind === REVISED_RFQ)
+  // A replaced revision is not a second revision — its replacement is counted.
+  const replacedIds = new Set(
+    (deskRfqs ?? []).filter((r) => r.activity_id != null && isReplacedRfq(r, deskRfqs)).map((r) => r.activity_id)
+  )
+  const revisions = rfqs.filter((a) => a.rfq_kind === REVISED_RFQ && !replacedIds.has(a.id))
   // Not rfqs[0] — see the FRESH rule above. Anything not tagged 'revised'
   // counts, which is what keeps untagged legacy rows working, and what
   // makes the fresh date immovable however many revisions arrive later.
   const freshOnes = rfqs.filter((a) => a.rfq_kind !== REVISED_RFQ)
-  const setAsideIds = new Set(
-    (deskRfqs ?? []).filter((r) => r.activity_id != null && isSetAsideRfq(r)).map((r) => r.activity_id)
-  )
-  // The earliest fresh one that wasn't sent back; failing that, the latest
-  // attempt (every fresh one was sent back — show where it got to).
+  const setAsideIds = setAsideActivityIds(deskRfqs)
+  // The earliest fresh one that wasn't sent back or replaced; failing that, the
+  // latest attempt (none passed — show where it got to).
   const fresh = freshOnes.find((a) => !setAsideIds.has(a.id)) ?? freshOnes[freshOnes.length - 1]
 
   return {

@@ -57,3 +57,28 @@ export function isBackwardStageMove(fromStage, toStage, pausedAt = null) {
 
   return toRank < fromRank
 }
+
+// The RFQ desk gate (owner's ruling, 2026-10-31). While the desk is live, a
+// lead still BEFORE RFQ Raised (Calling / Presentation / Joinery follow-up)
+// reaches RFQ Raised only when one of its RFQs passes the technical check —
+// the approval moves it (rfqs_after_write() in SQL). So no stage chip may take
+// it to RFQ Raised, nor jump it past to Quote submission or Negotiation: both
+// let a rep record an RFQ the Production Executive never saw (12 leads did
+// exactly that in October). Pausing or closing (on_hold / won / lost) stays
+// open, and a lead already at RFQ Raised or later is unaffected.
+//
+// An on-hold lead is gated by the stage it paused at; with no paused stage on
+// file it is treated as 'calling', as the trigger does. An unrecognised legacy
+// stage is left alone. Who it applies to is roles.js's canSkipRfqDesk; the
+// enforcement copy is enforce_owner_only_stage_change() in
+// Schema/migration_rfq_desk_stage_gate.sql — keep the two in step.
+export const RFQ_GATE_STAGE = 'rfq'
+
+export function isPastRfqGateMove(fromStage, toStage, pausedAt = null) {
+  const from = fromStage ?? 'calling'
+  const fromRank = stageRank(from === 'on_hold' ? (pausedAt ?? 'calling') : from)
+  const toRank = stageRank(toStage)
+  const gate = stageRank(RFQ_GATE_STAGE)
+  if (fromRank == null || toRank == null) return false
+  return fromRank < gate && toRank >= gate
+}

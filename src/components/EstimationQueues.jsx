@@ -3,7 +3,7 @@ import { useCachedQuery } from '../hooks/useCachedQuery'
 import RfqQueueRow from './RfqQueueRow'
 import RfqEstimationActions from './RfqEstimationActions'
 import { fetchEstimationQueue } from '../lib/rfqQueries'
-import { RFQ_STATUS, otherRevisionsWaiting, quoteSummary, revisionLabel, rfqLeadName, sortRfqsByWait } from '../lib/rfqDesk'
+import { DESK_QUEUE_REFRESH_MS, RFQ_STATUS, otherRevisionsWaiting, quoteSummary, revisionLabel, rfqLeadName, sortRfqsByWait } from '../lib/rfqDesk'
 import { parseTimestamp } from '../lib/dbTime'
 import { errorMessage } from '../lib/errorMessage'
 
@@ -51,7 +51,8 @@ function EstimationQueues({ viewer }) {
   // Seeded into state in a LAYOUT effect (a remembered list is in the first
   // paint) and re-seeded on every refresh, as TechnicalQueueCard does — rows
   // are keyed by RFQ id, so a half-typed quote survives another row's refresh.
-  const query = useCachedQuery(['desk', 'estimation-queue'], fetchEstimationQueue)
+  // Re-asked every minute while on screen, like the technical queue.
+  const query = useCachedQuery(['desk', 'estimation-queue'], fetchEstimationQueue, { refetchInterval: DESK_QUEUE_REFRESH_MS })
   useLayoutEffect(() => {
     const res = query.result
     if (!res) return

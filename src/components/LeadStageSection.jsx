@@ -1,11 +1,14 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
 import { LEAD_STAGE_OPTIONS, stageLabel } from '../lib/leadStageOptions'
 import { LOSS_REASON_OPTIONS } from '../lib/lossReasonOptions'
 import { createFollowUp } from '../lib/followUpQueries'
 import { stageFg } from '../lib/statusColors'
-import { isBackwardStageMove } from '../lib/stageProgress'
+import { isBackwardStageMove, isPastRfqGateMove } from '../lib/stageProgress'
+import { canLogActivity, canSkipRfqDesk } from '../lib/roles'
+import { useRfqDeskLive } from '../hooks/useRfqDeskLive'
 import NumPadInput from './NumPadInput'
 import { errorMessage } from '../lib/errorMessage'
 
@@ -16,8 +19,17 @@ import { errorMessage } from '../lib/errorMessage'
 // the stage exists and who to ask, not be left wondering where it went.
 // The real enforcement is the owner_only_stage_change trigger; see
 // src/lib/stageProgress.js for the shared rule and the trigger it mirrors.
+//
+// While the RFQ desk is live, a lead before RFQ Raised can't be taken to RFQ
+// Raised or past it by hand (isPastRfqGateMove) by anyone but the owner — an
+// approved RFQ moves it. Those chips are greyed the same way, with a note
+// pointing at Log activity → RFQ Raised.
 function LeadStageSection({ lead, leadTitle, canMoveStageBackward = true, pausedAtStage = null, onStageChanged }) {
   const { employee } = useAuth()
+  const deskLive = useRfqDeskLive()
+  const rfqGateApplies = deskLive && !canSkipRfqDesk(employee?.role)
+  const isRfqGated = (stage) => rfqGateApplies && isPastRfqGateMove(lead.current_stage, stage, pausedAtStage)
+  const anyRfqGated = LEAD_STAGE_OPTIONS.some(isRfqGated)
 
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
@@ -313,6 +325,7 @@ function LeadStageSection({ lead, leadTitle, canMoveStageBackward = true, paused
         {LEAD_STAGE_OPTIONS.map((stage) => {
           const backward =
             !canMoveStageBackward && isBackwardStageMove(lead.current_stage, stage, pausedAtStage)
+          const rfqGated = isRfqGated(stage)
           return (
             <button
               key={stage}
@@ -320,11 +333,13 @@ function LeadStageSection({ lead, leadTitle, canMoveStageBackward = true, paused
               className="vip-chip-select"
               style={{ color: stageFg(stage) }}
               aria-pressed={stage === lead.current_stage}
-              disabled={backward || saving || savingLoss || savingOnHold || savingWon}
+              disabled={backward || rfqGated || saving || savingLoss || savingOnHold || savingWon}
               title={
                 backward
                   ? 'Only a sales coordinator or the owner can move a lead back to an earlier stage.'
-                  : undefined
+                  : rfqGated
+                    ? 'The lead moves here once an RFQ passes the technical check.'
+                    : undefined
               }
               onClick={() => requestStage(stage)}
             >
@@ -333,6 +348,18 @@ function LeadStageSection({ lead, leadTitle, canMoveStageBackward = true, paused
           )
         })}
       </div>
+
+      {anyRfqGated && (
+        <p className="vip-card-note" style={{ marginTop: 8 }}>
+          RFQ Raised and the stages after it open once an RFQ passes the technical check.{' '}
+          {canLogActivity(employee?.role) ? (
+            <Link to={`/activity?lead=${lead.id}&type=rfq_raised`}>Log an RFQ Raised activity</Link>
+          ) : (
+            'Log an RFQ Raised activity'
+          )}{' '}
+          to send this lead's RFQ to the Production Executive.
+        </p>
+      )}
 
       {!canMoveStageBackward && (
         <p className="vip-card-note" style={{ marginTop: 8 }}>

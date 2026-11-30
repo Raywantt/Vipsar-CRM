@@ -219,6 +219,10 @@ export function workingDaysWaited(value, now = new Date()) {
 // desk's own work, a day each; Lixil's is 5 / 7 — the sheets' 75th and 90th
 // percentile for a whole RFQ → quote trip, so only the slowest quarter turns
 // amber. A step with no entry here is never coloured.
+// How often an open desk queue re-asks the database while it is on screen
+// (useCachedQuery's refetchInterval): one small read a minute per desk person.
+export const DESK_QUEUE_REFRESH_MS = 60_000
+
 export const RFQ_WAIT_LIMITS = {
   [RFQ_STATUS.WITH_TECHNICAL]: { warn: 1, late: 2 },
   [RFQ_STATUS.WITH_ESTIMATION]: { warn: 1, late: 2 },

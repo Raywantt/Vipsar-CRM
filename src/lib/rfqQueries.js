@@ -33,8 +33,9 @@ export function fetchRfqsForLead(leadId) {
 
 // What Log Activity needs to class a new RFQ Raised as Fresh or Revised
 // (rfqKind.js's hasStandingPriorRfq): the ids of the lead's earlier RFQ Raised
-// activities, and its desk rows (just enough to tell which the technical check
-// sent back). Two plain reads rather than an activities→rfqs embed — see
+// activities, and its desk rows (enough to tell which the technical check sent
+// back, which were replaced, and which a new one would replace). Two plain
+// reads rather than an activities→rfqs embed — see
 // searchQueries.js on fragile PostgREST syntax. Each fails soft in the
 // direction the old single count did: no activities → nothing prior (fresh);
 // no desk rows → every earlier activity stands (revised, as before the desk).
@@ -48,7 +49,10 @@ export async function fetchPriorRfqsForKind(leadId) {
         .eq('activity_type', 'rfq_raised')
     ),
     fetchAllRows(() =>
-      supabase.from('rfqs').select('activity_id, status, sent_back_from', { count: 'exact' }).eq('lead_id', leadId)
+      supabase
+        .from('rfqs')
+        .select('id, activity_id, status, sent_back_from, raised_at, approved_at, withdrawn_at', { count: 'exact' })
+        .eq('lead_id', leadId)
     ),
   ])
   return {

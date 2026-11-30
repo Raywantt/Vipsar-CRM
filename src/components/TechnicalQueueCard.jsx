@@ -3,7 +3,7 @@ import { useCachedQuery } from '../hooks/useCachedQuery'
 import RfqQueueRow from './RfqQueueRow'
 import RfqReviewActions from './RfqReviewActions'
 import { fetchTechnicalQueue } from '../lib/rfqQueries'
-import { otherRevisionsWaiting, revisionLabel, rfqLeadName, sortRfqsOldestFirst } from '../lib/rfqDesk'
+import { DESK_QUEUE_REFRESH_MS, otherRevisionsWaiting, revisionLabel, rfqLeadName, sortRfqsOldestFirst } from '../lib/rfqDesk'
 import { errorMessage } from '../lib/errorMessage'
 
 // The Production Executive's review queue (RFQ-DESK.md Step 4) — every RFQ
@@ -28,7 +28,9 @@ function TechnicalQueueCard({ viewer }) {
   // refresh re-seeds: a decision made elsewhere (the owner covering, a
   // withdrawal) drops the row here too. Rows are keyed by RFQ id, so a note
   // half-typed on one row survives another row's refresh.
-  const query = useCachedQuery(['desk', 'technical-queue'], fetchTechnicalQueue)
+  // Re-asked every minute while on screen: Harjot keeps this open all day, and
+  // a new RFQ must appear without him having to click anything.
+  const query = useCachedQuery(['desk', 'technical-queue'], fetchTechnicalQueue, { refetchInterval: DESK_QUEUE_REFRESH_MS })
   useLayoutEffect(() => {
     const res = query.result
     if (!res) return

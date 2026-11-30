@@ -270,6 +270,15 @@ export function canOverrideDeskQuote(role) {
   return role === ROLES.OWNER
 }
 
+// Moving a lead to RFQ Raised (or past it) by hand while the RFQ desk is live
+// — owner only (owner's ruling, 2026-10-31), for corrections such as a lead
+// whose RFQ went out before the desk existed. Everyone else's lead gets there
+// through an approved RFQ. Read by LeadStageSection's chips; the database copy
+// is enforce_owner_only_stage_change() (migration_rfq_desk_stage_gate.sql).
+export function canSkipRfqDesk(role) {
+  return role === ROLES.OWNER
+}
+
 // Lead Detail's "Reassign owner" list offers the active business development
 // managers beside the execs — owner only (2026-10-24). A coordinator's policy
 // keeps the new owner inside their own team and a manager's hands leads to
