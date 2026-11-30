@@ -4029,15 +4029,20 @@ removing your own login.
   ActivityLog → RFQ Raised). Function body only: a **full re-creation of `rfq_from_activity()`**
   over `migration_rfq_fresh_after_send_back.sql`'s. **Re-running that file,
   `migration_lead_products.sql` or `migration_rfq_desk.sql` removes the rule —
-  re-run this file straight after.** Not yet driven live: as a test exec, log
-  two RFQs on one test lead; the first must read Replaced, the second Fresh,
-  and only the second sit in the technical queue. Its companion one-off (not a
+  re-run this file straight after.** **Verified live 2026-11-30** as the test
+  manager on a throwaway lead (deleted after): two RFQs logged through the form
+  — it warned before the second, the first went withdrawn and read Replaced, the
+  second Fresh, revision 0, the only one `with_technical`. Approving a
+  replacement was not driven. Its companion one-off (not a
   migration, kept out of this public repo because it names a client, **run
   2026-11-30**: #190 fresh / sent back, #191 fresh / revision 0 / counted)
   relabelled lead #1921's approved RFQ #191 as Fresh.
 
 * **`migration_rfq_desk_stage_gate.sql`** (2026-10-31, **run by the owner
-  2026-11-30, not yet checked as a real session**; app deployed the same day,
+  2026-11-30 and verified the same day** as the test manager: the three chips
+  greyed, and a direct update to `rfq` / `quote_submission` / `negotiation`
+  refused with the gate's message; the owner's chips enabled, not tapped; exec
+  and coordinator not driven; app deployed that day,
   commit 9e088e8) — the RFQ desk
   stage gate (see Quick actions → Change stage). Function body only: a **full
   re-creation of `enforce_owner_only_stage_change()`** from
