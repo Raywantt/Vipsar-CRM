@@ -4023,11 +4023,10 @@ removing your own login.
 
 ### Outstanding migrations
 
-* **`migration_rfq_replace_waiting.sql`** (2026-11-30, **run by the owner the
-  same day, its check returned true; the matching app code was not yet deployed
-  then**) — a new RFQ Raised withdraws the lead's RFQ still at the technical
-  check (see ActivityLog → RFQ Raised). Until that deploy, the old form saves
-  the replacement as Revised and gives no warning. Function body only: a **full re-creation of `rfq_from_activity()`**
+* **`migration_rfq_replace_waiting.sql`** (2026-11-30, **run by the owner, its
+  check returned true; app code deployed the same day**, commit 9e088e8) — a new
+  RFQ Raised withdraws the lead's RFQ still at the technical check (see
+  ActivityLog → RFQ Raised). Function body only: a **full re-creation of `rfq_from_activity()`**
   over `migration_rfq_fresh_after_send_back.sql`'s. **Re-running that file,
   `migration_lead_products.sql` or `migration_rfq_desk.sql` removes the rule —
   re-run this file straight after.** Not yet driven live: as a test exec, log
@@ -4037,9 +4036,9 @@ removing your own login.
   2026-11-30**: #190 fresh / sent back, #191 fresh / revision 0 / counted)
   relabelled lead #1921's approved RFQ #191 as Fresh.
 
-* **`migration_rfq_desk_stage_gate.sql`** (2026-10-31, **not yet run**; safe
-  before or after the deploy — the app greys the chips either way, and until it
-  runs the database still accepts a hand move to RFQ Raised) — the RFQ desk
+* **`migration_rfq_desk_stage_gate.sql`** (2026-10-31, **run by the owner
+  2026-11-30, not yet checked as a real session**; app deployed the same day,
+  commit 9e088e8) — the RFQ desk
   stage gate (see Quick actions → Change stage). Function body only: a **full
   re-creation of `enforce_owner_only_stage_change()`** from
   `migration_rfq_desk.sql`'s body (desk exit, role list, BDM pool rule, won/lost
