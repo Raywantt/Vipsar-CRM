@@ -936,6 +936,16 @@ the hook.
   choice) — the sort already sinks an empty row. Reminders use
   `quickActions` like screen 1 (the owner has no Log here, so a row without a
   number shows Mark done).
+* **Loading + login screens (section 33, unscoped):** same layout, wordmark
+  and motion as before; the shell is warm charcoal `#1d1c1a` with Figtree,
+  the loading bar and focus rings `#4a6cd0`, the Log in button `#3b5fc4`
+  (the Details board's dark-mode button blue). Not done through
+  `useBrandV2Page` — they show before/over pages that add and remove that
+  class. `index.html`'s first-paint copy and `vite.config.js`'s PWA
+  theme/background colour carry the same `#1d1c1a`; keep all three in step.
+  **Desktop login has no card** (owner: "the box makes the page look like a
+  newbie made it"; option A on the canvas): full-window charcoal like the
+  phone, form a 380px column, `--vip-login-lift` back to 30svh at desktop.
 * **Navigation (section 31) changed for every screen at once**, with
   Today: white phone bar (charcoal in dark), current tab icon on a blue-tint
   pill, + as a rounded square; **phone tabs are Today, Leads, +, Dashboard,

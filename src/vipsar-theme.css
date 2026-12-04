@@ -4369,13 +4369,14 @@ a.vip-net-dir-row:hover .vip-net-dir-name { color: var(--vip-teal-dark); }
    the two in step (wordmark 270px centred; track 120×3px, 40px below centre).
    Shell chrome, so dark in both themes like section 13.
 
-   The two shell accents are placeholders until the brand colours are chosen
-   on the brand board — every login/loading accent reads from them. */
+   Brand v2 (2026-12): the accents below are now the brand blue, and section
+   33 repaints both screens' shell in the warm charcoal and Figtree — every
+   login/loading accent reads from these. */
 :root {
-  --vip-shell-accent: #3a9d95;  /* loading bar, focus ring on the dark shell */
-  --vip-shell-action: #0f6b6b;  /* the Log in button */
+  --vip-shell-accent: #4a6cd0;  /* loading bar, focus ring on the dark shell (3.5:1 on #1d1c1a) */
+  --vip-shell-action: #3b5fc4;  /* the Log in button — the Details board's dark-mode button blue (white text 5.8:1) */
   --vip-shell-error:  #e05a5a;  /* errors on the dark shell (4.5:1+ on --vip-shell) */
-  --vip-shell-field-line: #647174; /* login input borders (3:1 on --vip-shell, for sunlight) */
+  --vip-shell-field-line: #77716a; /* login input borders (3:1+ on the shell and the field, for sunlight) */
   /* how far above the screen's centre the login wordmark sits: it is at 20svh
      on a phone. The one number both wordmark slides read. */
   --vip-login-lift: 30svh;
@@ -5055,3 +5056,47 @@ a.vip-fu-quick-btn:hover { text-decoration: none; }
 }
 .vip-o2 .vip-daytable-row > :last-child,
 .vip-o2 .vip-daytable-groups > :last-child { padding-right: 16px; }
+
+/* ===========================================================================
+   33. Brand v2 — loading + login screens, 2026-12
+   Not scoped to vip-v2: these two screens come before any page mounts (and
+   a page's useBrandV2Page would take the class away again on unmount), so
+   they carry the brand themselves. Same layout, wordmark and motion as
+   sections 13 + 29 — only the shell colours and the type change: warm
+   charcoal #1d1c1a instead of the old blue-grey, and Figtree for the labels,
+   status line and inputs. index.html's first-paint copy and the PWA's
+   theme/background colour (vite.config.js) carry the same #1d1c1a.
+   =========================================================================== */
+.vip-loading,
+.vip-login-page,
+.vip-login {
+  --vip-shell:        #1d1c1a;
+  --vip-shell-2:      #2a2826;
+  --vip-shell-3:      #242220;
+  --vip-shell-line:   #36332f;
+  --vip-on-shell:     #f2efe9;
+  --vip-on-shell-dim: #a39e96;
+  --vip-teal-on-dark: #c9d4f0;
+  --vip-sans:    'Figtree', system-ui, sans-serif;
+  --vip-display: 'Figtree', system-ui, sans-serif;
+  --vip-mono:    'Figtree', system-ui, sans-serif;
+}
+.vip-login .vip-input { font-family: var(--vip-sans); }
+.vip-login-label { font-size: 12px; font-weight: 600; letter-spacing: .08em; }
+.vip-loading-status { font-size: 13px; letter-spacing: .02em; }
+.vip-login-submit { font-family: var(--vip-sans); font-weight: 600; border-radius: 12px; }
+/* Desktop: no card (owner's choice, option A on the canvas, 2026-12-04) — the
+   whole window is the charcoal shell, exactly like the phone: wordmark centred
+   in the top 40%, the form a 380px column under it. This undoes section 16's
+   centred-card block, and the login → loading wordmark slide goes back to the
+   phone's 30svh lift because the wordmark sits where the phone's does. */
+@media (min-width: 1024px) {
+  :root { --vip-login-lift: 30svh; }
+  .vip-login-page { display: block; min-height: 100svh; padding: 0; background: var(--vip-shell); }
+  .vip-login {
+    max-width: none; min-height: 100svh; padding: 0 32px 40px;
+    border-radius: 0; box-shadow: none; align-items: center;
+  }
+  .vip-login-brand { height: 40svh; }
+  .vip-login-form { width: 100%; max-width: 380px; }
+}
