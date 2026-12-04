@@ -332,6 +332,16 @@ const dealValueOf = (lead) => Number(lead?.order_value ?? lead?.quote_value ?? 0
 // `onOpenTile(key)`, when given, makes "New leads created" and "Deals won"
 // buttons that open buildDayTilePanel's popup; without it every tile stays a
 // static figure (the exec's own surfaces, and the tests, pass nothing).
+// Brand v2 Today screens (owner, manager, coordinator) show the Follow-ups
+// tile as one number like the other tiles: the done count, with "N due · N
+// still open" in the line underneath (the owner's pick, option D). Pages not
+// yet on v2 (the Dashboard's day view) keep the coloured "done / missed"
+// split from buildDayKpis. Only used for today, so the sub never needs to
+// carry a missed count.
+export function withSingleFollowUpNumber(kpis) {
+  return kpis.map((k) => (k.key === 'followups' ? { ...k, value: String(k.done) } : k))
+}
+
 export function buildDayKpis(data, rows, isPast, onOpenTile) {
   const totals = buildDayTotals(rows)
   const otherActivities = totals.total - totals.calls - totals.visits

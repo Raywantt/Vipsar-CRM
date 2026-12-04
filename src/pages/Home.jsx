@@ -225,22 +225,18 @@ function Home({ embedded = false }) {
   // Shaped for DayKpiStrip (src/components/DayReviewHeader.jsx), the same
   // tile component the Day Review's team table already uses — swapped in
   // during the Today Briefing redesign to stop this screen hand-rolling its
-  // own copy of the same grid. The Follow-ups tile gets DayKpiStrip's
-  // built-in done/pending rendering (`value: null` + done/missed/
-  // missedIsPending) instead of a plain string, which is also a real fix:
-  // "N still open" used to always paint in --vip-lost (red) even though a
-  // follow-up that isn't yet due is amber-pending, not a miss, everywhere
-  // else this app shows the same fact (DoneMissCell, splitFollowUps).
+  // own copy of the same grid. The Follow-ups tile shows the done count as
+  // its one number and "N still open" in the sub line (brand v2, option D);
+  // it used to be DayKpiStrip's coloured "done / open" split.
   const doneTiles = myDay
     ? [
         { key: 'activities', label: 'Activities', value: String(myDay.total), sub: `${myDay.calls} calls · ${myDay.visits} visits` },
         {
           key: 'followups',
           label: 'Follow-ups',
-          value: null,
-          done: myDay.done,
-          missed: myDay.pending,
-          missedIsPending: true,
+          // One number, like every other tile (brand v2, option D): the done
+          // count up top, the still-open count in the line underneath.
+          value: String(myDay.done),
           sub: myDay.pending > 0 ? `${myDay.pending} still open` : 'all clear',
         },
         { key: 'touched', label: 'Leads touched', value: String(myDay.touched), sub: `${myDay.newLeads} new · ${myDay.changes} changes` },

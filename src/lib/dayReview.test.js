@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildDayRows, buildDayTotals, buildDayKpis, buildDayTilePanel, buildDaySheetPanel, buildSignificantEntries, priorStageMap, buildBdmDayRows, BDM_DAY_SUM_KEYS } from './dayReview'
+import { buildDayRows, buildDayTotals, buildDayKpis, withSingleFollowUpNumber, buildDayTilePanel, buildDaySheetPanel, buildSignificantEntries, priorStageMap, buildBdmDayRows, BDM_DAY_SUM_KEYS } from './dayReview'
 import { todayISO } from './followupDates'
 import { shapeAccompaniedRow } from './accompaniedQueries'
 import { dayBounds, nextDayISO, prevDayISO } from './dayReviewQueries'
@@ -609,5 +609,19 @@ describe('buildBdmDayRows (Architect Network)', () => {
     expect(bdm.stats[2].sub).toBe('1 architect met')
     expect(bdm.stats[3].sub).toBe('1 with joinery received')
     expect(buildDaySheetPanel(args).stats.map((s) => s.label)).toEqual(['Activities', 'Follow-ups', 'Leads touched', 'Sites visited'])
+  })
+})
+
+describe('withSingleFollowUpNumber', () => {
+  it('turns the Follow-ups split into one done number and leaves other tiles alone', () => {
+    const kpis = [
+      { key: 'activities', value: '9', sub: 'x' },
+      { key: 'followups', value: null, done: 4, missed: 2, missedIsPending: true, sub: '6 due · 2 still open' },
+    ]
+    const out = withSingleFollowUpNumber(kpis)
+    expect(out[0]).toBe(kpis[0])
+    expect(out[1].value).toBe('4')
+    expect(out[1].sub).toBe('6 due · 2 still open')
+    expect(kpis[1].value).toBe(null)
   })
 })

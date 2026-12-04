@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { fetchDayReview } from '../lib/dayReviewQueries'
-import { buildDayRows, buildDayTotals, buildDayKpis, buildDaySheetPanel, buildDayTilePanel } from '../lib/dayReview'
+import { buildDayRows, buildDayTotals, buildDayKpis, withSingleFollowUpNumber, buildDaySheetPanel, buildDayTilePanel } from '../lib/dayReview'
 import { buildAgeingPanel } from '../lib/attention'
 import { useAttentionBuckets } from '../hooks/useAttentionBuckets'
 import { useCachedQuery } from '../hooks/useCachedQuery'
@@ -82,9 +82,9 @@ function TeamTodayPanel({
   // Execs with at least one thing logged today — the hero's "N of M" line.
   const loggedCount = dayRows.filter((r) => r.total > 0).length
   const dayKpis = dayData
-    ? buildDayKpis(dayData, dayRows, false, (key) =>
+    ? withSingleFollowUpNumber(buildDayKpis(dayData, dayRows, false, (key) =>
         setPanel(buildDayTilePanel(key, { data: dayData, employees: execs, dateISO: todayISO(), scopeLabel: 'Your team' }))
-      )
+      ))
     : []
 
   // RLS already scopes this to the supervisor's team, so the red-flags

@@ -5154,3 +5154,87 @@ a.vip-fu-quick-btn:hover { text-decoration: none; }
      coordinator): keep the fields a readable width, not 1100px wide. */
   .vip-o2 > .vip-t2-card > .vip-t2-card-pad { max-width: 640px; }
 }
+
+/* ===========================================================================
+   35. Brand v2 — Today (BDM), 2026-12 (BdmToday.jsx, wrapper .vip-t2 .vip-b2)
+   Screen 4 of the rollout, option A on the design canvas: laid out like the
+   sales exec's Today (section 30 + .vip-featured-row). Adds the "about your
+   leads" card, the Done-today card without a target beside it, and the
+   Architects-to-meet rows (no initials — owner's call; the day count turns
+   rust past ARCHITECT_LONG_WAIT_DAYS).
+   =========================================================================== */
+.vip-b2 { gap: 18px; }
+.vip-b2 .vip-featured-row { gap: 18px; }
+.vip-b2 .vip-today-col { gap: 18px; }
+
+/* The lead-updates line and the waiting-for-the-owner line, as rows of one
+   card: stacked on a phone, side by side on desktop. Hidden when both are. */
+.vip-b2-notices {
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--vip-surface); border-radius: var(--vip-r-card);
+  box-shadow: var(--vip-v2-shadow, none);
+}
+.vip-b2-notices:empty { display: none; }
+.vip-b2-notices > .vip-bdm-updates,
+.vip-b2-notices > .vip-bdm-waiting {
+  flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; flex-wrap: nowrap;
+  margin: 0; padding: 13px 16px; border: 0; border-radius: 0; background: none;
+  color: var(--vip-ink); font-size: 14px; font-weight: 600;
+}
+.vip-b2-notices > * + * { border-top: 1px solid var(--vip-line-soft); }
+.vip-b2-notices > .vip-bdm-updates:hover,
+.vip-b2-notices > .vip-bdm-waiting:hover { background: var(--vip-surface-soft); }
+.vip-b2-notices .vip-bdm-updates-text { flex: 0 1 auto; }
+.vip-b2-notices .vip-bdm-updates-sub { font-weight: 500; }
+.vip-b2-notices .vip-bdm-waiting-text { font-weight: 600; }
+.vip-bdm-waiting-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--vip-faint); flex: 0 0 auto; }
+.vip-b2-notices .vip-bdm-updates-dot { background: var(--vip-v2-link, var(--vip-teal)); }
+.vip-b2-notices .vip-bdm-updates-chevron { margin-left: auto; font-size: 20px; color: var(--vip-faint); }
+@media (min-width: 1024px) {
+  .vip-b2-notices { flex-direction: row; }
+  .vip-b2-notices > * + * { border-top: 0; border-left: 1px solid var(--vip-line-soft); }
+}
+
+/* Done today: just the label over the 4 tiles (no target column). */
+.vip-t2-hero.vip-b2-done { flex-direction: column; gap: 10px; }
+
+/* Architects to meet. */
+.vip-b2-arch-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 16px; border-top: 1px solid var(--vip-line-soft);
+  color: inherit; text-decoration: none;
+}
+.vip-b2-arch-row:hover { text-decoration: none; background: var(--vip-surface-soft); }
+.vip-b2-arch-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vip-b2-arch-name {
+  font-size: 15px; font-weight: 600; color: var(--vip-ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.vip-b2-arch-meta {
+  font-size: 13px; color: var(--vip-muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.vip-b2-arch-days {
+  flex: 0 0 auto; font-size: 16px; font-weight: 700; color: var(--vip-ink);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.vip-b2-arch-days-long { color: var(--vip-v2-pace, #a8402a); }
+.vip-b2-arch-days-unit { font-size: 12px; font-weight: 600; color: var(--vip-muted); }
+.vip-b2 a.vip-t2-more { display: block; border-top: 1px solid var(--vip-line-soft); text-decoration: none; }
+
+/* ===========================================================================
+   36. Brand v2 — done / open / missed numbers, 2026-12
+   The per-exec table's "Done/miss" column (DayReviewCard) uses the
+   .vip-daycell-* classes from section 17, which colour done green,
+   still-open amber and missed red. Brand v2 has no green or amber, so on v2
+   pages: done in ink, still-open in grey, and only a missed count in rust,
+   the same rust as the 30+ day architect count. (The Follow-ups TILE on v2
+   Todays no longer splits at all: it shows one number, see
+   withSingleFollowUpNumber in dayReview.js.) Pages not yet on v2 keep the
+   old colours.
+   =========================================================================== */
+.vip-v2 .vip-daycell-done { color: var(--vip-ink); }
+.vip-v2 .vip-daycell-sep,
+.vip-v2 .vip-daycell-dash { color: var(--vip-faint); }
+.vip-v2 .vip-daycell-pending { color: var(--vip-muted); }
+.vip-v2 .vip-daycell-missed { color: var(--vip-v2-pace, #a8402a); }

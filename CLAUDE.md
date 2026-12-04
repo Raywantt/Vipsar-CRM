@@ -964,6 +964,23 @@ the hook.
   is the same panel and got the same look at the same time** (owner's
   choice). ManagerToday calls `useBrandV2Page()` itself; the embedded Home
   does not.
+* **Screen 4 — Today (BDM), `BdmToday.jsx`, section 35 (`.vip-b2`):** one
+  notices card at the top holds the lead-updates line and the
+  "waiting for the owner to assign" line (side by side on desktop, stacked
+  on phone; hidden when both are empty). To get the updates line into that
+  card, `TodayGreetingHeader` takes `hideBdmUpdates` and BdmToday mounts
+  `BdmUpdatesLine` itself. Then Done today (4 tiles), and two columns:
+  Follow-ups due left; Architects to meet (list still uses the 14-day
+  rule, the day count turns red at 30+ days, no initials) and Today's
+  activity right. BdmToday calls `useBrandV2Page()`.
+* **Follow-ups numbers on v2 Todays:** the Follow-ups tile shows ONE number
+  (done), with "N still open" in the line under it, like every other tile
+  (owner's pick, option D; exec, BDM, owner, manager, coordinator). Home and
+  BdmToday build that tile themselves; owner / team panel wrap
+  `buildDayKpis` in `withSingleFollowUpNumber`. The per-exec table keeps
+  "done / open" but in v2 colours (section 36): done ink, open grey, missed
+  rust (`--vip-v2-pace`), no green / amber. Today's counting is unchanged:
+  open follow-ups only become "missed" once the day is over.
 * **Navigation (section 31) changed for every screen at once**, with
   Today: white phone bar (charcoal in dark), current tab icon on a blue-tint
   pill, + as a rounded square; **phone tabs are Today, Leads, +, Dashboard,

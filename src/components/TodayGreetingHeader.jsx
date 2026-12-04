@@ -33,7 +33,10 @@ function pillFor(isOnline, sync) {
   return { className: 'vip-sync-pill', text: 'Synced' }
 }
 
-function TodayGreetingHeader({ employee }) {
+// `hideBdmUpdates` is set only by BdmToday, which mounts BdmUpdatesLine
+// itself inside its own "about your leads" card (brand v2, 2026-12). Every
+// other screen keeps the one-mount rule below.
+function TodayGreetingHeader({ employee, hideBdmUpdates = false }) {
   const isOnline = useOnlineStatus()
   const pill = pillFor(isOnline, useSyncState())
   const now = new Date()
@@ -86,7 +89,7 @@ function TodayGreetingHeader({ employee }) {
     <RfqUpdatesCard />
     {/* Same one-mount rule, for a business development manager's lead
         updates (assigned / won / lost). Renders nothing for any other role. */}
-    <BdmUpdatesLine />
+    {!hideBdmUpdates && <BdmUpdatesLine />}
     </>
   )
 }
