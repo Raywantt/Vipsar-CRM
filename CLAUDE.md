@@ -894,6 +894,44 @@ below ~200px wide use a heavier cut (the canvas has one), not the original.
 - No placeholder text in the login fields — the company doesn't use a
   `vipsar.in` address, so the old `you@vipsar.in` hint was wrong.
 
+### Brand v2 rollout — one screen at a time (sections 30 + 31, 2026-12)
+
+The owner approved a new brand on the Claude Design canvas (brand board +
+per-screen boards): warm charcoal `#1d1c1a` / stone `#f5f2ec`, Warm
+Architect Blue `#2a4a9e` (tint `#e6ebf6`), **Figtree** (self-hosted in
+`public/fonts/figtree-*.woff2`, latin-ext carries ₹), 12px corners on cards
+and buttons, 8px on tags, soft shadows instead of outlines (dark mode: a
+lighter card with a faint edge instead). Chart order: blue `#2f5bc4`, amber
+`#c47510`, teal `#1c9a8a`, terracotta `#c9553d`, plum `#8a5cc2`, olive
+`#5f9230` (dark steps on the Details board).
+
+**Rolled out screen by screen, each going live when done** (owner's call).
+Process per screen: design phone + desktop on the canvas → owner approves →
+build only that screen. A redesigned screen calls `useBrandV2Page()`
+(`src/hooks/useBrandV2Page.js`), which puts `vip-v2` on `<html>` while it is
+mounted; section 30 redefines the `--vip-*` tokens under `:root.vip-v2`
+(light + both dark paths). Screens not yet redesigned keep the old look.
+When all are done, fold section 30's tokens into sections 1/22 and delete
+the hook.
+
+* **Screen 1 — Today (sales exec), `Home.jsx`:** target + Done-today tiles
+  in one block (`.vip-t2-hero`); the target bar is **rust `#a8402a` until
+  100%, then green** — fixed shade, owner's choice, deliberately insistent.
+  Reminders use `FollowUpList quickActions`: **Call** (when a number exists)
+  and **Log & close** on the row, `···` opens the row for Just mark done /
+  Reschedule / Cancel / History — keeps FOLLOWUPS.md Rule 4.4 (owner
+  confirmed; don't add a one-tap Done). Stale leads + Closing next (rarely
+  used, per owner) live under "Also worth a look" as two expandable rows.
+  `ManagerToday`'s embedded "My day" gets the new layout but not the v2
+  palette (no `useBrandV2Page` when `embedded`) until the manager screen's
+  own turn.
+* **Navigation (section 31) changed for every screen at once**, with
+  Today: white phone bar (charcoal in dark), current tab icon on a blue-tint
+  pill, + as a rounded square; **phone tabs are Today, Leads, +, Dashboard,
+  Follow-ups** — Search left the phone bar (owner's call) and is now a
+  magnifier on Today's greeting bar and in AppNav's top bar (sales roles,
+  phone only). Desktop: charcoal rail, current page a blue rounded square.
+
 ## Screens
 
 ### Today — `/` (`Today.jsx` → `Home` / `OwnerToday` / `CoordinatorToday` / `ManagerToday` / `BdmToday`)

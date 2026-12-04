@@ -1,9 +1,10 @@
+import { IconSearch } from './NavIcons'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useHeaderOverride } from '../contexts/HeaderContext'
 import { getInitials } from '../lib/initials'
 import { TAB_ROUTES } from '../lib/tabRoutes'
-import { createActionLabel } from '../lib/roles'
+import { canSearch, createActionLabel } from '../lib/roles'
 import { useSyncState } from '../hooks/useCachedQuery'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 
@@ -87,9 +88,14 @@ function AppNav() {
           )}
         </span>
         <div className="vip-header-actions">
-          <button type="button" className="vip-header-search" onClick={() => navigate('/search')}>
-            Search leads, parties, sites
-          </button>
+          {/* Phone only (the sidebar has Search at >=1024px): Search left
+              the phone bar for Follow-ups in the 2026-12 brand rollout, so
+              every top bar carries this magnifier instead. */}
+          {canSearch(employee?.role) && location.pathname !== '/search' && (
+            <button type="button" className="vip-header-search" onClick={() => navigate('/search')} aria-label="Search leads, parties, sites" title="Search">
+              <IconSearch className="vip-header-search-icon" />
+            </button>
+          )}
           <Link to="/leads/new" className="vip-header-add">
             + {createActionLabel(employee?.role)}
           </Link>

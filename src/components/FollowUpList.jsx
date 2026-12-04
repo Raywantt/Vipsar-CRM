@@ -44,6 +44,22 @@ import {
 // didn't disappear" was indistinguishable from a rejected write.
 // ---------------------------------------------------------------------------
 
+function PhoneIcon() {
+  return (
+    <svg className="vip-fu-quick-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />
+    </svg>
+  )
+}
+
+function MoreIcon() {
+  return (
+    <svg className="vip-fu-quick-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" />
+    </svg>
+  )
+}
+
 function formatDueDate(dateStr) {
   if (!dateStr) return '—'
   // Append the time so this parses as LOCAL, not UTC. due_date is a DATE
@@ -103,7 +119,7 @@ const RESCHEDULE_PRESETS = [
   { label: 'Next week', days: 7 },
 ]
 
-function FollowUpRow({ f, viewerId, onMarkDone, onCancel, onReschedule, onReopen, onLogActivity, canLogActivityFor, locked }) {
+function FollowUpRow({ f, viewerId, onMarkDone, onCancel, onReschedule, onReopen, onLogActivity, canLogActivityFor, locked, quickActions = false }) {
   const [expanded, setExpanded] = useState(false)
   const [panel, setPanel] = useState(null) // 'cancel' | 'move' | null
   const [reason, setReason] = useState('')
@@ -140,8 +156,20 @@ function FollowUpRow({ f, viewerId, onMarkDone, onCancel, onReschedule, onReopen
     if (panel) setPanel(null)
   }
 
+  // quickActions (Today, brand v2): the two everyday actions sit on the row
+  // without expanding it — Call when there's a number, Log activity & close
+  // when this viewer can log here — and ··· opens the row for everything
+  // else. Mark done only joins the row when neither of those exists, so
+  // logging stays the faster path to closing (Rule 4.4). The expanded body
+  // then leaves out whatever the row already shows.
+  const quick = quickActions && open
+  const quickCall = quick && Boolean(mobile)
+  const quickLog = quick && canLogHere
+  const quickDone = quick && !quickCall && !quickLog && Boolean(onMarkDone)
+  const rowClass = ['vip-fu-row', expanded && 'vip-fu-row-open', quick && 'vip-fu-row-quick'].filter(Boolean).join(' ')
+
   return (
-    <div className={expanded ? 'vip-fu-row vip-fu-row-open' : 'vip-fu-row'}>
+    <div className={rowClass}>
       {/* Rule 5.7 — the whole head is the expand target. A <button> rather
           than a click handler on a div so it's reachable by keyboard and
           announced as expandable. */}
@@ -175,6 +203,36 @@ function FollowUpRow({ f, viewerId, onMarkDone, onCancel, onReschedule, onReopen
         </span>
         <span className={expanded ? 'vip-fu-caret vip-fu-caret-open' : 'vip-fu-caret'} aria-hidden="true">›</span>
       </button>
+
+      {quick && (
+        <div className="vip-fu-quick">
+          {quickCall && (
+            <a href={`tel:${mobile}`} className="vip-fu-quick-btn vip-fu-quick-primary">
+              <PhoneIcon />Call
+            </a>
+          )}
+          {quickLog && (
+            <button type="button" className={quickCall ? 'vip-fu-quick-btn vip-fu-quick-soft' : 'vip-fu-quick-btn vip-fu-quick-primary'} onClick={() => onLogActivity(f)}>
+              Log &amp; close
+            </button>
+          )}
+          {quickDone && (
+            <button type="button" className="vip-fu-quick-btn vip-fu-quick-primary" onClick={() => onMarkDone(f.id)}>
+              Mark done
+            </button>
+          )}
+          <button
+            type="button"
+            className="vip-fu-quick-btn vip-fu-quick-more"
+            onClick={toggle}
+            aria-expanded={expanded}
+            aria-label={expanded ? 'Fewer options' : 'More options'}
+            title={expanded ? 'Fewer options' : 'More options'}
+          >
+            <MoreIcon />
+          </button>
+        </div>
+      )}
 
       {expanded && (
         <div className="vip-fu-body">
@@ -247,15 +305,15 @@ function FollowUpRow({ f, viewerId, onMarkDone, onCancel, onReschedule, onReopen
                 rather than a prop, so every surface gets it — Today's cards
                 used to be the only place a rep could call from, and that was
                 the reason those cards existed as bespoke markup. */}
-            {open && mobile && (
+            {open && mobile && !quickCall && (
               <a href={`tel:${mobile}`} className="vip-btn vip-fu-action-primary">Call</a>
             )}
-            {open && canLogHere && (
+            {open && canLogHere && !quickLog && (
               <button type="button" className="vip-btn vip-fu-action-primary" onClick={() => onLogActivity(f)}>
                 Log activity &amp; close
               </button>
             )}
-            {open && onMarkDone && (
+            {open && onMarkDone && !quickDone && (
               // Rule 4.4 — the visible secondary escape hatch. Deliberately
               // secondary styling: the primary path must be the faster one,
               // or activity counts and completion counts drift apart again.
@@ -363,6 +421,7 @@ function FollowUpList({
   canLogActivityFor,
   lockedIds,
   emptyLabel = 'Nothing here.',
+  quickActions = false,
 }) {
   if (!followUps.length) return <p className="vip-empty">{emptyLabel}</p>
 
@@ -380,6 +439,7 @@ function FollowUpList({
           onLogActivity={onLogActivity}
           canLogActivityFor={canLogActivityFor}
           locked={lockedIds?.has(f.id) ?? false}
+          quickActions={quickActions}
         />
       ))}
     </div>

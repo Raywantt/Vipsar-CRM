@@ -1,5 +1,7 @@
+import { IconSearch } from './NavIcons'
 import { Link } from 'react-router-dom'
 import { getInitials } from '../lib/initials'
+import { canSearch } from '../lib/roles'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { useSyncState } from '../hooks/useCachedQuery'
 import AssignedLeadsCard from './AssignedLeadsCard'
@@ -57,6 +59,13 @@ function TodayGreetingHeader({ employee }) {
           <span className="vip-sync-dot" />
           {pill.text}
         </span>
+        {/* Phone only — Search's way in after it left the phone bar
+            (2026-12). Hidden at >=1024px, where the sidebar has it. */}
+        {canSearch(employee?.role) && (
+          <Link to="/search" className="vip-today-search" aria-label="Search leads, parties, sites" title="Search">
+            <IconSearch className="vip-header-search-icon" />
+          </Link>
+        )}
         <Link to="/profile" className="vip-avatar" aria-label="Profile">
           {getInitials(employee?.name)}
         </Link>

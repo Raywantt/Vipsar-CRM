@@ -129,6 +129,7 @@ function BottomNav() {
   const followupsClass = onFollowupsTab ? 'vip-nav-extra vip-active' : 'vip-nav-extra'
   const leadsMobileClass = onLeadsTab ? 'vip-mobile-tab vip-active' : 'vip-mobile-tab'
   const dashboardMobileClass = onReportsTab ? 'vip-mobile-tab vip-active' : 'vip-mobile-tab'
+  const followupsMobileClass = onFollowupsTab ? 'vip-mobile-tab vip-active' : 'vip-mobile-tab'
 
   return (
     <>
@@ -176,6 +177,16 @@ function BottomNav() {
             <span className="vip-nav-label">Dashboard</span>
           </Link>
         )}
+        {/* Follow-ups took Search's place in the phone bar (owner's call,
+            2026-12 brand v2): reminders are opened daily, Search is one tap
+            away from the magnifier on Today's greeting bar and in every other
+            screen's top bar. Desktop keeps both in the sidebar. */}
+        {canSeeSalesDashboard && (
+          <Link to="/dashboard?tab=followups" className={followupsMobileClass} title="Follow-ups">
+            <IconBell />
+            <span className="vip-nav-label">Follow-ups</span>
+          </Link>
+        )}
 
         {canCreateLead && (
           <NavLink to="/leads/new" className={extraTabClass} title={createLabel}>
@@ -209,9 +220,9 @@ function BottomNav() {
           </Link>
         )}
         {/* Follow-ups is a Dashboard category (?tab=followups), same shape as
-            All Leads. Its mobile path is the tile at the top of Dashboard —
-            only four tabs fit the FAB layout, so a fifth tab isn't available.
-            Every sales role gets it: RLS decides whose reminders come back. */}
+            All Leads. On a phone it's the fourth bar tab (added above, in
+            Search's old slot). Every sales role gets it: RLS decides whose
+            reminders come back. */}
         {canSeeSalesDashboard && (
           <Link to="/dashboard?tab=followups" className={followupsClass} title="Follow-ups">
             <IconBell />
@@ -254,7 +265,10 @@ function BottomNav() {
           </NavLink>
         )}
         {canSearch && (
-          <NavLink to="/search" className={tabClass} title="Search">
+          // Sidebar only since 2026-12: on a phone, Search is the top-bar
+          // magnifier (Today's greeting bar, AppNav elsewhere) and its old
+          // bar slot went to Follow-ups. canSearch is the sales roles only.
+          <NavLink to="/search" className={extraTabClass} title="Search">
             <IconSearch />
             <span className="vip-nav-label">Search</span>
           </NavLink>
