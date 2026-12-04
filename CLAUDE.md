@@ -853,7 +853,7 @@ never tokens — nothing else reuses a single stage's colour).
 activity-mix sparkline/rhythm tints never went through a token and aren't
 re-tuned for dark — legible, but not deliberate.
 
-### Login and loading screens (sections 13 + 29, 2026-12)
+### Login and loading screens (sections 13 + 29 + 33, 2026-12)
 
 Redesigned on the Claude Design canvas "VIPSAR CRM – Loading screen"
 (direction A plus the Login artboard), the first step of moving the app onto
@@ -866,13 +866,16 @@ below ~200px wide use a heavier cut (the canvas has one), not the original.
 - **Three copies of one layout must stay in step:** `index.html`'s inline
   first-paint splash, `LoadingScreen.jsx` + section 29, and the 40svh brand
   block in section 13.
-- **The wordmark never jumps between them.** `--vip-login-lift` (section 29:
-  30svh on a phone, 135px on the centred desktop card) is how far above screen
-  centre the login wordmark sits; the login page rises from centre by it and
-  the after-login loading screen slides back down by it. Change the brand block
-  or the card's height and change it too.
-- **Desktop:** `.vip-login-page` centres the card; it is `display: contents`
-  on a phone. Input borders use `--vip-shell-field-line` (3:1, for sunlight).
+- **The wordmark never jumps between them.** `--vip-login-lift` (30svh at both
+  widths) is how far above screen centre the login wordmark sits; the login
+  page rises from centre by it and the after-login loading screen slides back
+  down by it. Change the brand block's height and change it too.
+- **Desktop has no card** (section 33): the whole window is the shell, as on a
+  phone, with the form in a 380px column. `.vip-login-page` is `display: block`
+  there and `display: contents` on a phone. **Section 16's centred card (220px
+  brand band) and section 29's 135px desktop lift are still in the stylesheet,
+  overridden by section 33** — editing them changes nothing on screen.
+  Input borders use `--vip-shell-field-line` (3:1, for sunlight).
 - **`LoadingScreen` stages:** `session` (AuthContext `loading`; Try again =
   reload) and `profile` (employee lookup; Try again = `retryEmployee`, plus
   Sign out). After 8s it swaps the status line for a "taking longer than
@@ -888,9 +891,13 @@ below ~200px wide use a heavier cut (the canvas has one), not the original.
   (index.html) is the clock start and keeps the bar in phase. The splash and
   the app are siblings in a fragment in ProtectedRoute so the splash stays one
   element; the 450ms fade is `SPLASH_FADE_MS` ↔ `.vip-loading-leaving`.
-- **Accent colours are placeholders** (`--vip-shell-accent`,
-  `--vip-shell-action`, `--vip-shell-error` at the top of section 29) until
-  brand colours are chosen; change them there, not per rule.
+- **Colours and type are brand v2.** The accents (`--vip-shell-accent`
+  `#4a6cd0`, `--vip-shell-action` `#3b5fc4`, `--vip-shell-error`,
+  `--vip-shell-field-line`) are at the top of section 29; the charcoal shell
+  (`#1d1c1a`) and Figtree are in section 33. Change them there, not per rule.
+  Neither goes through `useBrandV2Page` (see Brand v2 rollout).
+  `index.html`'s splash and `vite.config.js`'s PWA theme/background colour
+  repeat `#1d1c1a`.
 - No placeholder text in the login fields — the company doesn't use a
   `vipsar.in` address, so the old `you@vipsar.in` hint was wrong.
 
