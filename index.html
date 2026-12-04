@@ -18,9 +18,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>VIPSAR CRM</title>
     <meta name="theme-color" content="#1b2124" />
+    <!-- First-paint splash. React replaces #root's contents on mount, and
+         ProtectedRoute's LoadingScreen draws this same layout, so the hand-over
+         is invisible. Inline styles because vipsar-theme.css isn't loaded yet
+         (in dev it arrives with the JS). Keep in step with section 29. -->
+    <style>
+      @keyframes vip-boot-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+      @media (prefers-reduced-motion: reduce) { #vip-boot-bar { animation: none !important; width: 100% !important; opacity: .6; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div style="position:fixed;inset:0;background:#1b2124" role="status" aria-label="Loading VIPSAR">
+      <img src="/vipsar-wordmark-light.svg" alt="VIPSAR" style="position:absolute;left:50%;top:50%;width:270px;max-width:calc(100% - 64px);height:auto;display:block;transform:translate(-50%,-50%)" />
+      <div style="position:absolute;left:50%;top:calc(50% + 40px);width:120px;height:3px;margin-left:-60px;background:#283236;border-radius:2px;overflow:hidden" aria-hidden="true"><div id="vip-boot-bar" style="width:40%;height:100%;border-radius:2px;background:#3a9d95;animation:vip-boot-slide 1.4s ease-in-out infinite"></div></div>
+    </div></div>
+    <!-- When the splash appeared: the app counts its bar passes from here (src/lib/splashTiming.js). -->
+    <script>window.__vipSplashAt = performance.now()</script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

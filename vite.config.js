@@ -31,7 +31,7 @@ export default defineConfig({
         short_name: 'VIPSAR CRM',
         description: 'CRM for managing Tostem window & door dealership sales, quotes, and installs.',
         theme_color: '#1b2124',
-        background_color: '#f2f5f5',
+        background_color: '#1b2124', // the OS launch splash, matched to the dark loading screen
         display: 'standalone',
         start_url: '/',
         icons: [

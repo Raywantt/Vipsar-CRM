@@ -1,23 +1,84 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
+import { useIsRestoring } from '@tanstack/react-query'
 import { useAuth } from '../contexts/AuthContext'
 import { TAB_ROUTES } from '../lib/tabRoutes'
+import { queryClient } from '../lib/queryClient'
+import { SPLASH_FADE_MS, takeSplashStart, holdSplash, hasFirstLoadPending } from '../lib/splashTiming'
 import AppNav from './AppNav'
 import BottomNav from './BottomNav'
+import LoadingScreen from './LoadingScreen'
 
 function ProtectedRoute({ allowedRoles, children }) {
   const { session, employee, employeeError, employeeStatus, loading, retryEmployee, signOut } = useAuth()
   const location = useLocation()
 
+  const profileLoading =
+    !loading && !!session && !employee && (employeeStatus === 'loading' || employeeStatus === 'idle')
+  const isLoading = loading || profileLoading
+
+  // The loading screen outlasts the loading: the app is mounted UNDERNEATH it
+  // (so the first screen starts asking for its numbers) and the splash comes
+  // off on the end of a bar pass — see splashTiming.js. Only a route that
+  // showed the splash does this; moving between screens never does.
+  const [splash, setSplash] = useState('off') // 'off' | 'up' | 'leaving'
+  const splashStartRef = useRef(null)
+  const isRestoring = useIsRestoring()
+  const restoringRef = useRef(isRestoring)
+  useEffect(() => {
+    restoringRef.current = isRestoring
+  }, [isRestoring])
+
+  // A layout effect so the app's first frame is already under the splash.
+  useLayoutEffect(() => {
+    if (!isLoading) return
+    splashStartRef.current ??= takeSplashStart()
+    setSplash('up')
+  }, [isLoading])
+
+  // Runs after the screen's own effects, so its queries are already fetching.
+  useEffect(() => {
+    if (isLoading || splash !== 'up') return undefined
+    return holdSplash(
+      splashStartRef.current,
+      () => !restoringRef.current && !hasFirstLoadPending(queryClient),
+      () => {
+        splashStartRef.current = null
+        setSplash('leaving')
+      }
+    )
+  }, [isLoading, splash])
+
+  useEffect(() => {
+    if (splash !== 'leaving') return undefined
+    const timer = setTimeout(() => setSplash('off'), SPLASH_FADE_MS)
+    return () => clearTimeout(timer)
+  }, [splash])
+
   if (loading) {
-    return <p style={{ padding: 24 }}>Loading…</p>
+    // Still reading the session. Nothing to sign out of yet, so "Try again"
+    // is a full reload.
+    // Same fragment shape and key as the return at the bottom, so it stays one
+    // element (and the bar never restarts) as the app mounts under it.
+    return (
+      <>
+        {null}
+        <LoadingScreen key="splash" stage="session" onRetry={() => window.location.reload()} />
+      </>
+    )
   }
 
   if (!session) {
     return <Navigate to="/login" replace />
   }
 
-  if (!employee && (employeeStatus === 'loading' || employeeStatus === 'idle')) {
-    return <p style={{ padding: 24 }}>Loading…</p>
+  if (profileLoading) {
+    return (
+      <>
+        {null}
+        <LoadingScreen key="splash" stage="profile" onRetry={retryEmployee} onSignOut={signOut} />
+      </>
+    )
   }
 
   // The lookup ERRORED (after AuthContext's own retries) — the server or the
@@ -90,12 +151,21 @@ function ProtectedRoute({ allowedRoles, children }) {
   const isDrilled = !TAB_ROUTES.has(location.pathname)
 
   return (
-    <div className={isHome ? 'vip-app vip-home' : isDrilled ? 'vip-app vip-drilled' : 'vip-app'}>
-      <a href="#vip-main" className="vip-skip-link">Skip to content</a>
-      <AppNav />
-      <div className="vip-body" id="vip-main" tabIndex={-1}>{children}</div>
-      <BottomNav />
-    </div>
+    <>
+      {/* inert while the splash covers it: nothing behind it takes focus */}
+      <div
+        className={isHome ? 'vip-app vip-home' : isDrilled ? 'vip-app vip-drilled' : 'vip-app'}
+        inert={splash === 'up'}
+      >
+        <a href="#vip-main" className="vip-skip-link">Skip to content</a>
+        <AppNav />
+        <div className="vip-body" id="vip-main" tabIndex={-1}>{children}</div>
+        <BottomNav />
+      </div>
+      {splash !== 'off' && (
+        <LoadingScreen key="splash" stage="profile" leaving={splash === 'leaving'} onRetry={retryEmployee} />
+      )}
+    </>
   )
 }
 

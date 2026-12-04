@@ -853,6 +853,47 @@ never tokens — nothing else reuses a single stage's colour).
 activity-mix sparkline/rhythm tints never went through a token and aren't
 re-tuned for dark — legible, but not deliberate.
 
+### Login and loading screens (sections 13 + 29, 2026-12)
+
+Redesigned on the Claude Design canvas "VIPSAR CRM – Loading screen"
+(direction A plus the Login artboard), the first step of moving the app onto
+the real VIPSAR brand. The owner's logo (`VIPSAR_LOGO.pdf`, a raster) was
+traced to `public/vipsar-wordmark.svg` (ink) and
+`public/vipsar-wordmark-light.svg` (for the dark shell); the earlier "V" mark
+was invented and is no longer used on these screens. Its strokes are thin:
+below ~200px wide use a heavier cut (the canvas has one), not the original.
+
+- **Three copies of one layout must stay in step:** `index.html`'s inline
+  first-paint splash, `LoadingScreen.jsx` + section 29, and the 40svh brand
+  block in section 13.
+- **The wordmark never jumps between them.** `--vip-login-lift` (section 29:
+  30svh on a phone, 135px on the centred desktop card) is how far above screen
+  centre the login wordmark sits; the login page rises from centre by it and
+  the after-login loading screen slides back down by it. Change the brand block
+  or the card's height and change it too.
+- **Desktop:** `.vip-login-page` centres the card; it is `display: contents`
+  on a phone. Input borders use `--vip-shell-field-line` (3:1, for sunlight).
+- **`LoadingScreen` stages:** `session` (AuthContext `loading`; Try again =
+  reload) and `profile` (employee lookup; Try again = `retryEmployee`, plus
+  Sign out). After 8s it swaps the status line for a "taking longer than
+  usual" panel.
+- **The splash outlasts the loading** (owner's ruling, 2026-12: they like the
+  animation). `src/lib/splashTiming.js`: the bar always completes one 1.4s
+  pass; the app opens then if the first screen's numbers are in (saved ones
+  count), otherwise at the end of a second pass (2.8s) with the rest filling
+  in. An account that loads later than that opens at once. The app is mounted
+  UNDER the splash (`inert`), so its queries start meanwhile — no extra
+  requests, no prefetch of other screens (declined: 25P02 risk). Applies on a
+  fresh page load and after login, never between screens. `window.__vipSplashAt`
+  (index.html) is the clock start and keeps the bar in phase. The splash and
+  the app are siblings in a fragment in ProtectedRoute so the splash stays one
+  element; the 450ms fade is `SPLASH_FADE_MS` ↔ `.vip-loading-leaving`.
+- **Accent colours are placeholders** (`--vip-shell-accent`,
+  `--vip-shell-action`, `--vip-shell-error` at the top of section 29) until
+  brand colours are chosen; change them there, not per rule.
+- No placeholder text in the login fields — the company doesn't use a
+  `vipsar.in` address, so the old `you@vipsar.in` hint was wrong.
+
 ## Screens
 
 ### Today — `/` (`Today.jsx` → `Home` / `OwnerToday` / `CoordinatorToday` / `ManagerToday` / `BdmToday`)

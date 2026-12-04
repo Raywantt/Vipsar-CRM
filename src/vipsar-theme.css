@@ -680,35 +680,64 @@ a.vip-avatar:hover { text-decoration: none; color: var(--vip-on-shell); }
 .vip-board-card-owner { font-size: 10px; color: #9aa5a6; }
 
 /* ---------- 13. Login (dark full-screen) -------------------------------- */
+/* Redesigned 2026-12 on the "VIPSAR CRM – Loading screen" Claude Design canvas
+   (Login artboard): the traced VIPSAR wordmark centred in the top 40% of the
+   screen, the form under it. The brand block's 40svh height is load-bearing —
+   section 29's slide starts the loading screen's wordmark at 20svh, the centre
+   of this block, so login → loading reads as one screen. Change one, change
+   both. Built from --vip-shell-* only (dark chrome in both themes, see
+   CLAUDE.md "Cascade traps"), plus section 29's two shell accents. */
+.vip-login-page { display: contents; } /* centres the card at >=1024px */
 .vip-login {
   width: 100%; max-width: var(--vip-app-max); margin: 0 auto;
   min-height: 100svh; background: var(--vip-shell);
-  padding: 70px 26px 44px;
-  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 0 28px calc(40px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column;
   font-family: var(--vip-sans);
 }
-.vip-login-brand { display: flex; align-items: center; gap: 11px; }
-.vip-login-mark {
-  width: 36px; height: 36px; background: var(--vip-teal); color: #fff;
-  display: grid; place-items: center;
-  font-family: var(--vip-display); font-weight: 700; font-size: 19px;
+.vip-login-brand {
+  height: 40svh; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
 }
-.vip-login-word {
-  font-family: var(--vip-display); font-weight: 700; font-size: 15px;
-  letter-spacing: .14em; color: #fff;
+.vip-login-wordmark { display: block; width: 270px; max-width: 100%; height: auto; }
+.vip-login-form { display: flex; flex-direction: column; gap: 16px; }
+.vip-login-field { display: flex; flex-direction: column; gap: 7px; }
+.vip-login-label {
+  font: 400 11px var(--vip-mono); letter-spacing: .12em; text-transform: uppercase;
+  color: var(--vip-on-shell-dim);
 }
-.vip-login-pitch { display: flex; flex-direction: column; gap: 14px; }
-.vip-login-h {
-  font-family: var(--vip-display); font-weight: 600; font-size: 30px; line-height: 1.15;
-  color: #fff; text-wrap: pretty;
-}
-.vip-login-sub { font-size: 14px; line-height: 1.55; color: var(--vip-on-shell-dim); }
-.vip-login-form { display: flex; flex-direction: column; gap: 12px; }
 .vip-login-form .vip-input {
   min-height: 50px; padding: 13px 14px; border-radius: 12px;
-  background: var(--vip-shell-3); border-color: var(--vip-shell-line); color: var(--vip-on-shell);
+  background: var(--vip-shell-3); border-color: var(--vip-shell-field-line); color: var(--vip-on-shell);
 }
-.vip-login-note { font-size: 12px; color: #7d8a8c; line-height: 1.5; }
+.vip-login-form .vip-input:focus-visible {
+  outline: 2px solid var(--vip-shell-accent); outline-offset: -1px;
+}
+.vip-login-form .vip-input[aria-invalid="true"] { border-color: var(--vip-shell-error); }
+.vip-login-password { position: relative; }
+.vip-login-password .vip-input { padding-right: 52px; }
+.vip-login-eye {
+  position: absolute; right: 3px; top: 50%; transform: translateY(-50%);
+  width: 44px; height: 44px; border: 0; border-radius: var(--vip-r-control);
+  background: transparent; color: var(--vip-on-shell-dim);
+  display: grid; place-items: center; cursor: pointer;
+}
+.vip-login-eye:focus-visible { outline: 2px solid var(--vip-shell-accent); outline-offset: -2px; }
+.vip-login .vip-error { margin: 0; color: var(--vip-shell-error); }
+.vip-login-submit {
+  position: relative; overflow: hidden; margin-top: 6px;
+  background: var(--vip-shell-action);
+}
+.vip-login-submit:disabled { opacity: 1; cursor: progress; }
+.vip-login-submit-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+  background: rgba(0, 0, 0, .25); overflow: hidden;
+}
+.vip-login-submit-bar > span {
+  display: block; width: 40%; height: 100%;
+  background: var(--vip-teal-on-dark);
+  animation: vip-loading-slide 1.4s ease-in-out infinite;
+}
 
 /* ---------- 14. Install prompt ------------------------------------------ */
 .vip-install {
@@ -942,12 +971,20 @@ a.vip-avatar:hover { text-decoration: none; color: var(--vip-on-shell); }
   .vip-board-col { flex-basis: 210px; }
 
   /* --- Login: a centered card, not a full-height phone screen --- */
+  .vip-login-page {
+    display: flex; flex-direction: column; justify-content: center;
+    min-height: 100svh; padding: 24px 0;
+  }
   .vip-login {
     min-height: auto;
-    margin: 48px auto;
+    flex-shrink: 0;
+    padding: 0 32px 40px;
     border-radius: var(--vip-r-card);
     box-shadow: 0 0 0 1px rgba(16, 22, 23, .06), 0 24px 48px rgba(16, 22, 23, .16);
   }
+  /* a card, not a screen: a fixed brand band instead of 40% of the window.
+     Section 29's --vip-login-lift depends on this and on the card's height. */
+  .vip-login-brand { height: 220px; }
 }
 
 /* ---------- 17. Dashboard v2 — Needs Attention + universal drill-down ----
@@ -4323,3 +4360,116 @@ a.vip-net-dir-row:hover .vip-net-dir-name { color: var(--vip-teal-dark); }
 .vip-office-label { font-weight: 600; color: var(--vip-ink); }
 /* "What did you do?" is often a numbered list typed line by line — keep the breaks. */
 .vip-office-did { white-space: pre-line; }
+
+/* ---------- 29. Loading screen (LoadingScreen.jsx) ----------------------
+   Direction A from the "VIPSAR CRM – Loading screen" Claude Design canvas:
+   the VIPSAR wordmark centred on the dark shell, a short teal segment sliding
+   along a track under it, a status line at the bottom. index.html carries an
+   inline-styled static copy of this same layout for the first paint — keep
+   the two in step (wordmark 270px centred; track 120×3px, 40px below centre).
+   Shell chrome, so dark in both themes like section 13.
+
+   The two shell accents are placeholders until the brand colours are chosen
+   on the brand board — every login/loading accent reads from them. */
+:root {
+  --vip-shell-accent: #3a9d95;  /* loading bar, focus ring on the dark shell */
+  --vip-shell-action: #0f6b6b;  /* the Log in button */
+  --vip-shell-error:  #e05a5a;  /* errors on the dark shell (4.5:1+ on --vip-shell) */
+  --vip-shell-field-line: #647174; /* login input borders (3:1 on --vip-shell, for sunlight) */
+  /* how far above the screen's centre the login wordmark sits: it is at 20svh
+     on a phone. The one number both wordmark slides read. */
+  --vip-login-lift: 30svh;
+}
+@keyframes vip-loading-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+@keyframes vip-loading-rise { from { top: calc(50% - var(--vip-login-lift)); } to { top: 50%; } }
+@keyframes vip-login-arrive { from { transform: translateY(var(--vip-login-lift)); } to { transform: none; } }
+@keyframes vip-loading-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vip-loading-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+.vip-loading {
+  position: fixed; inset: 0; z-index: 1000;
+  background: var(--vip-shell);
+  font-family: var(--vip-sans);
+}
+.vip-loading-wordmark {
+  position: absolute; left: 50%; top: 50%;
+  width: 270px; max-width: calc(100% - 64px); height: auto; display: block;
+  transform: translate(-50%, -50%);
+}
+.vip-loading-track {
+  position: absolute; left: 50%; top: calc(50% + 40px);
+  width: 120px; height: 3px; margin-left: -60px;
+  background: var(--vip-shell-2); border-radius: 2px; overflow: hidden;
+}
+.vip-loading-bar {
+  width: 40%; height: 100%; border-radius: 2px;
+  background: var(--vip-shell-accent);
+  animation: vip-loading-slide 1.4s ease-in-out infinite;
+}
+.vip-loading-status {
+  position: absolute; left: 0; right: 0; bottom: calc(56px + env(safe-area-inset-bottom));
+  margin: 0; text-align: center;
+  font: 400 12px var(--vip-mono); letter-spacing: .04em; color: var(--vip-on-shell-dim);
+}
+.vip-loading-slow {
+  position: absolute; left: 24px; right: 24px; bottom: calc(40px + env(safe-area-inset-bottom));
+  max-width: 412px; margin: 0 auto;
+  padding: 18px; border-radius: 14px;
+  background: var(--vip-shell-3); border: 1px solid var(--vip-shell-line);
+  display: flex; flex-direction: column; gap: 14px;
+  animation: vip-loading-fade-in .3s ease both;
+}
+.vip-loading-slow-title { margin: 0; font-size: 15px; font-weight: 500; color: var(--vip-on-shell); }
+/* -10px pulls the text up under its title: 4px apart inside the panel's 14px gap */
+.vip-loading-slow-text { margin: -10px 0 0; font-size: 13px; line-height: 1.45; color: var(--vip-on-shell-dim); }
+.vip-loading-slow-actions { display: flex; gap: 10px; }
+.vip-loading-retry { flex: 1 1 auto; min-height: 44px; background: var(--vip-shell-action); font-size: 14px; }
+.vip-loading-signout {
+  flex: 0 0 auto; white-space: nowrap;
+  min-height: 44px; padding: 0 16px; border-radius: var(--vip-r-card);
+  border: 1px solid var(--vip-shell-line); background: transparent;
+  color: var(--vip-on-shell-dim); font: 400 14px var(--vip-sans); cursor: pointer;
+}
+.vip-loading-retry:focus-visible, .vip-loading-signout:focus-visible {
+  outline: 2px solid var(--vip-shell-accent); outline-offset: 2px;
+}
+
+/* Arriving at the login form: the wordmark rises from where the splash had it
+   to its place, then the form fades in. `backwards`, so nothing is held. */
+.vip-login-wordmark { animation: vip-login-arrive .6s cubic-bezier(.65, 0, .35, 1) backwards; }
+.vip-login-form { animation: vip-loading-fade-in .35s ease .35s backwards; }
+
+/* On a fresh page load React's copy carries on from where index.html's static
+   bar had got to (LoadingScreen's `elapsed`); 0ms everywhere else. */
+.vip-loading-bar { animation-delay: calc(-1 * var(--vip-loading-elapsed, 0ms)); }
+
+/* Arriving from the login form: the wordmark slides down from where section
+   13 had it, then the bar and status fade in. */
+.vip-loading-from-login .vip-loading-wordmark {
+  animation: vip-loading-rise .7s cubic-bezier(.65, 0, .35, 1) both;
+  animation-delay: calc(-1 * var(--vip-loading-elapsed, 0ms));
+}
+.vip-loading-from-login .vip-loading-track,
+.vip-loading-from-login .vip-loading-status {
+  animation: vip-loading-fade-in .4s ease both;
+  animation-delay: calc(.5s - var(--vip-loading-elapsed, 0ms));
+}
+/* The splash coming off the app (SPLASH_FADE_MS in lib/splashTiming.js
+   matches this duration). */
+.vip-loading-leaving {
+  pointer-events: none;
+  animation: vip-loading-fade-out .45s ease forwards;
+}
+
+@media (min-width: 1024px) {
+  /* a centred card here: half its height, less half its 220px brand band */
+  :root { --vip-login-lift: 135px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vip-loading-bar, .vip-login-submit-bar > span { animation: none; width: 100%; opacity: .6; }
+  .vip-loading-from-login .vip-loading-wordmark,
+  .vip-loading-from-login .vip-loading-track,
+  .vip-loading-from-login .vip-loading-status,
+  .vip-login-wordmark, .vip-login-form { animation: none; }
+  .vip-loading-leaving { animation-duration: .01s; }
+}
