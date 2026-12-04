@@ -16,6 +16,7 @@ import DrilldownPanel from '../components/DrilldownPanel'
 import TodayGreetingHeader from '../components/TodayGreetingHeader'
 import BdmPoolCard from '../components/BdmPoolCard'
 import { errorMessage } from '../lib/errorMessage'
+import { useBrandV2Page } from '../hooks/useBrandV2Page'
 
 // The owner's Today screen — a bird's-eye view of the whole sales team's
 // day, not a personal activity tracker. An owner doesn't log activities,
@@ -36,8 +37,16 @@ import { errorMessage } from '../lib/errorMessage'
 // than all 5 computeAttentionBuckets produces, and personal reminders kept
 // as a small secondary card rather than full Home.jsx billing — both
 // deliberate choices, confirmed with the owner rather than assumed.
+//
+// Brand v2 (2026-12-04, screen 2 of the rollout — see CLAUDE.md): the
+// owner's screen is desktop-first and leads with "who's doing what today":
+// the BDM pool (only when leads wait), then one hero card with the headcount
+// and the 4 team tiles, then the full team table, then Needs attention and
+// Your reminders side by side. No "quiet exec" flag (owner's choice) — the
+// busiest-first sort already sinks an empty row to the bottom.
 function OwnerToday() {
   const { employee } = useAuth()
+  useBrandV2Page()
 
   const [panel, setPanel] = useState(null)
   const [selectedExecId, setSelectedExecId] = useState(null)
@@ -108,6 +117,7 @@ function OwnerToday() {
       })
     : []
   const attentionTotal = attentionRows.reduce((s, r) => s + r.count, 0)
+  const loggedCount = dayRows.filter((r) => r.total > 0).length
 
   function openDaySheet(employeeId) {
     if (!dayData) return
@@ -149,7 +159,7 @@ function OwnerToday() {
   }
 
   return (
-    <div className="vip-wide vip-pad-fab-overhang">
+    <div className="vip-wide vip-pad-fab-overhang vip-t2 vip-o2">
       <TodayGreetingHeader employee={employee} />
 
       {/* Leads a BDM sent over, waiting for the owner to assign — first thing
@@ -164,69 +174,86 @@ function OwnerToday() {
         <p className="vip-error" role="alert">{loadError}</p>
       ) : (
         <>
-          {/* ---------- Hero: the org's headline pace for today. ---------- */}
-          <div className="vip-today-hero">
-            <div className="vip-today-hero-head">
-              <h2 className="vip-day-head-title">Your team today</h2>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-              <span className="vip-today-hero-value">{employees.length}</span>
-              <span className="vip-today-hero-sub">
-                sales exec{employees.length === 1 ? '' : 's'} · {dayData ? `${dayTotals.total} logged today` : 'loading…'}
-              </span>
-            </div>
-            {dayData && (
-              <div className="vip-today-hero-kpis">
-                <DayKpiStrip kpis={dayKpis} />
+          {/* ---------- Hero: who has logged anything, and the team's day in
+              4 tiles. ---------- */}
+          <section className="vip-t2-card vip-t2-hero vip-o2-hero" aria-labelledby="vip-o2-team-title">
+            <div className="vip-o2-team">
+              <h2 id="vip-o2-team-title" className="vip-t2-card-title">Your team today</h2>
+              <div className="vip-o2-headcount">
+                <span className="vip-o2-headcount-num">{employees.length}</span>
+                <span className="vip-o2-headcount-label">sales exec{employees.length === 1 ? '' : 's'}</span>
               </div>
-            )}
-          </div>
+              {dayData && employees.length > 0 && (
+                <p className="vip-o2-logged">
+                  <span className="vip-o2-logged-dot" aria-hidden="true" />
+                  {loggedCount} of {employees.length} {loggedCount === 1 && employees.length === 1 ? 'has' : 'have'} logged something today
+                </p>
+              )}
+            </div>
+            <div className="vip-o2-done">
+              <div className="vip-t2-hero-done-label">Done today, whole team</div>
+              {dayData ? <DayKpiStrip kpis={dayKpis} /> : <p className="vip-empty">Loading…</p>}
+            </div>
+          </section>
 
           {/* ---------- Overview: what every sales exec has done today,
               the exact same team table Dashboard's own Today period already
               renders. Full width (owner's choice, 2026-12-04): eleven columns
               and the rows that open in place don't fit beside another card. */}
-          <DayReviewCard rows={dayRows} totals={dayTotals} isPast={false} onOpenExec={openDaySheet} selectedExecId={selectedExecId} />
+          <DayReviewCard
+            rows={dayRows}
+            totals={dayTotals}
+            isPast={false}
+            onOpenExec={openDaySheet}
+            selectedExecId={selectedExecId}
+            title="What each exec did today"
+          />
 
-          <div className="vip-cols">
-              {/* ---------- Act now: what sales execs are supposed to do
-                  today, org-wide. ---------- */}
-              <div className="vip-card">
-                <div className="vip-card-head">
-                  <h2 className="vip-card-title">Needs attention today</h2>
-                  {attentionTotal > 0 && <span className="vip-day-head-count">{attentionTotal}</span>}
+          <div className="vip-o2-cols">
+            {/* ---------- Act now: the 2 attention buckets, org-wide. ---------- */}
+            <section className="vip-t2-card" aria-labelledby="vip-o2-attention-title">
+              <div className="vip-t2-card-head">
+                <div className="vip-t2-card-title-wrap">
+                  <h2 id="vip-o2-attention-title" className="vip-t2-card-title">Needs attention</h2>
+                  {attentionTotal > 0 && <span className="vip-t2-count">{attentionTotal}</span>}
                 </div>
-                {!attentionBuckets ? (
-                  <p className="vip-empty">Loading…</p>
-                ) : attentionTotal === 0 ? (
-                  <p className="vip-empty">Nothing needs attention right now.</p>
-                ) : (
-                  attentionRows
-                    .filter((r) => r.count > 0)
-                    .map((row) => (
-                      <button key={row.key} type="button" className="vip-queue-row" onClick={row.onOpen}>
-                        <span className="vip-queue-bar" style={{ background: row.color }} />
-                        <span className="vip-queue-main">
-                          <span className="vip-queue-title">{row.title}</span>
-                          <span className="vip-queue-sub">{row.sub}</span>
-                        </span>
-                        <span className="vip-queue-count-num">{row.count}</span>
-                        <span className="vip-queue-chevron" aria-hidden="true">›</span>
-                      </button>
-                    ))
-                )}
+                <span className="vip-t2-card-note">Whole company</span>
               </div>
+              {!attentionBuckets ? (
+                <p className="vip-empty vip-t2-card-pad">Loading…</p>
+              ) : attentionTotal === 0 ? (
+                <p className="vip-empty vip-t2-card-pad">Nothing needs attention right now.</p>
+              ) : (
+                attentionRows
+                  .filter((r) => r.count > 0)
+                  .map((row) => (
+                    <button key={row.key} type="button" className="vip-t2-worth-row" onClick={row.onOpen}>
+                      <span className="vip-t2-worth-bar" style={{ background: row.color }} aria-hidden="true" />
+                      <span className="vip-t2-worth-main">
+                        <span className="vip-t2-worth-title">{row.title}</span>
+                        <span className="vip-t2-worth-sub">{row.sub}</span>
+                      </span>
+                      <span className="vip-t2-worth-num">{row.count}</span>
+                      <span className="vip-t2-chev" aria-hidden="true">›</span>
+                    </button>
+                  ))
+              )}
+            </section>
 
-              {/* ---------- A small, secondary card — a few personal
-                  reminders, kept out of the owner's way but not gone. ---------- */}
-              <div className="vip-card">
-                <div className="vip-card-head">
-                  <h2 className="vip-card-title">Your reminders</h2>
-                  <button type="button" className="vip-btn-link" onClick={() => { setSavedNote(null); setAddingFollowUp((v) => !v) }}>
-                    {addingFollowUp ? 'Cancel' : '+ Add reminder'}
-                  </button>
+            {/* ---------- A small, secondary card — a few personal
+                reminders, kept out of the owner's way but not gone. ---------- */}
+            <section className="vip-t2-card" aria-labelledby="vip-o2-reminders-title">
+              <div className="vip-t2-card-head">
+                <div className="vip-t2-card-title-wrap">
+                  <h2 id="vip-o2-reminders-title" className="vip-t2-card-title">Your reminders</h2>
+                  {followUps.length > 0 && <span className="vip-t2-count">{followUps.length}</span>}
                 </div>
-                {addingFollowUp && (
+                <button type="button" className="vip-t2-link" onClick={() => { setSavedNote(null); setAddingFollowUp((v) => !v) }}>
+                  {addingFollowUp ? 'Cancel' : '+ Add reminder'}
+                </button>
+              </div>
+              {addingFollowUp && (
+                <div className="vip-t2-card-pad">
                   <FollowUpForm
                     assignedTo={employee.id}
                     createdBy={employee.id}
@@ -237,23 +264,25 @@ function OwnerToday() {
                     }}
                     onCancel={() => setAddingFollowUp(false)}
                   />
-                )}
-                {savedNote && !addingFollowUp && <p className="vip-success" role="status" aria-live="polite">{savedNote}</p>}
-                {followUpError && <p className="vip-error" role="alert">{followUpError}</p>}
-                {followUps.length === 0 ? (
-                  <p className="vip-empty">Nothing due today.</p>
-                ) : (
-                  <FollowUpList
-                    followUps={followUps}
-                    viewerId={employee.id}
-                    onMarkDone={handleMarkDone}
-                    onCancel={handleCancelFollowUp}
-                    onReschedule={handleReschedule}
-                    lockedIds={lockedFollowUpIds(followUps)}
-                    emptyLabel="Nothing due today."
-                  />
-                )}
-              </div>
+                </div>
+              )}
+              {savedNote && !addingFollowUp && <p className="vip-success vip-t2-card-pad" role="status" aria-live="polite">{savedNote}</p>}
+              {followUpError && <p className="vip-error vip-t2-card-pad" role="alert">{followUpError}</p>}
+              {followUps.length === 0 ? (
+                <p className="vip-empty vip-t2-card-pad">Nothing due today.</p>
+              ) : (
+                <FollowUpList
+                  followUps={followUps}
+                  viewerId={employee.id}
+                  onMarkDone={handleMarkDone}
+                  onCancel={handleCancelFollowUp}
+                  onReschedule={handleReschedule}
+                  lockedIds={lockedFollowUpIds(followUps)}
+                  emptyLabel="Nothing due today."
+                  quickActions
+                />
+              )}
+            </section>
           </div>
         </>
       )}

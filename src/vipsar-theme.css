@@ -4921,3 +4921,137 @@ a.vip-fu-quick-btn:hover { text-decoration: none; }
   .vip-sidebar-foot-name { color: #f2efe9; }
   .vip-sidebar-foot-role { color: var(--vip-rail-ink); }
 }
+
+/* ===========================================================================
+   32. Brand v2 — Today (owner), 2026-12 (OwnerToday.jsx, wrapper .vip-o2)
+   Screen 2 of the rollout. Desktop-first: BDM pool → "Your team today" hero →
+   the full team table → Needs attention + Your reminders side by side.
+   Everything here is scoped to .vip-o2, so DayReviewCard on the Dashboard and
+   the coordinator's Today keep the old look until their own turn. The table
+   keeps its grid; v2 moves the row padding into the cells so the group lines
+   run unbroken from the group headings to the Team total row.
+   =========================================================================== */
+.vip-o2 { gap: 18px; }
+
+/* Cards that are still plain .vip-card (BdmPoolCard, DayReviewCard) take the
+   v2 card shape here: no outline, soft shadow, content flush to the edges. */
+.vip-o2 > .vip-card {
+  padding: 0; gap: 0; overflow: hidden;
+  border: 1px solid var(--vip-v2-card-edge, var(--vip-line));
+  box-shadow: var(--vip-v2-shadow, none);
+}
+.vip-o2 > .vip-card > .vip-card-head { padding: 14px 16px 10px; }
+.vip-o2 > .vip-card .vip-card-title {
+  font-size: 16px; font-weight: 600; letter-spacing: 0; text-transform: none;
+}
+.vip-o2 > .vip-card .vip-card-note { font-size: 12px; }
+.vip-o2 > .vip-card > .vip-empty,
+.vip-o2 > .vip-card > .vip-success { margin: 0; padding: 0 16px 14px; }
+
+/* --- BDM pool --- */
+.vip-o2 .vip-pool-card > .vip-card-head { justify-content: flex-start; gap: 8px; }
+.vip-o2 .vip-pool-count {
+  min-width: 22px; height: 22px; padding: 0 7px; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 8px; font: 700 12px var(--vip-sans);
+  background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal));
+}
+.vip-o2 .vip-pool-note { margin: 0; padding: 0 16px 6px; font-size: 13px; }
+.vip-o2 .vip-pool-row { padding: 12px 16px; }
+.vip-o2 .vip-pool-row:first-child { border-top: 1px solid var(--vip-line-soft); padding-top: 12px; }
+.vip-o2 .vip-pool-lead { font-size: 15px; }
+.vip-o2 .vip-pool-meta,
+.vip-o2 .vip-pool-wait { font-size: 13px; color: var(--vip-muted); }
+.vip-o2 .vip-pool-tag { font-size: 12px; background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal)); }
+.vip-o2 .vip-pool-actions .vip-btn { border-radius: 12px; }
+
+/* --- hero: Your team today + the 4 team tiles (reuses .vip-t2-hero) --- */
+.vip-o2-team { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.vip-o2-headcount { display: flex; align-items: baseline; gap: 8px; }
+.vip-o2-headcount-num {
+  font-family: var(--vip-display); font-size: 40px; font-weight: 700; line-height: 1;
+  letter-spacing: -.02em; color: var(--vip-ink); font-variant-numeric: tabular-nums;
+}
+.vip-o2-headcount-label { font-size: 15px; color: var(--vip-muted); }
+.vip-o2-logged { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--vip-body); }
+.vip-o2-logged-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--vip-won); }
+.vip-o2-done { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+@media (min-width: 1024px) {
+  .vip-o2-team { flex: .8 1 0; }
+  .vip-o2-done { flex: 2 1 0; padding-left: 28px; border-left: 1px solid var(--vip-line-soft); }
+}
+
+/* --- the team table (desktop) --- */
+.vip-o2 .vip-daytable-groups,
+.vip-o2 .vip-daytable-row { gap: 0; align-items: stretch; }
+.vip-o2 .vip-daytable-group {
+  padding: 12px 8px 0; border-bottom: 0; text-align: center;
+  font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--vip-faint);
+  border-left: 1px solid var(--vip-line-soft);
+}
+.vip-o2 .vip-daytable-groupstart { margin-left: 0; border-left: 1px solid var(--vip-line-soft); }
+.vip-o2 .vip-daytable-head,
+.vip-o2 .vip-daytable-exec,
+.vip-o2 .vip-daytable-totals { padding: 0; }
+.vip-o2 .vip-daytable-collabel,
+.vip-o2 .vip-daytable-name { padding: 8px 8px 8px 16px; }
+.vip-o2 .vip-daytable-collabel {
+  display: flex; align-items: center;
+  font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--vip-muted);
+}
+.vip-o2 .vip-daytable-sort {
+  padding: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none;
+  color: var(--vip-muted); white-space: nowrap;
+}
+.vip-o2 .vip-daytable-sort:hover { color: var(--vip-ink); }
+.vip-o2 .vip-daytable-arrow { color: var(--vip-v2-link, var(--vip-teal)); }
+.vip-o2 .vip-daytable-exec { border-top: 1px solid var(--vip-line-soft); border-radius: 0; }
+.vip-o2 .vip-daytable-exec:hover,
+.vip-o2 .vip-daytable-selected { background: var(--vip-surface-soft); box-shadow: inset 3px 0 0 var(--vip-teal); }
+.vip-o2 .vip-daytable-name { gap: 10px; font-size: 14px; }
+.vip-o2 .vip-daytable-name .vip-dd-avatar {
+  width: 30px; height: 30px; flex: 0 0 30px; font-size: 11px; font-weight: 700;
+  background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal));
+}
+.vip-o2 .vip-daytable-name .vip-daytable-avatar-quiet { background: var(--vip-track); color: var(--vip-faint); }
+.vip-o2 .vip-daytable-cell {
+  display: flex; align-items: center; justify-content: flex-end;
+  padding: 11px 8px; font-size: 14px;
+}
+.vip-o2 .vip-daytable-total { font-family: var(--vip-sans); font-size: 14px; font-weight: 700; }
+.vip-o2 .vip-daytable-totals { border-top: 1px solid var(--vip-line); background: var(--vip-surface-soft); }
+.vip-o2 .vip-daytable-totals .vip-daytable-collabel { font-size: 14px; font-weight: 700; color: var(--vip-ink); }
+.vip-o2 .vip-daytable-totals .vip-daytable-cell { font-weight: 700; }
+
+/* --- the same rows on a phone: flat rows inside the card --- */
+.vip-o2 .vip-daycards { gap: 0; }
+.vip-o2 .vip-daycard {
+  gap: 4px; padding: 12px 16px; border: 0; border-top: 1px solid var(--vip-line-soft);
+  border-radius: 0; background: none;
+}
+.vip-o2 .vip-daycard:active { background: var(--vip-surface-soft); }
+.vip-o2 .vip-daycard-head { gap: 12px; }
+.vip-o2 .vip-daycard-head .vip-dd-avatar {
+  width: 34px; height: 34px; flex: 0 0 34px; font-size: 12px; font-weight: 700;
+  background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal));
+}
+.vip-o2 .vip-daycard-head .vip-daytable-avatar-quiet { background: var(--vip-track); color: var(--vip-faint); }
+.vip-o2 .vip-daycard-name { font-size: 15px; }
+.vip-o2 .vip-daycard-total { font-family: var(--vip-sans); font-size: 18px; font-weight: 700; }
+.vip-o2 .vip-daycard-chevron { font-size: 20px; line-height: 1; }
+.vip-o2 .vip-daycard-stats { flex-direction: column; gap: 2px; padding-left: 46px; font-size: 13px; color: var(--vip-muted); }
+.vip-o2 .vip-daycard-totals {
+  gap: 2px; padding: 12px 16px; border-top: 1px solid var(--vip-line);
+  background: var(--vip-surface-soft); font-size: 13px;
+}
+.vip-o2 .vip-daycard-totals > span:first-child {
+  font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--vip-ink);
+}
+
+/* --- Needs attention + Your reminders: side by side on desktop --- */
+.vip-o2-cols { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+@media (min-width: 1024px) {
+  .vip-o2-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+}
+.vip-o2 .vip-daytable-row > :last-child,
+.vip-o2 .vip-daytable-groups > :last-child { padding-right: 16px; }

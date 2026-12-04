@@ -925,6 +925,17 @@ the hook.
   `ManagerToday`'s embedded "My day" gets the new layout but not the v2
   palette (no `useBrandV2Page` when `embedded`) until the manager screen's
   own turn.
+* **Screen 2 — Today (owner), `OwnerToday.jsx`, section 32 (`.vip-o2`):**
+  desktop-first, "who's doing what today" leads: BDM pool (only when leads
+  wait) → one hero card (headcount, "N of M have logged something today",
+  the 4 team tiles) → the full team table → Needs attention (the 2 buckets,
+  "Whole company") and Your reminders side by side. The table is the shared
+  `DayReviewCard`, restyled only under `.vip-o2`: group headings centred over
+  their columns, a thin line at each group start running from the headings
+  to Team total, busiest first. **No "quiet exec" flag/tag** (owner's
+  choice) — the sort already sinks an empty row. Reminders use
+  `quickActions` like screen 1 (the owner has no Log here, so a row without a
+  number shows Mark done).
 * **Navigation (section 31) changed for every screen at once**, with
   Today: white phone bar (charcoal in dark), current tab icon on a blue-tint
   pill, + as a rounded square; **phone tabs are Today, Leads, +, Dashboard,
