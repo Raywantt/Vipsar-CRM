@@ -4473,3 +4473,32 @@ a.vip-net-dir-row:hover .vip-net-dir-name { color: var(--vip-teal-dark); }
   .vip-login-wordmark, .vip-login-form { animation: none; }
   .vip-loading-leaving { animation-duration: .01s; }
 }
+
+/* ---------- Scrollbars -----------------------------------------------------
+   A slim, trackless bar in place of the browser's grey Windows default.
+   Keyed on a mouse, not the 1024px breakpoint, so a narrow desktop window
+   gets it too and phones keep their own. Built from --vip-muted, so dark
+   mode needs no block of its own. */
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    /* the clear border leaves 6px visible inside a 10px grab area */
+    border: 2px solid transparent; border-radius: 999px;
+    background-clip: padding-box;
+    background-color: color-mix(in srgb, var(--vip-muted) 45%, transparent);
+    min-height: 40px; min-width: 40px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--vip-muted) 80%, transparent);
+  }
+  /* Firefox. Not for Chrome/Edge: these two properties would switch off the
+     rules above and bring the arrow buttons back. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--vip-muted) 45%, transparent) transparent;
+    }
+  }
+}
