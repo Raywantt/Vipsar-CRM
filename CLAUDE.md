@@ -957,6 +957,13 @@ the hook.
   the wordmark as one path per letter; closed rail shows only the V, and on
   hover I-P-S-A-R unfold from behind it (CSS in section 31). The old typed
   "V" tile (`.vip-sidebar-mark` / `.vip-sidebar-word`) is gone.
+* **Screen 3 — Today (sales manager), `ManagerToday.jsx`, section 34
+  (`.vip-m2`):** the two tabs stay (My day default, not remembered). My day is the embedded Home
+  (screen 1); My team is `TeamTodayPanel` in the owner Today's look, so the
+  page wrapper takes `.vip-t2 .vip-o2` on that tab. **The coordinator's Today
+  is the same panel and got the same look at the same time** (owner's
+  choice). ManagerToday calls `useBrandV2Page()` itself; the embedded Home
+  does not.
 * **Navigation (section 31) changed for every screen at once**, with
   Today: white phone bar (charcoal in dark), current tab icon on a blue-tint
   pill, + as a rounded square; **phone tabs are Today, Leads, +, Dashboard,

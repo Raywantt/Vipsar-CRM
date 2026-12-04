@@ -4942,8 +4942,9 @@ a.vip-fu-quick-btn:hover { text-decoration: none; }
    32. Brand v2 — Today (owner), 2026-12 (OwnerToday.jsx, wrapper .vip-o2)
    Screen 2 of the rollout. Desktop-first: BDM pool → "Your team today" hero →
    the full team table → Needs attention + Your reminders side by side.
-   Everything here is scoped to .vip-o2, so DayReviewCard on the Dashboard and
-   the coordinator's Today keep the old look until their own turn. The table
+   Everything here is scoped to .vip-o2, so DayReviewCard on the Dashboard
+   keeps the old look until its own turn. The coordinator's Today and the
+   manager's "My team" tab (both TeamTodayPanel) carry .vip-o2 too (screen 3). The table
    keeps its grid; v2 moves the row padding into the cells so the group lines
    run unbroken from the group headings to the Team total row.
    =========================================================================== */
@@ -5114,4 +5115,42 @@ a.vip-fu-quick-btn:hover { text-decoration: none; }
   }
   .vip-login-brand { height: 40svh; }
   .vip-login-form { width: 100%; max-width: 380px; }
+}
+
+/* ===========================================================================
+   34. Brand v2 — Today (sales manager), 2026-12 (ManagerToday.jsx, .vip-m2)
+   Screen 3 of the rollout. "My day" is the sales exec's Today (section 30)
+   embedded; "My team" is TeamTodayPanel in the owner Today's look (section
+   32 — the wrapper adds .vip-t2 .vip-o2 on that tab, and so does the
+   coordinator's Today, which is the same panel). All this section adds is
+   the My day / My team switch: a stone track with a raised white tab, full
+   width on a phone, a compact 320px control on desktop.
+   =========================================================================== */
+.vip-m2 { --vip-m2-track: #ece7de; --vip-m2-on: #ffffff; }
+/* One 18px rhythm on both tabs (the owner Today's). My day's embedded Home
+   wrapper is a plain .vip-t2 div, not a .vip-wide, so it needs the column
+   layout itself — without it its cards sat flush against each other. */
+.vip-m2 { gap: 18px; }
+.vip-m2 > .vip-t2 { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+:root[data-theme="dark"] .vip-m2 { --vip-m2-track: #1f1d1b; --vip-m2-on: #36332f; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .vip-m2 { --vip-m2-track: #1f1d1b; --vip-m2-on: #36332f; }
+}
+.vip-m2 > .vip-seg {
+  align-self: stretch; gap: 4px; padding: 4px;
+  background: var(--vip-m2-track); border-radius: 12px;
+}
+.vip-m2 > .vip-seg .vip-seg-btn {
+  min-height: 40px; border-radius: 9px;
+  font: 600 14px var(--vip-sans); color: var(--vip-muted);
+}
+.vip-m2 > .vip-seg .vip-seg-btn.vip-active {
+  background: var(--vip-m2-on); color: var(--vip-ink);
+  box-shadow: 0 1px 2px rgba(27, 29, 34, .12), 0 2px 6px rgba(27, 29, 34, .06);
+}
+@media (min-width: 1024px) {
+  .vip-m2 > .vip-seg { align-self: flex-start; width: 320px; }
+  /* The full-width attention card's "+ Assign follow-up" form (manager and
+     coordinator): keep the fields a readable width, not 1100px wide. */
+  .vip-o2 > .vip-t2-card > .vip-t2-card-pad { max-width: 640px; }
 }

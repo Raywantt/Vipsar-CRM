@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useCachedQuery } from '../hooks/useCachedQuery'
+import { useBrandV2Page } from '../hooks/useBrandV2Page'
 import { fetchMyTeamExecs } from '../lib/employeeQueries'
 import TeamTodayPanel from '../components/TeamTodayPanel'
 import TodayGreetingHeader from '../components/TodayGreetingHeader'
@@ -22,6 +23,10 @@ import { errorMessage } from '../lib/errorMessage'
 function CoordinatorToday() {
   const { employee } = useAuth()
 
+  // Brand v2 (2026-12): the coordinator's Today restyled together with the
+  // manager's "My team" tab, since both are TeamTodayPanel (owner's choice).
+  useBrandV2Page()
+
   // Remembered on the device (instant open — src/lib/queryClient.js).
   const rosterQuery = useCachedQuery(['today', 'my-team-execs', employee?.id], () => fetchMyTeamExecs(employee.id), {
     enabled: Boolean(employee?.id),
@@ -34,7 +39,7 @@ function CoordinatorToday() {
   )
 
   return (
-    <div className="vip-wide vip-pad-fab-overhang">
+    <div className="vip-wide vip-pad-fab-overhang vip-t2 vip-o2">
       <TodayGreetingHeader employee={employee} />
 
       {!employeesLoaded ? (

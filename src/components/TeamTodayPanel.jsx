@@ -79,6 +79,8 @@ function TeamTodayPanel({
 
   const dayRows = dayData ? buildDayRows(execs, dayData, false) : []
   const dayTotals = buildDayTotals(dayRows)
+  // Execs with at least one thing logged today — the hero's "N of M" line.
+  const loggedCount = dayRows.filter((r) => r.total > 0).length
   const dayKpis = dayData
     ? buildDayKpis(dayData, dayRows, false, (key) =>
         setPanel(buildDayTilePanel(key, { data: dayData, employees: execs, dateISO: todayISO(), scopeLabel: 'Your team' }))
@@ -139,73 +141,84 @@ function TeamTodayPanel({
 
   return (
     <>
-      {/* ---------- Hero: the team's headline pace — same shell as Home's
-          personal hero, team-shaped content: no target/period switch, just
-          team size and today's total, with the same supporting KPI strip
-          Dashboard's own Today period already renders for the owner. ---------- */}
-      <div className="vip-today-hero">
-        <div className="vip-today-hero-head">
-          <h2 className="vip-day-head-title">{heroTitle}</h2>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-          <span className="vip-today-hero-value">{execs.length}</span>
-          <span className="vip-today-hero-sub">
-            sales exec{execs.length === 1 ? '' : 's'} · {dayData ? `${dayTotals.total} logged today` : 'loading…'}
-          </span>
-        </div>
-        {dayData && (
-          <div className="vip-today-hero-kpis">
-            <DayKpiStrip kpis={dayKpis} />
+      {/* ---------- Hero (brand v2, 2026-12: the owner Today's hero, so the
+          three team screens match): headcount, who has logged anything, and
+          the team's day in 4 tiles. The caller's page wrapper carries
+          .vip-t2 .vip-o2, which is what styles everything below. ---------- */}
+      <section className="vip-t2-card vip-t2-hero vip-o2-hero" aria-labelledby="vip-team2-title">
+        <div className="vip-o2-team">
+          <h2 id="vip-team2-title" className="vip-t2-card-title">{heroTitle}</h2>
+          <div className="vip-o2-headcount">
+            <span className="vip-o2-headcount-num">{execs.length}</span>
+            <span className="vip-o2-headcount-label">sales exec{execs.length === 1 ? '' : 's'}</span>
           </div>
-        )}
-      </div>
+          {dayData && execs.length > 0 && (
+            <p className="vip-o2-logged">
+              <span className="vip-o2-logged-dot" aria-hidden="true" />
+              {loggedCount} of {execs.length} {loggedCount === 1 && execs.length === 1 ? 'has' : 'have'} logged something today
+            </p>
+          )}
+        </div>
+        <div className="vip-o2-done">
+          <div className="vip-t2-hero-done-label">Done today, whole team</div>
+          {dayData ? <DayKpiStrip kpis={dayKpis} /> : <p className="vip-empty">Loading…</p>}
+        </div>
+      </section>
 
       {/* ---------- Overview: the team day table, reused verbatim from
           Dashboard's own Today period. Full width (owner's choice,
           2026-12-04), with the attention card below it. ---------- */}
-      <DayReviewCard rows={dayRows} totals={dayTotals} isPast={false} onOpenExec={openDaySheet} selectedExecId={selectedExecId} />
+      <DayReviewCard
+        rows={dayRows}
+        totals={dayTotals}
+        isPast={false}
+        onOpenExec={openDaySheet}
+        selectedExecId={selectedExecId}
+        title="What each exec did today"
+      />
 
-          {/* ---------- Act now: team red flags + assigning a follow-up to a
-              team member, the same "+ Assign follow-up" pattern
-              EmployeeProfile.jsx already establishes for owner→exec. ---------- */}
-          <div className="vip-card">
-            <div className="vip-card-head">
-              <h2 className="vip-card-title">{attentionTitle}</h2>
-              <div className="vip-day-head-actions">
-                {redFlagTotal > 0 && <span className="vip-day-head-count">{redFlagTotal}</span>}
-                <button
-                  type="button"
-                  className="vip-btn-link"
-                  onClick={() => {
-                    setSavedNote(null)
-                    if (addingFollowUp) closeAssignForm()
-                    else setAddingFollowUp(true)
-                  }}
-                >
-                  {addingFollowUp ? 'Cancel' : '+ Assign follow-up'}
-                </button>
-              </div>
-            </div>
+      {/* ---------- Act now: team red flags + assigning a follow-up to a
+          team member, the same "+ Assign follow-up" pattern
+          EmployeeProfile.jsx already establishes for owner→exec. Full width
+          under the table (owner's choice, 2026-12-04). ---------- */}
+      <section className="vip-t2-card" aria-labelledby="vip-team2-attention-title">
+        <div className="vip-t2-card-head">
+          <div className="vip-t2-card-title-wrap">
+            <h2 id="vip-team2-attention-title" className="vip-t2-card-title">{attentionTitle}</h2>
+            {redFlagTotal > 0 && <span className="vip-t2-count">{redFlagTotal}</span>}
+          </div>
+          <button
+            type="button"
+            className="vip-t2-link"
+            onClick={() => {
+              setSavedNote(null)
+              if (addingFollowUp) closeAssignForm()
+              else setAddingFollowUp(true)
+            }}
+          >
+            {addingFollowUp ? 'Cancel' : '+ Assign follow-up'}
+          </button>
+        </div>
 
-            {addingFollowUp && (
-              <label className="vip-field">
-                Who is this for? *
-                <select
-                  className="vip-select"
-                  value={pickedExec?.id ?? ''}
-                  onChange={(e) => setPickedExec(execs.find((emp) => String(emp.id) === e.target.value) ?? null)}
-                >
-                  <option value="">— Choose a sales exec —</option>
-                  {execs.map((emp) => (
-                    <option key={emp.id} value={emp.id}>
-                      {emp.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+        {addingFollowUp && (
+          <div className="vip-t2-card-pad">
+            <label className="vip-field">
+              Who is this for? *
+              <select
+                className="vip-select"
+                value={pickedExec?.id ?? ''}
+                onChange={(e) => setPickedExec(execs.find((emp) => String(emp.id) === e.target.value) ?? null)}
+              >
+                <option value="">— Choose a sales exec —</option>
+                {execs.map((emp) => (
+                  <option key={emp.id} value={emp.id}>
+                    {emp.name}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-            {addingFollowUp && pickedExec && (
+            {pickedExec && (
               <FollowUpForm
                 assignedTo={pickedExec.id}
                 createdBy={employee.id}
@@ -216,29 +229,31 @@ function TeamTodayPanel({
                 onCancel={closeAssignForm}
               />
             )}
-
-            {savedNote && !addingFollowUp && <p className="vip-success" role="status" aria-live="polite">{savedNote}</p>}
-
-            {!attentionBuckets ? (
-              <p className="vip-empty">Loading…</p>
-            ) : redFlagTotal === 0 ? (
-              <p className="vip-empty">Nothing needs your attention right now.</p>
-            ) : (
-              redFlagRows
-                .filter((r) => r.count > 0)
-                .map((row) => (
-                  <button key={row.key} type="button" className="vip-queue-row" onClick={row.onOpen}>
-                    <span className="vip-queue-bar" style={{ background: row.color }} />
-                    <span className="vip-queue-main">
-                      <span className="vip-queue-title">{row.title}</span>
-                      <span className="vip-queue-sub">{row.sub}</span>
-                    </span>
-                    <span className="vip-queue-count-num">{row.count}</span>
-                    <span className="vip-queue-chevron" aria-hidden="true">›</span>
-                  </button>
-                ))
-            )}
           </div>
+        )}
+
+        {savedNote && !addingFollowUp && <p className="vip-success vip-t2-card-pad" role="status" aria-live="polite">{savedNote}</p>}
+
+        {!attentionBuckets ? (
+          <p className="vip-empty vip-t2-card-pad">Loading…</p>
+        ) : redFlagTotal === 0 ? (
+          <p className="vip-empty vip-t2-card-pad">Nothing needs your attention right now.</p>
+        ) : (
+          redFlagRows
+            .filter((r) => r.count > 0)
+            .map((row) => (
+              <button key={row.key} type="button" className="vip-t2-worth-row" onClick={row.onOpen}>
+                <span className="vip-t2-worth-bar" style={{ background: row.color }} aria-hidden="true" />
+                <span className="vip-t2-worth-main">
+                  <span className="vip-t2-worth-title">{row.title}</span>
+                  <span className="vip-t2-worth-sub">{row.sub}</span>
+                </span>
+                <span className="vip-t2-worth-num">{row.count}</span>
+                <span className="vip-t2-chev" aria-hidden="true">›</span>
+              </button>
+            ))
+        )}
+      </section>
 
       <DrilldownPanel panel={panel} onClose={() => setPanel(null)} />
     </>

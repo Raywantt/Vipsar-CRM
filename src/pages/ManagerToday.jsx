@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useCachedQuery } from '../hooks/useCachedQuery'
+import { useBrandV2Page } from '../hooks/useBrandV2Page'
 import { fetchMyManagedExecs } from '../lib/employeeQueries'
 import TeamTodayPanel from '../components/TeamTodayPanel'
 import TodayGreetingHeader from '../components/TodayGreetingHeader'
@@ -42,6 +43,11 @@ function ManagerToday() {
 
   const [tab, setTab] = useState('day')
 
+  // Brand v2 (screen 3 of the rollout, 2026-12): on for both tabs. The
+  // embedded Home deliberately does not switch it itself (it only does when
+  // mounted on its own), so this page owns it.
+  useBrandV2Page()
+
   // The roster is fetched on mount rather than when the team tab is first
   // opened, so the tab's own count is honest before it is tapped — and
   // because `employees` SELECT is open to every active employee, this is a
@@ -58,7 +64,10 @@ function ManagerToday() {
   )
 
   return (
-    <div className="vip-wide vip-pad-fab-overhang">
+    // .vip-m2 styles the tab switch; the team tab also takes the owner
+    // Today's .vip-t2 .vip-o2 look (TeamTodayPanel renders straight into this
+    // wrapper). My day brings its own .vip-t2 wrapper from Home.
+    <div className={tab === 'team' ? 'vip-wide vip-pad-fab-overhang vip-m2 vip-t2 vip-o2' : 'vip-wide vip-pad-fab-overhang vip-m2'}>
       <TodayGreetingHeader employee={employee} />
 
       <div className="vip-seg" role="tablist" aria-label="My day or my team">
