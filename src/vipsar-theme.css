@@ -898,19 +898,6 @@ a.vip-avatar:hover { text-decoration: none; color: var(--vip-on-shell); }
     margin-bottom: 8px;
     white-space: nowrap;
   }
-  .vip-sidebar-mark {
-    width: 30px; height: 30px; flex: 0 0 30px;
-    background: var(--vip-teal); color: #fff;
-    display: grid; place-items: center;
-    font-family: var(--vip-display); font-weight: 700; font-size: 15px;
-  }
-  .vip-sidebar-word {
-    display: inline-block; max-width: 0; overflow: hidden; white-space: nowrap;
-    transition: max-width .15s ease;
-    font-family: var(--vip-display); font-weight: 700; font-size: 13px;
-    letter-spacing: .12em; color: #fff;
-  }
-  .vip-bottom-nav:hover .vip-sidebar-word { max-width: 120px; }
   .vip-bottom-nav a.vip-sidebar-foot {
     display: flex;
     align-items: center;
@@ -4909,18 +4896,46 @@ a.vip-fu-quick-btn:hover { text-decoration: none; }
   .vip-bottom-nav a.vip-active,
   .vip-bottom-nav a.vip-nav-extra.vip-active { background: var(--vip-rail-on); color: #ffffff; box-shadow: none; }
   .vip-bottom-nav .vip-nav-icon { width: 20px; height: 20px; flex-basis: 20px; }
-  .vip-sidebar-brand { border-bottom: 0; padding: 16px 16px 14px; margin-bottom: 6px; }
-  .vip-sidebar-mark {
-    width: 36px; height: 36px; flex-basis: 36px; border-radius: 10px;
-    background: var(--vip-rail-raised); color: #f2efe9;
-    font-family: 'Figtree', system-ui, sans-serif; font-size: 16px;
+  /* Rail logo (option A2 on the canvas, 2026-12-04): closed, just the
+     wordmark's V, centred on the icon column and scaled up to icon weight;
+     on hover I-P-S-A-R unfold out from behind it (RailWordmark.jsx) while
+     the word settles to 14px, starting in line with the icons. The band
+     has a hairline under it so the logo reads as the menu's header. */
+  .vip-sidebar-brand {
+    position: relative; flex: 0 0 auto; gap: 0;
+    height: 44px; padding: 16px 0; margin: 0 12px 8px; border-bottom: 0;
   }
-  .vip-sidebar-word { font-family: 'Figtree', system-ui, sans-serif; color: #f2efe9; }
+  .vip-sidebar-brand::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+    height: 1px; background: #2f2c29;
+  }
+  .vip-rail-wordmark {
+    display: block; flex: 0 0 auto; width: 168px; height: 14px; margin-left: 12px;
+    overflow: visible; color: #f2efe9;
+    transform-origin: 0 50%; transform: translateX(1.5px) scale(1.286);
+    transition: transform .14s ease-in;
+  }
+  .vip-rail-letter {
+    transform: translateX(var(--vip-letter-dx)); opacity: 0;
+    transition: transform .14s ease-in, opacity .1s ease-in;
+  }
+  .vip-rail-letter-v { transform: none; opacity: 1; }
+  .vip-bottom-nav:hover .vip-rail-wordmark {
+    transform: none;
+    transition: transform .42s cubic-bezier(.22, .8, .24, 1) .04s;
+  }
+  .vip-bottom-nav:hover .vip-rail-letter {
+    transform: none; opacity: 1;
+    transition: transform .42s cubic-bezier(.22, .8, .24, 1) .04s, opacity .22s ease .06s;
+  }
   .vip-bottom-nav a.vip-sidebar-foot { margin: auto 12px 12px; padding: 12px 0 12px 4px; border-top: 0; border-radius: 12px; }
   .vip-bottom-nav a.vip-sidebar-foot:hover { background: var(--vip-rail-raised); }
   .vip-sidebar-foot .vip-avatar { background: var(--vip-rail-raised); color: #f2efe9; }
   .vip-sidebar-foot-name { color: #f2efe9; }
   .vip-sidebar-foot-role { color: var(--vip-rail-ink); }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .vip-rail-wordmark, .vip-rail-letter { transition: none; }
 }
 
 /* ===========================================================================

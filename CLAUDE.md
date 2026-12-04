@@ -953,6 +953,10 @@ the hook.
   **Desktop login has no card** (owner: "the box makes the page look like a
   newbie made it"; option A on the canvas): full-window charcoal like the
   phone, form a 380px column, `--vip-login-lift` back to 30svh at desktop.
+  **Desktop rail logo** (option A2 on the canvas): `RailWordmark.jsx` draws
+  the wordmark as one path per letter; closed rail shows only the V, and on
+  hover I-P-S-A-R unfold from behind it (CSS in section 31). The old typed
+  "V" tile (`.vip-sidebar-mark` / `.vip-sidebar-word`) is gone.
 * **Navigation (section 31) changed for every screen at once**, with
   Today: white phone bar (charcoal in dark), current tab icon on a blue-tint
   pill, + as a rounded square; **phone tabs are Today, Leads, +, Dashboard,
