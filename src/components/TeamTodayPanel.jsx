@@ -160,14 +160,11 @@ function TeamTodayPanel({
         )}
       </div>
 
-      <div className="vip-featured-row">
-        <div className="vip-today-col">
-          {/* ---------- Overview: the team day table, reused verbatim from
-              Dashboard's own Today period. ---------- */}
-          <DayReviewCard rows={dayRows} totals={dayTotals} isPast={false} onOpenExec={openDaySheet} selectedExecId={selectedExecId} />
-        </div>
+      {/* ---------- Overview: the team day table, reused verbatim from
+          Dashboard's own Today period. Full width (owner's choice,
+          2026-12-04), with the attention card below it. ---------- */}
+      <DayReviewCard rows={dayRows} totals={dayTotals} isPast={false} onOpenExec={openDaySheet} selectedExecId={selectedExecId} />
 
-        <div className="vip-today-col">
           {/* ---------- Act now: team red flags + assigning a follow-up to a
               team member, the same "+ Assign follow-up" pattern
               EmployeeProfile.jsx already establishes for owner→exec. ---------- */}
@@ -242,8 +239,6 @@ function TeamTodayPanel({
                 ))
             )}
           </div>
-        </div>
-      </div>
 
       <DrilldownPanel panel={panel} onClose={() => setPanel(null)} />
     </>

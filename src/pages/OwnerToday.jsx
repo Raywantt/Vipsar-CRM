@@ -182,15 +182,13 @@ function OwnerToday() {
             )}
           </div>
 
-          <div className="vip-featured-row">
-            <div className="vip-today-col">
-              {/* ---------- Overview: what every sales exec has done today,
-                  the exact same team table Dashboard's own Today period
-                  already renders. ---------- */}
-              <DayReviewCard rows={dayRows} totals={dayTotals} isPast={false} onOpenExec={openDaySheet} selectedExecId={selectedExecId} />
-            </div>
+          {/* ---------- Overview: what every sales exec has done today,
+              the exact same team table Dashboard's own Today period already
+              renders. Full width (owner's choice, 2026-12-04): eleven columns
+              and the rows that open in place don't fit beside another card. */}
+          <DayReviewCard rows={dayRows} totals={dayTotals} isPast={false} onOpenExec={openDaySheet} selectedExecId={selectedExecId} />
 
-            <div className="vip-today-col">
+          <div className="vip-cols">
               {/* ---------- Act now: what sales execs are supposed to do
                   today, org-wide. ---------- */}
               <div className="vip-card">
@@ -256,7 +254,6 @@ function OwnerToday() {
                   />
                 )}
               </div>
-            </div>
           </div>
         </>
       )}

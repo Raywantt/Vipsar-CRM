@@ -92,6 +92,39 @@ describe('buildDayRows', () => {
     expect(preeti.quotes).toBe(0)
   })
 
+  it('counts meetings (old + new + legacy), architect meetings and RFQs in their own columns', () => {
+    const act = (id, type) => ({ id, employee_id: 1, activity_type: type, lead_id: 10, created_at: `2026-08-10T0${id}:00:00`, leads: lead(10, 'Kalsi') })
+    const data = emptyData({
+      activities: [
+        act(1, 'client_meeting_old'),
+        act(2, 'client_meeting_new'),
+        act(3, 'client_meeting'),
+        act(4, 'architect_meeting'),
+        act(5, 'rfq_raised'),
+        act(6, 'rfq_raised'),
+        act(7, 'office_day'),
+      ],
+    })
+    const [rajan] = buildDayRows(EMPLOYEES, data, false)
+    expect(rajan.meetings).toBe(3)
+    expect(rajan.architectMeetings).toBe(1)
+    expect(rajan.rfqs).toBe(2)
+    expect(rajan.total).toBe(7)
+    const totals = buildDayTotals(buildDayRows(EMPLOYEES, data, false))
+    expect(totals.meetings).toBe(3)
+    expect(totals.rfqs).toBe(2)
+  })
+
+  it("shows an Office Day's hours and 'what they did' on the day sheet, not just its notes", () => {
+    const data = emptyData({
+      activities: [
+        { id: 9, employee_id: 1, activity_type: 'office_day', lead_id: null, parties: null, leads: null, notes: 'Met Raghav Sir', work_summary: '  Prepared 4 quotes  ', start_time: '10:00:00', end_time: '18:30:00', created_at: '2026-08-10T12:00:00' },
+      ],
+    })
+    const sheet = buildDaySheetPanel({ employee: RAJAN, data, dateISO: '2026-08-10', isPast: false })
+    expect(sheet.activities[0]).toMatchObject({ party: null, hours: '10:00 am – 6:30 pm', whatTheyDid: 'Prepared 4 quotes', notes: 'Met Raghav Sir' })
+  })
+
   it('credits a new lead to its creator, not its current owner', () => {
     // The reassignment case the created_by_employee_id column exists for: this
     // lead was made by Rajan and now belongs to Preeti.

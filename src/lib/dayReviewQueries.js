@@ -51,7 +51,7 @@ export function fetchDayActivities({ startISO, endISO }) {
     supabase
       .from('activities')
       .select(
-        `id, employee_id, activity_type, notes, created_at, lead_id, party_id, parties!party_id(name), ${LEAD_NAME_EMBED}`,
+        `id, employee_id, activity_type, notes, work_summary, start_time, end_time, created_at, lead_id, party_id, parties!party_id(name), ${LEAD_NAME_EMBED}`,
         { count: 'exact' }
       )
       .gte('created_at', startISO)

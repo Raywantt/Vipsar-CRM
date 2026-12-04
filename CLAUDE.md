@@ -2976,7 +2976,32 @@ standing cards would be worse than not showing them.
   the bottom on its own — no badge, no red band, no pinning. The handoff
   called this desktop-only; **that was overridden on purpose** (the owner
   works from a phone), so below 1024px the same rows render as stacked
-  `.vip-daycard`s opening the same day sheet.
+  `.vip-daycard`s.
+* **Columns (owner's rulings, 2026-12-04).** Activity: Total · Calls · Visits ·
+  **Meetings** (Old + New + legacy `client_meeting`, one column —
+  `CLIENT_MEETING_TYPES`) · **Arch mtg** · **RFQ** (the raw tally of RFQ Raised
+  logged that day, revisions included — not the target's approval rule);
+  Leads: Touched · New · Changes (**Quotes removed**); Follow-ups: Done/miss ·
+  Tomorrow. Design sheets, office days and booking updates have no column but
+  count in Total. Phone cards print only the types logged ("7 calls · 2 visits
+  · 1 RFQ", "N other" for the rest). **A row click opens the day sheet popup —
+  rows do NOT expand in place.** That was built and removed the same day at
+  the owner's word: a busy person logs 50+ activities, too long for a table.
+* **An Office Day shows its hours and "What did you do?" everywhere an
+  activity is listed** (2026-12-04): the day sheet, the Activities logged
+  popup, the activity-log popup and the Sales Exec Profile's Activity log, as
+  "What they did:" then "Notes:" (line breaks kept). One reader,
+  `officeDayDetail()` (`src/lib/officeDay.js`); **a query feeding an activity
+  list must select `work_summary, start_time, end_time`**, or it silently
+  shows notes only — the day sheet's read never selected them.
+* **On the three Today screens the table is FULL WIDTH** (owner's choice,
+  2026-12-04): eleven columns got 16px each beside Needs attention at 1024px.
+  OwnerToday puts Needs attention | Your reminders in a `.vip-cols` row below
+  it; TeamTodayPanel (coordinator, manager's My team) puts its attention card
+  full width below. Phone order is unchanged. Between 1024 and 1180px the grid
+  tightens (176px name column, 6px gaps, .04em header tracking) because
+  "Done/miss" and "Tomorrow" measured 56–57px against 51px columns — section
+  52; re-measure if a column is added.
 * **The day sheet** is a `daySheet` drill-down kind, three blocks in the order
   a manager actually asks: follow-ups (missed first, with **the one action
   this panel allows** — Reschedule) → activities logged → changes made. Each

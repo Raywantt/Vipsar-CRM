@@ -1,7 +1,7 @@
 import { ROLES, roleLabel } from '../lib/roles'
 import { useState } from 'react'
 
-// "What the team did today" — one row per sales exec, nine columns under
+// "What the team did today" — one row per sales exec, eleven columns under
 // three group headers, sorted by activity volume so quiet days sink to the
 // bottom on their own. Desktop is the real table; below 1024px the same rows
 // become stacked cards (the design handoff called the table desktop-only, but
@@ -14,31 +14,53 @@ import { useState } from 'react'
 // The exec table's columns and group headers. Architect Network passes its
 // own set for the BDMs (BDM_DAY_COLUMNS below) — one table component, so the
 // two can't drift in sorting, the done/missed rule or the mobile cards.
+//
+// The owner's column set (2026-12-04): every activity that matters gets its own
+// column — Meetings is Old + New together, Arch mtg and RFQ their own — and
+// Quotes left the Leads group. Design sheets, office days and booking updates
+// have no column but are in Total and in the day sheet a row click opens.
 const COLUMNS = [
   { key: 'total', label: 'Total', groupStart: true, strong: true },
   { key: 'calls', label: 'Calls' },
   { key: 'visits', label: 'Visits' },
+  { key: 'meetings', label: 'Meetings', title: 'Client meetings, old and new' },
+  { key: 'architectMeetings', label: 'Arch mtg', title: 'Architect meetings' },
+  { key: 'rfqs', label: 'RFQ', title: 'RFQs raised (revisions included)' },
   { key: 'touched', label: 'Touched', groupStart: true },
   { key: 'newLeads', label: 'New' },
   { key: 'changes', label: 'Changes' },
-  { key: 'quotes', label: 'Quotes' },
   { key: 'done', label: 'Done/miss', groupStart: true, pair: true },
   { key: 'tomorrow', label: 'Tomorrow' },
 ]
 const GROUPS = [
-  { label: 'Activity', span: 3 },
-  { label: 'Leads', span: 4 },
+  { label: 'Activity', span: 6 },
+  { label: 'Leads', span: 3 },
   { label: 'Follow-ups', span: 2 },
 ]
+
+// The phone card's first line: only the types this person logged, so a card
+// reads "7 calls · 2 visits · 1 RFQ" rather than five figures that are mostly
+// zero. "other" covers what has no column, so the line adds up to Total.
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+function activityMix(row) {
+  const parts = [
+    row.calls && plural(row.calls, 'call'),
+    row.visits && plural(row.visits, 'visit'),
+    row.meetings && plural(row.meetings, 'meeting'),
+    row.architectMeetings && plural(row.architectMeetings, 'architect meeting'),
+    row.rfqs && plural(row.rfqs, 'RFQ'),
+  ].filter(Boolean)
+  const other = row.total - row.calls - row.visits - row.meetings - row.architectMeetings - row.rfqs
+  if (other > 0) parts.push(`${other} other`)
+  return parts.length ? parts.join(' · ') : 'Nothing logged'
+}
 
 function execMobileStats(row, isPast) {
   return (
     <>
+      <span>{activityMix(row)}</span>
       <span>
-        {row.calls} calls · {row.visits} visits
-      </span>
-      <span>
-        {row.touched} touched · {row.changes} changes
+        {row.touched} touched · {row.newLeads} new · {plural(row.changes, 'change')}
       </span>
       <span>
         <DoneMissCell row={row} isPast={isPast} /> follow-ups
@@ -93,7 +115,7 @@ export function bdmMobileTotals(totals, isPast) {
   )
 }
 
-// A zero reads as an em-dash rather than a 0 — nine columns of zeroes is
+// A zero reads as an em-dash rather than a 0 — eleven columns of zeroes is
 // noise, and the eye needs the real numbers to stand out. The Total column
 // and the done/missed pair always print a real figure, since "0 activities"
 // and "0 done" are the point rather than clutter.
@@ -177,7 +199,9 @@ function DayReviewCard({
     <div className="vip-card">
       <div className="vip-card-head">
         <h2 className="vip-card-title">{title}</h2>
-        <span className="vip-card-note vip-only-desktop">Sorted by {columns.find((c) => c.key === sortKey).label.toLowerCase()} · click a row for the full day</span>
+        <span className="vip-card-note vip-only-desktop">
+          Sorted by {columns.find((c) => c.key === sortKey).label.toLowerCase()} · click a row for the full day
+        </span>
         <span className="vip-card-note vip-only-mobile">Tap for the full day</span>
       </div>
 
@@ -207,7 +231,8 @@ function DayReviewCard({
                     type="button"
                     className={c.groupStart ? 'vip-daytable-sort vip-daytable-groupstart' : 'vip-daytable-sort'}
                     onClick={() => toggleSort(c.key)}
-                    aria-label={`Sort by ${c.label}`}
+                    aria-label={`Sort by ${c.title ?? c.label}`}
+                    title={c.title}
                   >
                     {c.label}
                     {sortKey === c.key && <span className="vip-daytable-arrow">{dir === 'desc' ? '↓' : '↑'}</span>}

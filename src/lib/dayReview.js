@@ -10,6 +10,7 @@ import { leadDisplayName, leadNameTier, leadSiteLabel } from './leadName'
 import { roleLabel } from './roles'
 import { todayISO } from './followupDates'
 import { officeAware } from './officeScope'
+import { officeDayDetail } from './officeDay'
 
 // Pure shaping for the Day Review — takes the raw rows fetched by
 // dayReviewQueries.js and produces the per-exec table rows, the team totals,
@@ -102,6 +103,49 @@ function accompaniedWith(a) {
   return a.withName ? `with ${a.withName}` : 'with a colleague'
 }
 
+// The client-meeting types the team table's Meetings column adds up: both
+// buckets plus the legacy unbucketed value, so a stray old row isn't lost.
+export const CLIENT_MEETING_TYPES = ['client_meeting_old', 'client_meeting_new', 'client_meeting']
+
+// One person's day as a time-ordered list: what they logged AND what they went
+// along to, for the day sheet. An accompanied meeting is listed, never counted —
+// every count reads `own.activities`, not this list's length.
+function buildActivityEntries(own) {
+  return [
+    ...own.activities.map((a) => {
+      const { line, rest } = firstLine(a.notes)
+      const { hours, whatTheyDid } = officeDayDetail(a)
+      return {
+        id: a.id,
+        at: parseTimestamp(a.created_at),
+        time: formatClockTime(a.created_at),
+        tag: activityTag(a.activity_type),
+        // An Office Day has no lead or party — its hours stand where a name
+        // would, rather than a bare "—".
+        party: !a.lead_id && !a.parties ? null : leadName(a.leads, a.parties),
+        leadId: a.lead_id,
+        hours,
+        whatTheyDid,
+        notes: line,
+        more: rest,
+      }
+    }),
+    // No leadId (name only, no link) and no notes — the RPC doesn't return
+    // them; the colleague's record of this meeting is that they were there.
+    ...own.accompanied.map((a) => ({
+      id: `acc${a.id}`,
+      at: parseTimestamp(a.created_at),
+      time: formatClockTime(a.created_at),
+      tag: activityTag(a.activity_type),
+      party: leadName(a.leads, a.parties),
+      leadId: null,
+      accompaniedWith: accompaniedWith(a),
+      notes: null,
+      more: null,
+    })),
+  ].sort((a, b) => (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0))
+}
+
 // One table row per exec. `isPast` drives the pending/missed split above.
 export function buildDayRows(employees, data, isPast) {
   return employees.map((emp) => {
@@ -121,6 +165,14 @@ export function buildDayRows(employees, data, isPast) {
       total: own.activities.length,
       calls: own.activities.filter((a) => a.activity_type === 'call').length,
       visits: own.activities.filter((a) => a.activity_type === 'site_visit').length,
+      // Client meetings, both buckets in ONE column (the owner's ruling,
+      // 2026-12-04) — the expanded row still names each as Old or New.
+      meetings: own.activities.filter((a) => CLIENT_MEETING_TYPES.includes(a.activity_type)).length,
+      architectMeetings: own.activities.filter((a) => a.activity_type === 'architect_meeting').length,
+      // The raw tally of RFQ Raised activities logged that day, revisions
+      // included — the Activity counts card's rule, NOT the RFQ target's (which
+      // counts a fresh RFQ once, on approval). This table says what was done.
+      rfqs: own.activities.filter((a) => a.activity_type === 'rfq_raised').length,
       touched: touchedLeadIds(own).size,
       newLeads: own.newLeads.length,
       // "Changes" is field-level edits plus stage moves. Creation rows are
@@ -202,7 +254,7 @@ export function buildSignificantEntries(employee, data, limit = 3) {
   return entries.slice(-limit).map((e) => ({ ...e, time: formatClockTime(e.at) }))
 }
 
-const SUM_KEYS = ['total', 'calls', 'visits', 'touched', 'newLeads', 'changes', 'quotes', 'done', 'missed', 'pending', 'tomorrow']
+const SUM_KEYS = ['total', 'calls', 'visits', 'meetings', 'architectMeetings', 'rfqs', 'touched', 'newLeads', 'changes', 'quotes', 'done', 'missed', 'pending', 'tomorrow']
 
 export function buildDayTotals(rows, keys = SUM_KEYS) {
   const totals = Object.fromEntries(keys.map((k) => [k, 0]))
@@ -732,34 +784,7 @@ export function buildDaySheetPanel({ employee, data, dateISO, isPast, changesUna
     // so the day reads as it happened. Only `loggedCount` is a count: the
     // Activities stat above and the block's own hint read it, never this
     // list's length, because an accompanied meeting is shown, not counted.
-    activities: [
-      ...own.activities.map((a) => {
-        const { line, rest } = firstLine(a.notes)
-        return {
-          id: a.id,
-          at: parseTimestamp(a.created_at),
-          time: formatClockTime(a.created_at),
-          tag: activityTag(a.activity_type),
-          party: leadName(a.leads, a.parties),
-          leadId: a.lead_id,
-          notes: line,
-          more: rest,
-        }
-      }),
-      // No leadId (name only, no link) and no notes — the RPC doesn't return
-      // them; the colleague's record of this meeting is that they were there.
-      ...own.accompanied.map((a) => ({
-        id: `acc${a.id}`,
-        at: parseTimestamp(a.created_at),
-        time: formatClockTime(a.created_at),
-        tag: activityTag(a.activity_type),
-        party: leadName(a.leads, a.parties),
-        leadId: null,
-        accompaniedWith: accompaniedWith(a),
-        notes: null,
-        more: null,
-      })),
-    ].sort((a, b) => (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0)),
+    activities: buildActivityEntries(own),
     loggedCount: own.activities.length,
     accompaniedCount: own.accompanied.length,
 

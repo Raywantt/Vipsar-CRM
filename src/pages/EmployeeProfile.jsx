@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { officeDayDetail } from '../lib/officeDay'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useHeaderOverride } from '../contexts/HeaderContext'
@@ -950,7 +951,13 @@ function EmployeeProfile() {
                             <span className="vip-dd-log-party">
                               {a.leads ? leadTitle(a.leads) : a.accompanied ? a.parties?.name ?? '' : ''}
                             </span>
+                            {officeDayDetail(a).hours && <span className="vip-office-hours">{officeDayDetail(a).hours}</span>}
                           </span>
+                          {officeDayDetail(a).whatTheyDid && (
+                            <span className="vip-dd-log-notes vip-office-did">
+                              <span className="vip-office-label">What they did:</span> {officeDayDetail(a).whatTheyDid}
+                            </span>
+                          )}
                           {/* Went along on a colleague's lead — the same tag +
                               "with {name}" line the day sheet and Today use. */}
                           {a.accompanied && (
@@ -959,7 +966,12 @@ function EmployeeProfile() {
                               <span className="vip-dd-log-notes">with {a.withName ?? 'a colleague'}</span>
                             </span>
                           )}
-                          {a.notes && <span className="vip-dd-log-notes">{a.notes}</span>}
+                          {a.notes && (
+                            <span className="vip-dd-log-notes">
+                              {officeDayDetail(a).whatTheyDid && <span className="vip-office-label">Notes: </span>}
+                              {a.notes}
+                            </span>
+                          )}
                           {a.logged_by?.role === 'sales_coordinator' && a.logged_by_employee_id !== execId && (
                             <span className="vip-dd-log-notes">Logged by sales coordinator {a.logged_by.name}</span>
                           )}

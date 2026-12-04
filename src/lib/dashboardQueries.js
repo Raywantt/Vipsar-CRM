@@ -74,7 +74,7 @@ export function fetchActivityEntries(range, { employeeId = null, employeeIds = n
   let query = supabase
     .from('activities')
     .select(
-      `id, activity_type, created_at, notes, lead_id, employee_id, start_time, end_time, employees!employee_id(name), ${leadEmbed}, parties!party_id(name)`
+      `id, activity_type, created_at, notes, work_summary, lead_id, employee_id, start_time, end_time, employees!employee_id(name), ${leadEmbed}, parties!party_id(name)`
     )
     .gte('created_at', range.start.toISOString())
     .lte('created_at', range.end.toISOString())
@@ -473,7 +473,7 @@ export function fetchActivityLogForExec(employeeId, activityType, rangeStart) {
       .from('activities')
       .select(
         // `lead_id` is what the popup's Office filter places an entry by.
-        'id, lead_id, notes, created_at, leads_generated, start_time, end_time, accompanied_by, rfq_kind, leads(current_stage, parties!party_id(name)), parties!party_id(name), employees!accompanied_by(name)',
+        'id, lead_id, notes, work_summary, created_at, leads_generated, start_time, end_time, accompanied_by, rfq_kind, leads(current_stage, parties!party_id(name)), parties!party_id(name), employees!accompanied_by(name)',
         { count: 'exact' }
       )
       .eq('employee_id', employeeId)

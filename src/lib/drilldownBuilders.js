@@ -9,8 +9,9 @@ import { METRIC_OPTIONS, SOURCE_METRIC_OPTIONS } from './targetMetrics'
 import { LEAD_STAGE_OPTIONS, stageLabel } from './leadStageOptions'
 import { LOSS_REASON_OPTIONS } from './lossReasonOptions'
 import { stageChipClass, stageFg, TONE_BAD_INK, TONE_BODY, TONE_GOOD, TONE_INK, TONE_NEUTRAL, TONE_OLIVE, TONE_WON } from './statusColors'
-import { formatCurrencyCompact, formatTimeRange } from './format'
+import { formatCurrencyCompact } from './format'
 import { parseTimestamp } from './dbTime'
+import { officeDayDetail } from './officeDay'
 import {
   computeOrderValueActuals,
   computeSourceLeadsActuals,
@@ -595,7 +596,8 @@ export function shapeActivityEntry(r) {
     stage: stage ? stageLabel(stage) : null,
     chipClass: stage ? stageChipClass(stage) : null,
     notes: r.notes?.trim() || null,
-    meta: formatTimeRange(r.start_time, r.end_time),
+    meta: officeDayDetail(r).hours,
+    whatTheyDid: officeDayDetail(r).whatTheyDid,
   }
 }
 
@@ -767,7 +769,7 @@ function buildLogPanelCore({ employee, activityType, targets, range, rangeLabel,
       // the entries logged while that field existed.
       const meta =
         (r.accompanied_by ? `with ${r.employees?.name ?? 'colleague'}` : null) ??
-        formatTimeRange(r.start_time, r.end_time) ??
+        officeDayDetail(r).hours ??
         (r.leads_generated != null ? `${r.leads_generated} leads generated` : null)
       return {
         id: r.id,
@@ -779,7 +781,10 @@ function buildLogPanelCore({ employee, activityType, targets, range, rangeLabel,
         party,
         stage: stage ? stageLabel(stage) : null,
         chipClass: stage ? stageChipClass(stage) : null,
-        notes: r.notes || '—',
+        // An Office Day's "What did you do?" sits above its notes; with it
+        // there, a blank note is just absent rather than a "—".
+        whatTheyDid: officeDayDetail(r).whatTheyDid,
+        notes: r.notes || (officeDayDetail(r).whatTheyDid ? null : '—'),
         meta,
       }
     }),

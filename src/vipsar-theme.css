@@ -4300,3 +4300,26 @@ a.vip-net-dir-row:hover .vip-net-dir-name { color: var(--vip-teal-dark); }
 /* A metric list's group heading (the targets card on a phone, and an exec's
    own card) — the same three groups as the heatmap's columns. */
 .vip-target-group-head { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--vip-muted); padding-top: 4px; }
+
+/* ===========================================================================
+   52. The team table's eleven columns (DayReviewCard.jsx, 2026-12-04)
+   Tokens only — dark mode needs no block.
+   =========================================================================== */
+/* Eleven columns at the narrow end of desktop (1024px puts each at ~51px):
+   "Done/miss" and "Tomorrow" are 56–57px at the normal tracking, so between
+   1024 and 1180 the gaps and the header tracking tighten a little and the
+   name column gives up 14px. Measured, not guessed — re-measure if a column
+   is added. */
+@media (min-width: 1024px) and (max-width: 1179.98px) {
+  .vip-daytable-groups,
+  .vip-daytable-row { grid-template-columns: 176px repeat(var(--vip-daytable-cols, 9), minmax(0, 1fr)); gap: 0 6px; }
+  .vip-daytable-sort { letter-spacing: .04em; }
+}
+
+/* An Office Day's hours beside its tag, and the labels that tell "What they
+   did" from "Notes" in every activity list (src/lib/officeDay.js). Tokens
+   only — dark mode needs no block. */
+.vip-office-hours { font-family: var(--vip-mono); font-size: 11px; color: var(--vip-muted); font-variant-numeric: tabular-nums; }
+.vip-office-label { font-weight: 600; color: var(--vip-ink); }
+/* "What did you do?" is often a numbered list typed line by line — keep the breaks. */
+.vip-office-did { white-space: pre-line; }

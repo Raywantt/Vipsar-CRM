@@ -9,6 +9,7 @@ import { createFollowUp } from '../lib/followUpQueries'
 import { errorMessage } from '../lib/errorMessage'
 import { todayISO, toISODate } from '../lib/followupDates'
 import ShowMoreRows from './ShowMoreRows'
+import ActivityLogRow from './ActivityLogRow'
 import { LEAD_STAGE_OPTIONS, stageLabel } from '../lib/leadStageOptions'
 import { canOpenEmployeeProfiles } from '../lib/roles'
 import { sourceColor } from '../lib/leadSources'
@@ -87,7 +88,17 @@ function LogBody({ panel }) {
                   <span className="vip-dd-log-party">{l.party}</span>
                   {l.stage && <span className={l.chipClass}>{l.stage}</span>}
                 </div>
-                <div className="vip-dd-log-notes">{l.notes}</div>
+                {l.whatTheyDid && (
+                  <div className="vip-dd-log-notes vip-office-did">
+                    <span className="vip-office-label">What they did:</span> {l.whatTheyDid}
+                  </div>
+                )}
+                {l.notes && (
+                  <div className="vip-dd-log-notes">
+                    {l.whatTheyDid && <span className="vip-office-label">Notes: </span>}
+                    {l.notes}
+                  </div>
+                )}
               </div>
               {l.meta && <div className="vip-dd-log-meta">{l.meta}</div>}
             </div>
@@ -891,7 +902,17 @@ function ActivitiesBody({ panel }) {
                     </div>
                   )}
                   {!multiPerson && e.meta && <div className="vip-dd-log-notes">{e.meta}</div>}
-                  {e.notes && <div className="vip-dd-log-notes vip-act-notes">{e.notes}</div>}
+                  {e.whatTheyDid && (
+                    <div className="vip-dd-log-notes vip-office-did">
+                      <span className="vip-office-label">What they did:</span> {e.whatTheyDid}
+                    </div>
+                  )}
+                  {e.notes && (
+                    <div className="vip-dd-log-notes vip-act-notes">
+                      {e.whatTheyDid && <span className="vip-office-label">Notes: </span>}
+                      {e.notes}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
@@ -2495,45 +2516,6 @@ function CompletedFollowUpRow({ r }) {
         <span className="vip-day-fu-party">{r.party}</span>
       )}
       <span className="vip-day-fu-when">{r.closed}</span>
-    </div>
-  )
-}
-
-function ActivityLogRow({ a, expanded, onExpandNotes }) {
-  return (
-    <div className="vip-day-log-row">
-      <span className="vip-day-log-time">{a.time}</span>
-      <span className="vip-day-log-main">
-        <span className="vip-day-log-head">
-          <span className={a.tag.className}>{a.tag.label}</span>
-          {a.leadId ? (
-            <Link to={`/leads/${a.leadId}`} className="vip-day-log-party">
-              {a.party}
-            </Link>
-          ) : (
-            <span className="vip-day-log-party">{a.party}</span>
-          )}
-        </span>
-        {/* Went along on a colleague's lead (dayReview.js) — named, never
-            linked, and not part of any count on this sheet. Tag and "with
-            {name}" share one line, the same shape as Home's recap row. */}
-        {a.accompaniedWith && (
-          <span className="vip-day-entry-sub">
-            <span className="vip-accompanied-tag">Accompanied</span>
-            <span className="vip-day-log-notes">{a.accompaniedWith}</span>
-          </span>
-        )}
-        {a.notes && (
-          <span className="vip-day-log-notes">
-            {expanded && a.more ? `${a.notes} ${a.more}` : a.notes}
-            {a.more && !expanded && (
-              <button type="button" className="vip-day-more" onClick={onExpandNotes}>
-                more
-              </button>
-            )}
-          </span>
-        )}
-      </span>
     </div>
   )
 }
