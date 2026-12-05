@@ -174,7 +174,11 @@ h2 { font-size: 19px; font-weight: 600; }
 p  { margin: 0; text-wrap: pretty; }
 
 a { color: var(--vip-teal); text-decoration: none; }
-a:hover { color: var(--vip-teal-dark); text-decoration: underline; }
+/* Button-shaped links are left out: `a:hover` outranks a single class, so it
+   repainted a link button's label in the hover colour — the same colour its
+   background turns, i.e. invisible. :where() keeps this rule's specificity
+   where it was, so every component's own hover rule still beats it. */
+a:where(:not(.vip-btn, .vip-skip-link)):hover { color: var(--vip-teal-dark); text-decoration: underline; }
 
 /* Global keyboard-focus indicator — :focus-visible so it only shows for
    keyboard/programmatic focus, not mouse clicks. Individual components
@@ -617,7 +621,11 @@ a.vip-avatar:hover { text-decoration: none; color: var(--vip-on-shell); }
   background: var(--vip-teal); color: #fff;
   font: 600 16px var(--vip-sans); cursor: pointer;
 }
-.vip-btn:hover { background: var(--vip-teal-dark); }
+/* Hover darkens whatever colour the button already is (an overlay on the
+   background only, never the label). Swapping the background for one hover
+   colour turned red and blue buttons teal, and lightened them in dark mode.
+   A variant with its own `background:` hover below replaces this overlay. */
+.vip-btn:where(:not(:disabled)):hover { background-image: linear-gradient(rgb(0 0 0 / .13), rgb(0 0 0 / .13)); }
 .vip-btn:disabled { opacity: .55; cursor: default; }
 .vip-btn-secondary {
   background: var(--vip-surface); border: 1px solid var(--vip-field-line); color: var(--vip-ink);
@@ -4626,7 +4634,6 @@ a.vip-net-dir-row:hover .vip-net-dir-name { color: var(--vip-teal-dark); }
    Call) keeps its own colour. */
 :root.vip-v2 a:not([class]),
 :root.vip-v2 .vip-btn-link { color: var(--vip-v2-link); }
-:root.vip-v2 .vip-btn:hover { background: var(--vip-teal-dark); }
 :root.vip-v2 .vip-btn:active { transform: scale(.98); }
 :root.vip-v2 .vip-btn:focus-visible,
 :root.vip-v2 .vip-btn-link:focus-visible,
@@ -4789,7 +4796,7 @@ a.vip-today-search:hover { color: var(--vip-ink); text-decoration: none; }
 .vip-fu-quick-btn:active { transform: scale(.98); }
 a.vip-fu-quick-btn:hover { text-decoration: none; }
 .vip-fu-quick-primary, a.vip-fu-quick-primary, a.vip-fu-quick-primary:hover { background: var(--vip-teal); color: #fff; }
-.vip-fu-quick-primary:hover { background: var(--vip-teal-dark); }
+.vip-fu-quick-primary:hover { background-image: linear-gradient(rgb(0 0 0 / .13), rgb(0 0 0 / .13)); }
 .vip-fu-quick-soft { background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal)); }
 .vip-fu-quick-more { margin-left: auto; width: 40px; padding: 0; background: var(--vip-track); color: var(--vip-body); }
 .vip-fu-quick-icon { width: 16px; height: 16px; flex: 0 0 16px; }

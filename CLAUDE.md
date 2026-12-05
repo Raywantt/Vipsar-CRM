@@ -322,6 +322,14 @@ different bugs, so do both**.
   themes, so a component built from those tokens needs no dark block. Add new
   sections at the end.
 
+- **`a:hover` outranks a single class.** It repainted a `<Link
+  className="vip-btn">`'s label in the colour its background turned on hover
+  (invisible text, 2026-12-05). The global rule excludes button-shaped links
+  with `:where(:not(…))`; a new anchor class with its own filled background
+  goes in that list or declares its own `a.x:hover` colour. `.vip-btn:hover`
+  is a darkening overlay (`background-image`), never a replacement colour, so
+  red, blue and v2 buttons keep their own.
+
 ### Components and conventions
 
 * **App column** — below 1024px `.vip-app` caps every screen at
@@ -5134,6 +5142,16 @@ Deliberately deferred, not forgotten. Full detail in `PHASE9_LOG.md`.
    once); ~~bulk "Set a follow-up on all N" has no duplicate check~~ **closed
    2026-09-16:** skips a lead that already has one open and reports the
    skip count ("Set for 4 of 5 — 1 already had an open reminder").
+8. **A revised RFQ with revision number 0 reads "Fresh"** (flagged
+   2026-12-05; the owner said **not now** — don't fix it in passing).
+   `revisionLabel` (`src/lib/rfqDesk.js`) ends
+   `rfq.revision > 0 ? 'R…' : 'Fresh'`, so a row stored `kind = 'revised'`,
+   `revision = 0` is shown as Fresh. It can arise when the lead was already
+   at RFQ Raised or later (so Log Activity classes the RFQ as revised) but the
+   CRM holds no earlier RFQ that counts (so the number is 0). Seen on one real
+   RFQ (#193); how many others there are is unchecked. If estimation reports
+   "this is a revision but shows Fresh", check the row's stored `kind` first.
+   The proposed change was to read "Revised" instead.
 
 ## Roadmap
 
