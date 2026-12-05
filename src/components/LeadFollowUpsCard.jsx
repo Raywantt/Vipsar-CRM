@@ -23,7 +23,9 @@ import { errorMessage } from '../lib/errorMessage'
 //   canLogHere    Lead Detail's own "may this viewer log an activity on this
 //                 lead" flag, ANDed with canCloseByLogging per row
 //   onChanged     (row) => void, after any successful write
-function LeadFollowUpsCard({ followUps, viewer, canLogHere, onChanged }) {
+//   onAdd         opens Set follow-up in the quick actions (desktop link,
+//                 brand v2 screen 6); null = no link
+function LeadFollowUpsCard({ followUps, viewer, canLogHere, onChanged, onAdd = null }) {
   const navigate = useNavigate()
   const [showClosed, setShowClosed] = useState(false)
   const [error, setError] = useState(null)
@@ -56,8 +58,19 @@ function LeadFollowUpsCard({ followUps, viewer, canLogHere, onChanged }) {
   return (
     <div className="vip-card">
       <div className="vip-card-head">
-        <h2 className="vip-card-title">Follow-ups</h2>
-        {open.length > 0 && <span className="vip-card-note">{open.length} open</span>}
+        <span className="vip-l2-titlerow">
+          <h2 className="vip-card-title">Follow-ups</h2>
+          {open.length > 0 && (
+            <span className="vip-l2-count" aria-label={`${open.length} open`}>
+              {open.length}
+            </span>
+          )}
+        </span>
+        {onAdd && (
+          <button type="button" className="vip-btn-link vip-only-desktop" onClick={onAdd}>
+            + Set follow-up
+          </button>
+        )}
       </div>
       {error && (
         <p className="vip-error" role="alert">

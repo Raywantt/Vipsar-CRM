@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
@@ -58,6 +58,20 @@ import { errorMessage } from '../lib/errorMessage'
 // reminder on a rep's lead is reminding the rep, and it's their device the
 // push notification should reach. Same rule LeadStageSection's On Hold flow
 // already follows for its own createFollowUp call.
+const QA_PATHS = {
+  flag: 'M4 22V4M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1',
+  cal: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+  swap: 'M16 3l4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16',
+  trash: 'M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6',
+}
+function QaIcon({ name }) {
+  return (
+    <svg className="vip-qa-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={QA_PATHS[name]} />
+    </svg>
+  )
+}
+
 function LeadQuickActions({
   lead,
   leadTitle,
@@ -70,8 +84,11 @@ function LeadQuickActions({
   onStageChanged,
   onFollowUpSaved,
   onOwnerReassigned,
+  openRequest = null,
+  onOpenRequestHandled = null,
 }) {
   const { employee } = useAuth()
+  const rootRef = useRef(null)
   const navigate = useNavigate()
   const [open, setOpen] = useState(null) // 'stage' | 'followup' | 'owner' | 'delete' | null
   const [followupSaved, setFollowupSaved] = useState(false)
@@ -97,6 +114,22 @@ function LeadQuickActions({
     setOpen((prev) => (prev === key ? null : key))
     setFollowupSaved(false)
   }
+
+  // A panel opened from elsewhere on Lead Detail (brand v2, screen 6): the
+  // Follow-ups card's "+ Set follow-up" and People's "Reassign" open the same
+  // panel the button here would, and bring it into view. { panel, seq } —
+  // seq changes on every request, so asking twice still opens it; the page
+  // clears it once handled (onOpenRequestHandled).
+  useEffect(() => {
+    if (!openRequest?.panel) return
+    setOpen(openRequest.panel)
+    setFollowupSaved(false)
+    rootRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+    // Spent: a later remount (a refreshed lead, the sheet opened again from
+    // More) mustn't reopen it.
+    onOpenRequestHandled?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openRequest?.seq, openRequest?.panel])
 
   async function handleReassignOwner(newOwnerId) {
     if (newOwnerId === lead.owner_employee_id || savingOwner) return
@@ -158,7 +191,7 @@ function LeadQuickActions({
   }
 
   return (
-    <div className="vip-stack-s">
+    <div className="vip-stack-s" ref={rootRef}>
       <div className="vip-btn-row" style={{ flexWrap: 'wrap' }}>
         <button
           type="button"
@@ -166,6 +199,7 @@ function LeadQuickActions({
           style={{ width: 'auto', flex: '0 0 auto' }}
           onClick={() => toggle('stage')}
         >
+          <QaIcon name="flag" />
           Change stage
         </button>
         <button
@@ -174,15 +208,17 @@ function LeadQuickActions({
           style={{ width: 'auto', flex: '0 0 auto' }}
           onClick={() => toggle('followup')}
         >
+          <QaIcon name="cal" />
           Set follow-up
         </button>
         {canReassign && (
           <button
             type="button"
-            className={open === 'owner' ? 'vip-btn vip-btn-dark vip-btn-sm' : 'vip-btn vip-btn-secondary vip-btn-sm'}
+            className={open === 'owner' ? 'vip-btn vip-btn-dark vip-btn-sm vip-qa-owner' : 'vip-btn vip-btn-secondary vip-btn-sm vip-qa-owner'}
             style={{ width: 'auto', flex: '0 0 auto' }}
             onClick={() => toggle('owner')}
           >
+            <QaIcon name="swap" />
             Reassign owner
           </button>
         )}
@@ -193,6 +229,7 @@ function LeadQuickActions({
             style={{ width: 'auto', flex: '0 0 auto' }}
             onClick={() => toggle('delete')}
           >
+            <QaIcon name="trash" />
             Delete lead
           </button>
         )}

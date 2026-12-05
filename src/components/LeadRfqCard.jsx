@@ -6,7 +6,6 @@ import RfqWithdrawControl from './RfqWithdrawControl'
 import { errorMessage } from '../lib/errorMessage'
 import { canEstimateRfqs, canReviewRfqs, isRfqDeskRole } from '../lib/roles'
 import { formatCurrencyCompact, formatDateShort } from '../lib/format'
-import { TONE_GOOD, TONE_GOOD_SOFT, TONE_MID, TONE_NEUTRAL, TONE_NEUTRAL_SOFT, TONE_WARN_INK, TONE_WARN_SOFT } from '../lib/statusColors'
 import {
   RFQ_STATUS,
   canStartPriceRevision,
@@ -15,7 +14,6 @@ import {
   quoteSentToClient,
   quoteSummary,
   revisionLabel,
-  rfqStatusLabel,
   rfqStepSince,
   daysAgoLabel,
   rfqProductsLabel,
@@ -49,14 +47,6 @@ import { markQuoteSentToClient, startPriceRevision } from '../lib/rfqQueries'
 
 const ROWS_SHOWN = 3
 
-const STATUS_TONE = {
-  [RFQ_STATUS.QUOTED]: { bg: TONE_GOOD_SOFT, fg: TONE_GOOD },
-  // The -ink token, not TONE_WARN: plain warn on its soft fill measured 3.1:1
-  // (Step 4 — theme section 45's note).
-  [RFQ_STATUS.SENT_BACK]: { bg: TONE_WARN_SOFT, fg: TONE_WARN_INK },
-  [RFQ_STATUS.WITHDRAWN]: { bg: TONE_NEUTRAL_SOFT, fg: TONE_NEUTRAL },
-}
-const OPEN_TONE = { bg: 'var(--vip-canvas-2)', fg: TONE_MID }
 
 // "4 Oct" — formatDateShort reads both a DATE and a timestamp correctly; the
 // year is dropped while it's this year, since every RFQ here is recent.
@@ -68,6 +58,63 @@ function shortDay(value) {
 
 function firstName(embed) {
   return embed?.name?.trim().split(/\s+/)[0] ?? null
+}
+
+// The row's title (brand v2, screen 6 — the owner's 0A drawing): "RFQ R1 ·
+// quote in from Lixil". A fresh RFQ and a price revision name themselves.
+function rowTitle(rfq, replaced) {
+  const rev = revisionLabel(rfq)
+  const name = /^R\d/.test(rev) ? `RFQ ${rev}` : rev === 'Fresh' ? 'Fresh RFQ' : rev
+  if (replaced) return `${name} · replaced`
+  const phrase = {
+    [RFQ_STATUS.WITH_TECHNICAL]: 'at the technical check',
+    [RFQ_STATUS.WITH_ESTIMATION]: 'with estimation',
+    [RFQ_STATUS.WITH_LIXIL]: 'raised with Lixil',
+    [RFQ_STATUS.QUOTED]: 'quote in from Lixil',
+    [RFQ_STATUS.SENT_BACK]: 'sent back',
+    [RFQ_STATUS.WITHDRAWN]: 'withdrawn',
+  }[rfq.status]
+  return phrase ? `${name} · ${phrase}` : name
+}
+
+// The step track (owner's call, 2026-12-05: the real steps). Each step shows
+// the day the RFQ ARRIVED there — Technical check arrives with the raise, so
+// it carries no date of its own. A price revision starts at estimation, with
+// no technical check. Returns null for a sent-back or withdrawn RFQ, which
+// gets a line instead.
+export function rfqTrack(rfq) {
+  const reviseOnly = rfq.kind === 'price_revision'
+  const steps = reviseOnly
+    ? [
+        { label: 'Started', at: rfq.raised_at },
+        { label: 'Estimation', at: null },
+        { label: 'With Lixil', at: rfq.lixil_raised_at },
+        { label: 'Quote in', at: rfq.quote_received_at },
+      ]
+    : [
+        { label: 'Raised', at: rfq.raised_at },
+        { label: 'Technical check', short: 'Tech check', at: null },
+        { label: 'Estimation', at: rfq.approved_at },
+        { label: 'With Lixil', at: rfq.lixil_raised_at },
+        { label: 'Quote in', at: rfq.quote_received_at },
+      ]
+  const at = {
+    [RFQ_STATUS.WITH_TECHNICAL]: 'Technical check',
+    [RFQ_STATUS.WITH_ESTIMATION]: 'Estimation',
+    [RFQ_STATUS.WITH_LIXIL]: 'With Lixil',
+    [RFQ_STATUS.QUOTED]: 'Quote in',
+  }[rfq.status]
+  const current = steps.findIndex((st) => st.label === at)
+  if (current < 0) return null
+  return steps.map((st, i) => ({ ...st, state: i < current ? 'done' : i === current ? 'now' : 'todo' }))
+}
+
+function ArrowIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  )
 }
 
 // What the card says after a desk decision made on it.
@@ -187,10 +234,7 @@ function RfqRow({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const productMap = useProductMap()
-  // Lixil's quote by product (rfq_record_quote_lines), when it has more than one.
-  const quoteLines = Array.isArray(rfq.quote_lines) && rfq.quote_lines.length > 1 ? rfq.quote_lines : null
 
-  const tone = STATUS_TONE[rfq.status] ?? OPEN_TONE
   const age = daysAgoLabel(rfqStepSince(rfq))
   const raisedBy = rfq.raised_by?.name
   const loggedBySomeoneElse =
@@ -240,28 +284,65 @@ function RfqRow({
     onLeadUpdated(data)
   }
 
+  const track = rfqTrack(rfq)
+  const sent = rfq.status === RFQ_STATUS.QUOTED && isCurrentQuote && quoteSentToClient(lead, rfq)
+  const amount = rfq.status === RFQ_STATUS.QUOTED && rfq.quote_value != null ? formatCurrencyCompact(Number(rfq.quote_value)) : null
+
+  // The one detail line under the title. A quote: Lixil's ref, the windows,
+  // when it came in and whether it has gone to the client (the Quotes &
+  // orders card's sent date lives here now). Anything else: who raised it and
+  // how long it has waited.
+  const line =
+    rfq.status === RFQ_STATUS.QUOTED
+      ? [
+          rfq.quote_ref ? `Lixil ref ${rfq.quote_ref}` : null,
+          rfq.window_count ? `${rfq.window_count} ${rfq.window_count === 1 ? 'window' : 'windows'}` : null,
+          rfq.quote_received_at ? `quote in ${shortDay(rfq.quote_received_at)}` : null,
+          isCurrentQuote && !sent ? 'not sent to the client yet' : null,
+        ].filter(Boolean)
+      : [...facts, isRfqOpen(rfq) && age ? `waiting ${age}` : null].filter(Boolean)
+  const showTrack = track && !replaced && (isRfqOpen(rfq) || isCurrentQuote)
+  const canSend = isCurrentQuote && !sent && canMarkQuoteSent && rfq.status === RFQ_STATUS.QUOTED
+
   return (
-    <div className="vip-rfq-row">
-      <div className="vip-rfq-row-head">
-        <span className="vip-rfq-rev">{revisionLabel(rfq)}</span>
-        <span className="vip-pill" style={{ background: tone.bg, color: tone.fg }}>
-          {replaced ? 'Replaced' : rfqStatusLabel(rfq.status)}
-        </span>
-        {age && (
-          <span className="vip-rfq-age">{isRfqOpen(rfq) ? `waiting ${age}` : age === 'today' ? 'today' : `${age} ago`}</span>
+    <div className="vip-rfq-row vip-l2-rfq">
+      <div className="vip-l2-rfq-head">
+        <span className="vip-l2-rfq-title">{rowTitle(rfq, replaced)}</span>
+        {amount && <span className="vip-l2-rfq-amt">{amount}</span>}
+      </div>
+      <div className="vip-l2-rfq-line">
+        {line.join(' · ')}
+        {sent && (
+          <>
+            {line.length > 0 ? ' · ' : ''}
+            <b>sent to the client{lead.quote_sent_at ? ` ${shortDay(lead.quote_sent_at)}` : ''}</b>
+          </>
         )}
       </div>
-      <div className="vip-rfq-facts">{facts.join(' · ')}</div>
 
-      {rfq.status === RFQ_STATUS.WITH_ESTIMATION && rfq.approved_at && (
-        <div className="vip-rfq-facts">
-          Approved {shortDay(rfq.approved_at)}
-          {firstName(rfq.approver) ? ` by ${firstName(rfq.approver)}` : ''}
+      {showTrack && (
+        <div className="vip-l2-rfq-track" aria-label={`Now at: ${track.find((t) => t.state === 'now')?.label}`}>
+          {track.map((t) => (
+            <div key={t.label} className={`vip-l2-rfq-step vip-l2-rfq-step-${t.state}`}>
+              <span className="vip-l2-rfq-bar" />
+              <span className="vip-l2-rfq-lab">
+                {t.short ? (
+                  <>
+                    <span className="vip-l2-rfq-long">{t.label}</span>
+                    <span className="vip-l2-rfq-short">{t.short}</span>
+                  </>
+                ) : (
+                  t.label
+                )}
+                {t.at && t.state !== 'todo' && <span className="vip-l2-rfq-date"> · {shortDay(t.at)}</span>}
+              </span>
+            </div>
+          ))}
         </div>
       )}
 
       {rfq.status === RFQ_STATUS.SENT_BACK && (
-        <div className="vip-rfq-sentback">
+        <div className="vip-rfq-sentback vip-l2-rfq-back">
           <div className="vip-rfq-facts">
             Sent back from {rfq.sent_back_from === 'estimation' ? 'estimation' : 'the technical check'}
             {firstName(rfq.sender) ? ` by ${firstName(rfq.sender)}` : ''}
@@ -277,67 +358,50 @@ function RfqRow({
         </div>
       )}
 
-      {rfq.status === RFQ_STATUS.QUOTED && (
-        <div className="vip-rfq-quote">
-          <span className="vip-rfq-quote-value">{quoteSummary(rfq)}</span>
-          <span className="vip-rfq-facts">without GST</span>
-          {quoteLines && (
-            <span className="vip-rfq-facts">
-              {quoteLines
-                .map((l) => `${productMap.get(Number(l.product_id))?.name ?? 'Product'} ${formatCurrencyCompact(Number(l.value))}`)
-                .join(' · ')}
-            </span>
-          )}
-          {/* Sent = marked sent on or after the day THIS quote came in. A
-              revision or price revision is a new figure: an earlier quote's
-              "sent" date doesn't cover it, and Needs Attention keeps it under
-              "RFQs back with the exec" until it is marked (Step 6). */}
-          {isCurrentQuote &&
-            (quoteSentToClient(lead, rfq) ? (
-              <span className="vip-rfq-facts">
-                Sent to client{lead.quote_sent_at ? ` ${shortDay(lead.quote_sent_at)}` : ''}
-              </span>
-            ) : (
-              canMarkQuoteSent && (
-                <button type="button" className="vip-btn vip-btn-sm vip-rfq-action" onClick={handleMarkSent} disabled={busy}>
-                  {busy ? 'Saving…' : 'Mark quote sent to client'}
-                </button>
-              )
-            ))}
+      {rfq.status === RFQ_STATUS.WITHDRAWN && (
+        <div className="vip-l2-rfq-gone">
+          {replaced ? 'Replaced by a newer RFQ' : 'Withdrawn'} {shortDay(rfq.withdrawn_at)}
+          {firstName(rfq.withdrawer) ? ` by ${firstName(rfq.withdrawer)}` : ''}
         </div>
       )}
 
-      {/* Lixil changed its prices (Step 5, owner's ruling: started here, on the
-          current quote). Two taps — it opens a new RFQ the exec will hear
-          about when its quote lands. */}
-      {canRevisePrice &&
-        (confirmingRevision ? (
-          <div className="vip-btn-row vip-rfq-confirm">
-            <span className="vip-rfq-confirm-text">
-              Start a price revision of this quote? It goes straight to estimation, skipping the technical check.
-            </span>
-            <button type="button" className="vip-btn vip-btn-sm vip-rfq-action" disabled={busy} onClick={handleStartRevision}>
-              {busy ? 'Starting…' : 'Start price revision'}
+      {/* Mark sent: the current quote only — a revision or price revision is a
+          new figure, and an earlier quote's "sent" date doesn't cover it;
+          Needs Attention keeps it under "RFQs back with the exec" until it is
+          marked (Step 6). Start a price revision: Lixil changed its prices
+          (Step 5, owner's ruling: started here, on the current quote), two
+          taps — it opens a new RFQ the exec hears about when its quote lands. */}
+      {(canSend || (canRevisePrice && !confirmingRevision)) && (
+        <div className="vip-l2-rfq-acts">
+          {canSend && (
+            <button type="button" className="vip-btn vip-btn-sm vip-l2-tintbtn" onClick={handleMarkSent} disabled={busy}>
+              <ArrowIcon />
+              {busy ? 'Saving…' : 'Mark quote sent'}
             </button>
-            <button
-              type="button"
-              className="vip-btn vip-btn-secondary vip-btn-sm vip-rfq-action"
-              disabled={busy}
-              onClick={() => setConfirmingRevision(false)}
-            >
-              Cancel
+          )}
+          {canRevisePrice && !confirmingRevision && (
+            <button type="button" className="vip-btn-link vip-rfq-revise" onClick={() => setConfirmingRevision(true)}>
+              Start a price revision
             </button>
-          </div>
-        ) : (
-          <button type="button" className="vip-btn-link vip-rfq-revise" onClick={() => setConfirmingRevision(true)}>
-            Start a price revision
+          )}
+        </div>
+      )}
+      {canRevisePrice && confirmingRevision && (
+        <div className="vip-btn-row vip-rfq-confirm">
+          <span className="vip-rfq-confirm-text">
+            Start a price revision of this quote? It goes straight to estimation, skipping the technical check.
+          </span>
+          <button type="button" className="vip-btn vip-btn-sm vip-rfq-action" disabled={busy} onClick={handleStartRevision}>
+            {busy ? 'Starting…' : 'Start price revision'}
           </button>
-        ))}
-
-      {rfq.status === RFQ_STATUS.WITHDRAWN && (
-        <div className="vip-rfq-facts">
-          {replaced ? 'Replaced by a newer RFQ' : 'Withdrawn'} {shortDay(rfq.withdrawn_at)}
-          {firstName(rfq.withdrawer) ? ` by ${firstName(rfq.withdrawer)}` : ''}
+          <button
+            type="button"
+            className="vip-btn vip-btn-secondary vip-btn-sm vip-rfq-action"
+            disabled={busy}
+            onClick={() => setConfirmingRevision(false)}
+          >
+            Cancel
+          </button>
         </div>
       )}
 

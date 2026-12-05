@@ -5389,7 +5389,6 @@ a.vip-fu-quick-btn:hover { text-decoration: none; }
 .vip-l2-actrow .vip-btn-secondary,
 .vip-l2-actions .vip-btn-secondary { border-color: transparent; background: var(--vip-track); color: var(--vip-body); }
 .vip-l2 .vip-card-head .vip-btn { width: auto; flex: 0 0 auto; }
-.vip-l2-people .vip-profile-avatar { background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal)); }
 
 /* Header */
 .vip-l2-avatar {
@@ -5430,20 +5429,8 @@ a.vip-fu-quick-btn:hover { text-decoration: none; }
 .vip-l2 .vip-stepper-label { font-size: 12.5px; }
 .vip-l2 .vip-stepper-meta { font-size: 12px; }
 
-/* Timeline, remarks: the date column in the brand face, not mono */
-.vip-l2 .vip-timeline-when { font-family: var(--vip-sans); font-size: 12px; flex-basis: 52px; }
-.vip-l2 .vip-timeline-detail { font-size: 13.5px; }
-.vip-l2 .vip-timeline-by { font-size: 12px; }
-.vip-l2-showall { align-self: flex-start; padding-bottom: 0; }
-
-/* People (the rail) */
+/* People (the rail) — its rows are in 38b below. */
 .vip-l2-people { gap: 6px; }
-.vip-l2-people-sec {
-  display: flex; flex-direction: column; gap: 3px;
-  padding-top: 12px; margin-top: 6px; border-top: 1px solid var(--vip-line-soft);
-}
-.vip-l2-people-name { font-size: 15px; font-weight: 600; color: var(--vip-ink); }
-.vip-l2-people .vip-rail-list { padding-top: 12px; margin-top: 6px; border-top: 1px solid var(--vip-line-soft); }
 
 /* Details: summaries with Edit */
 .vip-l2-details .vip-lock { margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -5520,3 +5507,151 @@ a.vip-fu-quick-btn:hover { text-decoration: none; }
   .vip-l2[data-tab="details"] [data-l2tab]:not([data-l2tab~="details"]) { display: none; }
 }
 .vip-l2-ordervalue .vip-link { color: var(--vip-v2-link, var(--vip-teal)); font-weight: 600; font-size: 13px; }
+
+/* 38b. Lead detail's cards, as drawn (2026-12-05 — 0A desktop, P1 phone):
+   the RFQ card, the history rows (Remarks, Timeline, the phone's Latest and
+   Activity feed), People rows, Products, Follow-ups and the stage names. */
+.vip-l2 { --l2-px: 16px; }
+.vip-l2 .vip-qa-icon, .vip-l2-actions svg, .vip-l2-tintbtn svg { flex: 0 0 auto; }
+.vip-l2-actions .vip-btn { display: inline-flex; align-items: center; gap: 7px; }
+.vip-l2-actions svg { width: 15px; height: 15px; }
+.vip-l2 .vip-sheet .vip-btn-row .vip-btn { display: flex; flex-direction: row; align-items: center; gap: 10px; }
+
+/* History rows: icon, title, when on the right, the note under it. */
+.vip-l2 .vip-l2-listcard { padding-left: 0; padding-right: 0; padding-bottom: 0; overflow: hidden; gap: 0; }
+.vip-l2-listcard > .vip-card-head { padding-bottom: 12px; }
+.vip-l2-listcard > .vip-card-head,
+.vip-l2-listcard > .vip-empty { padding-left: var(--l2-px); padding-right: var(--l2-px); }
+.vip-l2-listcard > .vip-empty { padding-bottom: 16px; }
+.vip-l2-fe { display: flex; gap: 12px; padding: 12px var(--l2-px); border-top: 1px solid var(--vip-line-soft); }
+.vip-l2-fi {
+  width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%;
+  background: var(--vip-track); color: var(--vip-body);
+  display: flex; align-items: center; justify-content: center;
+}
+.vip-l2-fe-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 5px; }
+.vip-l2-fe-head { display: flex; gap: 10px; align-items: baseline; }
+.vip-l2-ft { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--vip-ink); }
+.vip-l2 .vip-l2-fe .vip-l2-ft a, .vip-l2 .vip-l2-fe .vip-l2-ft a:visited { color: inherit; text-decoration: none; font-weight: inherit; }
+.vip-l2-ft a:hover { text-decoration: underline; }
+.vip-l2-fw { flex: 0 0 auto; font-size: 12px; color: var(--vip-muted); white-space: nowrap; }
+.vip-l2-fx { font-size: 13.5px; color: var(--vip-body); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.vip-l2-fby { font-size: 12px; color: var(--vip-muted); }
+.vip-l2-listfoot { padding: 12px var(--l2-px); border-top: 1px solid var(--vip-line-soft); }
+.vip-l2-listfoot .vip-btn-link,
+.vip-l2 .vip-card-head .vip-btn-link { color: var(--vip-v2-link, var(--vip-teal)); font-weight: 600; font-size: 13px; padding: 0; }
+
+/* The remark box, and the phone feed's filters. */
+.vip-l2-compose { display: flex; flex-direction: column; gap: 6px; padding: 0 var(--l2-px) 14px; }
+.vip-l2-compose-row { display: flex; gap: 8px; align-items: flex-start; }
+.vip-l2 .vip-l2-compose-input {
+  flex: 1; min-width: 0; min-height: 40px; padding: 9px 12px;
+  field-sizing: content; max-height: 160px; font-size: 14px; border-radius: 10px; resize: none;
+}
+.vip-l2 .vip-l2-compose-btn { width: auto; flex: 0 0 auto; min-height: 40px; border-color: transparent; background: var(--vip-track); color: var(--vip-body); }
+.vip-l2-filters { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 var(--l2-px) 12px; }
+.vip-l2-filter {
+  height: 28px; padding: 0 10px; border: 0; border-radius: 8px; cursor: pointer;
+  background: var(--vip-track); color: var(--vip-body); font: 600 12px var(--vip-sans);
+}
+.vip-l2-filter-on { background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal)); }
+
+/* RFQ rows. */
+.vip-l2 .vip-l2-rfq { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 0; border: 0; background: none; }
+.vip-l2 .vip-l2-rfq + .vip-l2-rfq { border-top: 1px solid var(--vip-line-soft); padding-top: 14px; margin-top: 6px; }
+.vip-l2-rfq-head { display: flex; gap: 10px; align-items: baseline; }
+.vip-l2-rfq-title { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; color: var(--vip-ink); }
+.vip-l2-rfq-amt { font-size: 15px; font-weight: 700; color: var(--vip-ink); white-space: nowrap; }
+.vip-l2-rfq-line { font-size: 13px; color: var(--vip-muted); line-height: 1.45; }
+.vip-l2-rfq-line b { color: var(--vip-ink); font-weight: 600; }
+.vip-l2-rfq-track { display: flex; gap: 4px; margin-top: 2px; }
+.vip-l2-rfq-step { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.vip-l2-rfq-bar { height: 4px; border-radius: 3px; background: var(--vip-track); }
+.vip-l2-rfq-step-done .vip-l2-rfq-bar { background: var(--vip-v2-link, var(--vip-teal)); opacity: .5; }
+.vip-l2-rfq-step-now .vip-l2-rfq-bar { background: var(--vip-v2-link, var(--vip-teal)); }
+.vip-l2-rfq-lab { font-size: 12px; color: var(--vip-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vip-l2-rfq-step-now .vip-l2-rfq-lab { color: var(--vip-ink); font-weight: 700; }
+.vip-l2-rfq-step-todo .vip-l2-rfq-lab { color: var(--vip-faint); }
+.vip-l2-rfq-back { padding: 10px 12px; border-radius: 10px; background: var(--vip-status-warn-soft); }
+.vip-l2-rfq-gone { font-size: 13px; color: var(--vip-muted); }
+.vip-l2-rfq-acts { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
+.vip-l2 .vip-l2-tintbtn {
+  width: auto; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 14px;
+  border-color: transparent; background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal));
+}
+.vip-l2 .vip-rfq-revise { color: var(--vip-v2-link, var(--vip-teal)); font-weight: 600; font-size: 13px; padding: 0; }
+
+/* People rows. */
+.vip-l2 .vip-l2-people { gap: 0; }
+.vip-l2-people > .vip-card-title { margin-bottom: 4px; }
+.vip-l2-prow { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--vip-line-soft); }
+.vip-l2-people > .vip-card-title + .vip-l2-prow { border-top: 0; }
+.vip-l2-pic {
+  width: 36px; height: 36px; flex: 0 0 36px; border-radius: 50%;
+  background: var(--vip-track); color: var(--vip-body);
+  display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
+}
+.vip-l2-pic-av { background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal)); }
+.vip-l2-pmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.vip-l2-pname { font-size: 15px; font-weight: 600; color: var(--vip-ink); overflow-wrap: anywhere; }
+.vip-l2-pname-link { text-decoration: none; }
+.vip-l2-pname-link:hover { text-decoration: underline; }
+.vip-l2-psub { font-size: 12.5px; color: var(--vip-muted); }
+.vip-l2-pline { font-size: 14px; color: var(--vip-ink); }
+.vip-l2-pline b { font-weight: 600; }
+.vip-l2-pline a { color: var(--vip-v2-link, var(--vip-teal)); font-weight: 600; text-decoration: none; }
+.vip-l2 .vip-l2-pact { color: var(--vip-v2-link, var(--vip-teal)); font-weight: 600; font-size: 13px; padding: 0; flex: 0 0 auto; }
+.vip-l2-pcall {
+  width: 36px; height: 36px; flex: 0 0 36px; border-radius: 12px;
+  background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal));
+  display: flex; align-items: center; justify-content: center;
+}
+.vip-l2-pcall svg { width: 16px; height: 16px; }
+.vip-l2-people .vip-sourced-by, .vip-l2-people .vip-form-note { margin: -4px 0 8px 48px; }
+
+/* Products: name and value. */
+.vip-l2-prods { display: flex; flex-direction: column; }
+.vip-l2-prod { display: flex; align-items: baseline; gap: 12px; padding: 9px 0; }
+.vip-l2-prod + .vip-l2-prod { border-top: 1px solid var(--vip-line-soft); }
+.vip-l2-prod-name { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; color: var(--vip-ink); }
+.vip-l2-prod-val { font-size: 14.5px; font-weight: 700; color: var(--vip-ink); }
+
+/* Follow-ups: the count badge; flat rows; the due date as the chip ("Open"
+   is every row here, so it isn't repeated — Today and Missed still show). */
+.vip-l2-titlerow { display: inline-flex; align-items: center; gap: 8px; }
+.vip-l2-count {
+  min-width: 22px; height: 22px; padding: 0 7px; border-radius: 8px;
+  background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal));
+  font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+}
+.vip-l2 .vip-fu-chip-open { display: none; }
+.vip-l2 .vip-fu-row { border: 0; border-radius: 0; background: none; border-top: 1px solid var(--vip-line-soft); }
+.vip-l2 .vip-fu-row:first-child { border-top: 0; }
+.vip-l2 .vip-fu-head { padding: 10px 0; }
+.vip-l2 .vip-fu-due {
+  display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 8px;
+  background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal));
+  font-size: 12px; font-weight: 700;
+}
+
+/* Deal progress: a phone names the current stage on one line. */
+.vip-l2-stepnow { margin: -4px 0 0; font-size: 13px; color: var(--vip-muted); }
+.vip-l2-stepnow b { color: var(--vip-ink); font-weight: 600; }
+
+@media (min-width: 1024px) {
+  .vip-l2 { --l2-px: 20px; }
+  .vip-l2 .vip-l2-stepper .vip-stepper-label {
+    display: block; font-size: 12px; font-weight: 500; color: var(--vip-muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .vip-l2 .vip-l2-stepper .vip-stepper-col-current .vip-stepper-label { color: var(--vip-ink); font-weight: 700; overflow: visible; }
+  .vip-l2-rfq-date { display: inline; }
+  .vip-l2-rfq-short { display: none; }
+  .vip-l2 .vip-l2-stepper .vip-stepper-col-current { flex: 1 1 0; }
+  /* Reassign lives beside the owner in People (0A); the row keeps the rest. */
+  .vip-l2-actions-noreassign .vip-qa-owner { display: none; }
+}
+@media (max-width: 1023.98px) {
+  .vip-l2-rfq-date, .vip-l2-rfq-long { display: none; }
+  .vip-l2-fe-head { flex-wrap: wrap; row-gap: 0; }
+}

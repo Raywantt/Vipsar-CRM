@@ -1033,6 +1033,40 @@ the hook.
   The More sheet now renders in the read-only branch too — a manager on a
   team lead had a ⇄ button with no sheet behind it. LeadDetail calls
   `useBrandV2Page()`.
+  **The cards inside, as drawn (second pass, 2026-12-05 — the first pass
+  only restyled them and the owner caught it):** *RFQ card* — each row is a
+  title ("RFQ R1 · quote in from Lixil", amount on the right), one detail
+  line (quote: Lixil ref · windows · quote in · sent / not sent; open: raised
+  by · windows · products · waiting), a step track of the **real steps**
+  (owner's call: Raised · Technical check · Estimation · With Lixil · Quote
+  in; a price revision is Started · Estimation · With Lixil · Quote in; each
+  step dated by when the RFQ arrived there, "Tech check" on a phone), and
+  "Mark quote sent" (tint button) + "Start a price revision" (link). Sent
+  back = a rust box with the note, withdrawn = a grey line, no track; older
+  quotes and replaced RFQs get no track either (`rfqTrack`, tested). Desk
+  actions and Withdraw unchanged. *History* — `LeadFeedRow.jsx` draws every
+  row (round icon, title, when on the right, note under); `buildFeedEntries`
+  merges activities, stage changes, owner changes and remarks newest first.
+  Desktop: a **Remarks** card with the "Add a remark…" box on top and a
+  **Timeline** card (5 rows, "Show all N"); phone: **Latest** (2, remarks
+  included) on Overview and one **Activity feed** on the Activity tab (box,
+  filters All · Calls & visits · Remarks · Stage — owner changes only under
+  All). Remarks are read once by `useLeadRemarks` and shared. *Products* —
+  name and value only (owner's call: there's no per-product count; the
+  windows are on the RFQ). *Follow-ups* — count badge, "+ Set follow-up"
+  (desktop), flat rows, the due date as the chip ("Open" hidden, Today /
+  Missed kept). *Deal progress* — every stage named under its segment on
+  desktop, equal widths; a phone shows "{stage} · since {date}" on one line.
+  *Desktop buttons* carry icons (LeadQuickActions' too, and in the sheet).
+  *People* — a row each with a round icon: owner ("Reassign" beside them
+  when `canReassign`), client (call button), on site, site (stage · source ·
+  created). Reassign / "+ Set follow-up" open the quick-actions panel through
+  `LeadQuickActions`' `openRequest` (desktop: the row's panel, scrolled to;
+  phone: the More sheet), cleared once handled. The row's own "Reassign
+  owner" is hidden at desktop only where the rail shows
+  (`.vip-l2-actions-noreassign`, canEdit) — a manager's team lead has no
+  rail and keeps it. The owner-history list under the owner is gone (the
+  Timeline has those rows).
 * **Follow-ups numbers on v2 Todays:** the Follow-ups tile shows ONE number
   (done), with "N still open" in the line under it, like every other tile
   (owner's pick, option D; exec, BDM, owner, manager, coordinator). Home and

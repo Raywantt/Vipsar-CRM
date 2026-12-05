@@ -10,6 +10,7 @@ import SalesProgressSection from '../components/SalesProgressSection'
 import QuoteValueCard from '../components/QuoteValueCard'
 import LeadQuickActions from '../components/LeadQuickActions'
 import LeadActivityTimeline from '../components/LeadActivityTimeline'
+import { FeedIcon } from '../components/LeadFeedRow'
 import LeadRemarks from '../components/LeadRemarks'
 import OrderValueEdit from '../components/OrderValueEdit'
 import { fetchActiveSalesExecs } from '../lib/employeeQueries'
@@ -22,6 +23,7 @@ import LeadFollowUpsCard from '../components/LeadFollowUpsCard'
 import LeadRfqCard from '../components/LeadRfqCard'
 import { latestDeskQuote, revisionLabel } from '../lib/rfqDesk'
 import { whatsappHref } from '../lib/whatsapp'
+import { useLeadRemarks } from '../hooks/useLeadRemarks'
 import { useBrandV2Page } from '../hooks/useBrandV2Page'
 import { quoteControl } from '../lib/quoteValue'
 import { leadProductIds, productShares, productsById, productsOf } from '../lib/productShares'
@@ -32,7 +34,7 @@ import { errorMessage } from '../lib/errorMessage'
 import { materializePartyDraft } from '../lib/partyQueries'
 import { leadAddress, leadDisplayName, leadSiteLabel } from '../lib/leadName'
 import { LEAD_STAGE_OPTIONS, stageLabel } from '../lib/leadStageOptions'
-import { stageFg, TONE_GOOD, TONE_WARN, TONE_BAD, TONE_MID, TONE_GOOD_SOFT, TONE_WARN_SOFT, TONE_BAD_SOFT, TONE_NEUTRAL, TONE_NEUTRAL_SOFT } from '../lib/statusColors'
+import { stageFg, TONE_GOOD, TONE_WARN, TONE_BAD, TONE_GOOD_SOFT, TONE_WARN_SOFT, TONE_BAD_SOFT, TONE_NEUTRAL, TONE_NEUTRAL_SOFT } from '../lib/statusColors'
 import { getInitials } from '../lib/initials'
 import { STALE_DAYS, ATTENTION_DAYS, staleGateDays } from '../lib/attention'
 import { formatCurrencyCompact } from '../lib/format'
@@ -140,6 +142,9 @@ function LeadDetail() {
   const { setOverride } = useHeaderOverride()
   // Brand v2 (screen 6, 2026-12): see section 38 of vipsar-theme.css.
   useBrandV2Page()
+  // Shared by the desktop Remarks card and the phone's Activity feed. Not
+  // read for the RFQ desk, whose RLS can't reach remarks.
+  const { remarks, addRemark } = useLeadRemarks(isRfqDeskRole(employee?.role) ? null : id, employee?.id)
 
   const [lead, setLead] = useState(null)
   // A desk viewer's decision on this page that took the lead out of their
@@ -181,6 +186,11 @@ function LeadDetail() {
   // Every section carries data-l2tab and CSS hides the others below 1024px;
   // at desktop width everything shows and the tab bar is hidden.
   const [tab, setTab] = useState('overview')
+  // A quick-actions panel opened from a card (Follow-ups' "+ Set follow-up",
+  // People's "Reassign") rather than the row's own button — desktop only.
+  const [quickRequest, setQuickRequest] = useState(null)
+  const requestQuick = (panel) => setQuickRequest((prev) => ({ panel, seq: (prev?.seq ?? 0) + 1 }))
+  const clearQuickRequest = () => setQuickRequest((prev) => (prev?.panel ? { panel: null, seq: prev.seq } : prev))
   // Why a lost lead was lost — shown to whoever may read it (owner's ruling,
   // BDM.md Step 4). loss_reasons SELECT decides who that is: the owner, a
   // manager for their team, the BDM for their own leads. For everyone else the
@@ -668,6 +678,7 @@ function LeadDetail() {
       meta: i <= currentIdx ? shortDate(stageEnteredAt(s)) ?? 'not yet' : 'not yet',
     }
   })
+  const currentStep = stageSteps.find((st) => st.isCurrent) ?? null
   const daysInPipeline = daysBetween(lead.created_at, Date.now())
 
   const dealValue = Math.max(Number(lead.order_value ?? 0), Number(lead.quote_value ?? 0))
@@ -768,43 +779,63 @@ function LeadDetail() {
   ].filter(Boolean)
   const SECTION_TITLES = { sales: 'Sales progress', site: 'Site details', client: clientCardTitle, contacts: 'Contacts' }
 
-  // The rail is one People card (brand v2): the deal owner, the client, who
-  // is on site, then the lead's facts. It was two cards, Deal owner and
-  // Contact.
+  // When the current owner got the lead — the header's Owner fact and the
+  // People card both say "since".
+  const ownerSince = ownerHistory.reduce((t, h) => (!t || h.changed_at > t ? h.changed_at : t), null) ?? lead.created_at
+
+  // People's "Reassign" opens the same reassign panel as the quick actions:
+  // inline on desktop, in the More sheet on a phone.
+  function openReassign() {
+    requestQuick('owner')
+    if (!window.matchMedia?.('(min-width: 1024px)').matches) setQuickActionsSheetOpen(true)
+  }
+
+  // The rail is one People card (brand v2, the owner's 0A drawing): a row each
+  // for the deal owner (Reassign beside them), the client (a call button
+  // beside them), who is on site and the site, each with a round icon; then
+  // the lead's source and created date.
+  // The People card's Reassign replaces the desktop row's "Reassign owner"
+  // wherever the rail shows (canEdit's branch); a manager's team lead has no
+  // rail, so the row keeps it there (.vip-l2-actions-noreassign).
+  const ownerName = lead.employees?.name ?? 'Unassigned'
+  const ownerSub = [lead.employees?.office_location, ownerSince ? `since ${shortDate(ownerSince)}` : null]
+    .filter(Boolean)
+    .join(' · ')
   const rail = (
     <div className="vip-stack">
       <div className="vip-card vip-l2-people">
         <h2 className="vip-card-title">People</h2>
-        <span className="vip-l2-k">Deal owner</span>
-        {lead.owner_employee_id ? (
-          // A plain block, not a link, for a viewer who can't open a Sales
-          // Exec Profile (a BDM) — a link that bounces them to Today is worse
-          // than no link.
-          (() => {
-            const ownerCard = (
-              <>
-                <span className="vip-profile-avatar vip-profile-avatar-sm">
-                  {getInitials(lead.employees?.name)}
-                </span>
-                <span className="vip-owner-link-meta">
-                  <span className="vip-owner-link-name">{lead.employees?.name ?? 'Unassigned'}</span>
-                  <span className="vip-owner-link-loc">{lead.employees?.office_location ?? '—'}</span>
-                </span>
-              </>
-            )
-            return canOpenEmployeeProfiles(employee?.role) ? (
-              <Link to={`/employees/${lead.owner_employee_id}`} className="vip-owner-link">
-                {ownerCard}
-              </Link>
+
+        <div className="vip-l2-prow">
+          <span className="vip-l2-pic vip-l2-pic-av">{lead.owner_employee_id ? getInitials(ownerName) : '?'}</span>
+          <div className="vip-l2-pmain">
+            <span className="vip-l2-k">Deal owner</span>
+            {lead.owner_employee_id ? (
+              // A plain name, not a link, for a viewer who can't open a Sales
+              // Exec Profile (a BDM) — a link that bounces them to Today is
+              // worse than no link.
+              canOpenEmployeeProfiles(employee?.role) ? (
+                <Link to={`/employees/${lead.owner_employee_id}`} className="vip-l2-pname vip-l2-pname-link">
+                  {ownerName}
+                </Link>
+              ) : (
+                <span className="vip-l2-pname">{ownerName}</span>
+              )
             ) : (
-              <div className="vip-owner-link">{ownerCard}</div>
-            )
-          })()
-        ) : isPoolLead(lead) ? (
-          <p className="vip-empty">Not assigned yet — waiting for the owner.</p>
-        ) : (
-          <p className="vip-empty">Unassigned.</p>
-        )}
+              <span className="vip-l2-pname">
+                {isPoolLead(lead) ? 'Not assigned yet' : 'Unassigned'}
+              </span>
+            )}
+            <span className="vip-l2-psub">
+              {lead.owner_employee_id ? ownerSub : isPoolLead(lead) ? 'waiting for the owner' : ''}
+            </span>
+          </div>
+          {canReassign && canQuickAct && (
+            <button type="button" className="vip-btn-link vip-l2-pact" onClick={openReassign} disabled={editsLocked}>
+              Reassign
+            </button>
+          )}
+        </div>
         {/* Every role sees who brought a BDM lead in (BDM.md §7). The BDM's
             name is plain text (a BDM has no Sales Exec Profile); the
             architect's name opens their profile, which every role may see. */}
@@ -826,75 +857,74 @@ function LeadDetail() {
         {lead.created_by?.role === 'sales_coordinator' && lead.created_by_employee_id !== lead.owner_employee_id && (
           <p className="vip-form-note">Added by sales coordinator {lead.created_by.name}</p>
         )}
-        {ownerHistory.length > 0 && (
-          <div className="vip-rail-list-divided">
-            {ownerHistory.map((h) => (
-              <span key={h.id} className="vip-kv-row vip-kv-row-meta">
-                {h.old ? `Reassigned from ${h.old.name}` : `Assigned to ${h.new?.name}`}
-                <b>{shortDate(h.changed_at)}</b>
-              </span>
-            ))}
-          </div>
-        )}
 
-        <div className="vip-l2-people-sec">
-          <span className="vip-l2-k">{party?.party_type === 'client' ? 'Client' : 'Lead contact'}</span>
-          <span className="vip-l2-people-name">
-            {party?.name ?? 'No client yet'}
-            {party && party.party_type !== 'client' && <span className="vip-l2-k"> · {party.party_type}</span>}
+        <div className="vip-l2-prow">
+          <span className="vip-l2-pic">
+            <FeedIcon name="people" size={16} />
           </span>
-          {/* The number is shown to everyone; only a viewer offered Call
-              client gets it as a tap-to-call link. */}
-          {party?.mobile &&
-            (showCallClient ? (
-              <a href={`tel:${party.mobile}`} className="vip-mono vip-contact-tel">
-                {party.mobile}
-              </a>
-            ) : (
-              <span className="vip-mono vip-contact-tel">{party.mobile}</span>
-            ))}
+          <div className="vip-l2-pmain">
+            <span className="vip-l2-k">{party?.party_type === 'client' ? 'Client' : 'Lead contact'}</span>
+            <span className="vip-l2-pname">
+              {party?.name ?? 'No client yet'}
+              {party && party.party_type !== 'client' && <span className="vip-l2-k"> · {party.party_type}</span>}
+            </span>
+            {/* The number is shown to everyone; only a viewer offered Call
+                client gets the call button. */}
+            {party?.mobile && <span className="vip-l2-psub vip-mono">{party.mobile}</span>}
+          </div>
+          {party?.mobile && showCallClient && (
+            <a href={`tel:${party.mobile}`} className="vip-l2-pcall" aria-label={`Call ${party.name ?? 'the client'}`}>
+              <PhoneIcon />
+            </a>
+          )}
         </div>
 
         {siteContacts.length > 0 && (
-          <div className="vip-l2-people-sec">
-            <span className="vip-l2-k">On site</span>
-            {siteContacts.map((c) => (
-            <div key={c.id} className="vip-contact-row">
-              <div className="vip-contact-row-head">
-                <span className="vip-contact-row-name">
+          <div className="vip-l2-prow">
+            <span className="vip-l2-pic">
+              <FeedIcon name="people" size={16} />
+            </span>
+            <div className="vip-l2-pmain">
+              <span className="vip-l2-k">On site</span>
+              {siteContacts.map((c) => (
+                <span key={c.id} className="vip-l2-pline">
                   {/* An architect has a profile page every sales role can
                       open; for the RFQ desk the name is plain text (owner's
                       ruling, 2026-10-06 — a link would bounce them to Today). */}
                   {c.parties?.party_type === 'architect' && canOpenArchitectProfiles(employee?.role) ? (
                     <Link to={`/architects/${c.party_id}`}>{c.parties?.name}</Link>
                   ) : (
-                    c.parties?.name
+                    <b>{c.parties?.name}</b>
                   )}
+                  {c.role ? <span className="vip-l2-psub"> · {c.role}</span> : null}
                 </span>
-                <span className="vip-contact-row-role">{c.role}</span>
-              </div>
+              ))}
             </div>
-            ))}
           </div>
         )}
 
-        <div className="vip-rail-list">
-          {[
-            // The facts list is the one place that should repeat the title if
-            // the title was a site: it is answering "what is this lead's site",
-            // so it gives both descriptors rather than the leftover one. Deduped
-            // because a scanned lead's nickname is very often the address typed
-            // again verbatim (lead #447 holds "#89 mahavir enclave" in both), and
-            // printing it twice side by side reads as a rendering bug.
-            ['Site', [...new Set([leadAddress(site), site?.nickname].filter(Boolean))].join(' · ') || '—'],
-            ['Source', SOURCE_LABELS[lead.source_type] ?? lead.source_type],
-            ['Created', shortDate(lead.created_at)],
-          ].map(([label, value]) => (
-            <span key={label} className="vip-kv-row">
-              {label}
-              <b>{value}</b>
+        <div className="vip-l2-prow">
+          <span className="vip-l2-pic">
+            <FeedIcon name="pin" size={16} />
+          </span>
+          <div className="vip-l2-pmain">
+            <span className="vip-l2-k">Site</span>
+            {/* Both descriptors, deduped: a scanned lead's nickname is very
+                often the address typed again verbatim (lead #447), and
+                printing it twice reads as a rendering bug. */}
+            <span className="vip-l2-pname">
+              {[...new Set([leadAddress(site), site?.nickname].filter(Boolean))].join(' · ') || '—'}
             </span>
-          ))}
+            <span className="vip-l2-psub">
+              {[
+                site?.site_stage,
+                SOURCE_LABELS[lead.source_type] ?? lead.source_type,
+                lead.created_at ? `created ${shortDate(lead.created_at)}` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+          </div>
         </div>
       </div>
     </div>
@@ -1003,7 +1033,6 @@ function LeadDetail() {
   // ---- Page head (brand v2, screen 6): who, stage, value, owner, then the
   // actions. Spans both columns at desktop width; on a phone it is the top of
   // every tab. ----
-  const ownerSince = ownerHistory.reduce((t, h) => (!t || h.changed_at > t ? h.changed_at : t), null) ?? lead.created_at
   const headValue = isWon && lead.order_value ? Number(lead.order_value) : dealValue
   const headValueLabel = isWon && lead.order_value ? 'Order value' : 'Deal value'
   const headValueSub = (
@@ -1161,23 +1190,29 @@ function LeadDetail() {
           opened quick action's panel drops below. No WhatsApp here (owner's
           ruling, 2026-12-05 — phone only). */}
       {(canLogActivityHere || showCallClient || canQuickAct) && (
-        <fieldset className="vip-lock vip-l2-actions vip-only-desktop" disabled={editsLocked}>
+        <fieldset
+          className={canEdit ? 'vip-lock vip-l2-actions vip-l2-actions-noreassign vip-only-desktop' : 'vip-lock vip-l2-actions vip-only-desktop'}
+          disabled={editsLocked}
+        >
           {canLogActivityHere && (
             <Link className="vip-btn vip-btn-sm" to={`/activity?lead=${id}`}>
+              <LogIcon />
               Log activity
             </Link>
           )}
           {showCallClient &&
             (party?.mobile ? (
               <a className="vip-btn vip-btn-secondary vip-btn-sm" href={`tel:${party.mobile}`}>
+                <PhoneIcon />
                 Call client
               </a>
             ) : (
               <button type="button" className="vip-btn vip-btn-secondary vip-btn-sm" disabled>
+                <PhoneIcon />
                 Call client
               </button>
             ))}
-          {canQuickAct && <LeadQuickActions key={seed.version} {...quickActionsProps} />}
+          {canQuickAct && <LeadQuickActions key={seed.version} {...quickActionsProps} openRequest={quickRequest} onOpenRequestHandled={clearQuickRequest} />}
         </fieldset>
       )}
 
@@ -1225,7 +1260,9 @@ function LeadDetail() {
             {lossReason.competitor_name ? ` (to ${lossReason.competitor_name})` : ''}
           </p>
         )}
-        <div className="vip-stepper">
+        {/* Every stage named under its segment on desktop (0A); a phone names
+            only the current one, on one line under the track (P1). */}
+        <div className="vip-stepper vip-l2-stepper">
           {stageSteps.map((s) => (
             <div
               key={s.stage}
@@ -1233,15 +1270,16 @@ function LeadDetail() {
               title={`${s.label} — ${s.meta}`}
             >
               <div className="vip-stepper-bar" style={{ background: s.bar }} />
-              {s.isCurrent && (
-                <>
-                  <span className="vip-stepper-label">{s.label}</span>
-                  <span className="vip-stepper-meta">{s.meta}</span>
-                </>
-              )}
+              <span className="vip-stepper-label vip-only-desktop">{s.label}</span>
             </div>
           ))}
         </div>
+        {currentStep && (
+          <p className="vip-l2-stepnow vip-only-mobile">
+            <b>{currentStep.label}</b>
+            {currentStep.meta && currentStep.meta !== 'not yet' ? ` · since ${currentStep.meta}` : ''}
+          </p>
+        )}
         <div className="vip-dd-stats vip-l2-stats">
           {dealStats.map((d) => (
             <div key={d.label} className="vip-dd-stat">
@@ -1297,23 +1335,19 @@ function LeadDetail() {
           <p className="vip-empty">No product specified yet.</p>
         ) : (
           <>
-            {leadProducts.map((p) => {
-              const share = shareOf(p.id)
-              const width = dealValue > 0 ? `${Math.max(2, Math.round((share / dealValue) * 100))}%` : '100%'
-              return (
-                <div key={p.id} className="vip-bar-row">
-                  <div className="vip-product-label">{p.name}</div>
-                  <div className="vip-bar-track vip-thick">
-                    <div
-                      className="vip-bar-fill"
-                      style={{ width, background: isWon ? TONE_GOOD : lead.quote_sent ? TONE_MID : 'var(--vip-line)' }}
-                    />
+            {/* Name and value (owner's call, 2026-12-05 — the app keeps no
+                per-product count; the RFQ's window count is on its card). */}
+            <div className="vip-l2-prods">
+              {leadProducts.map((p) => {
+                const share = shareOf(p.id)
+                return (
+                  <div key={p.id} className="vip-l2-prod">
+                    <span className="vip-l2-prod-name">{p.name}</span>
+                    <span className="vip-l2-prod-val">{share > 0 ? formatCurrencyCompact(share) : '—'}</span>
                   </div>
-                  <div className="vip-bar-value vip-bar-value-wide">{share > 0 ? formatCurrencyCompact(share) : '—'}</div>
-                  <div className="vip-product-status">{isWon ? 'ordered' : lead.quote_sent ? 'quoted' : 'pending'}</div>
-                </div>
-              )
-            })}
+                )
+              })}
+            </div>
             {productUnsplit > 0 && (
               <p className="vip-field-hint">
                 {formatCurrencyCompact(productUnsplit)} not split by product yet — the RFQ desk's next quote splits it.
@@ -1329,40 +1363,56 @@ function LeadDetail() {
           viewer={employee}
           canLogHere={canLogActivityHere}
           onChanged={handleFollowUpSaved}
+          onAdd={canQuickAct ? () => requestQuick('followup') : null}
         />
       </fieldset>
 
-      {/* Not for the RFQ desk: their RLS can't read remarks, so the card
-          would say "No remarks yet." about remarks that exist. */}
+      {/* Desktop: Remarks (with its box) and the Timeline as two cards, as in
+          the owner's 0A drawing. Not Remarks for the RFQ desk: their RLS
+          can't read remarks, so the card would say "No remarks yet." about
+          remarks that exist. */}
       {!isDeskViewer && (
-        <fieldset className="vip-lock" disabled={editsLocked} data-l2tab="activity">
-          <LeadRemarks leadId={id} employeeId={employee?.id} canAdd={canEdit} />
+        <fieldset className="vip-lock vip-only-desktop" disabled={editsLocked}>
+          <LeadRemarks remarks={remarks} canAdd={canEdit} onAdd={addRemark} />
         </fieldset>
       )}
+      <div className="vip-only-desktop">
+        <LeadActivityTimeline
+          leadId={id}
+          activities={activities}
+          stageHistory={stageHistory}
+          ownerHistory={ownerHistory}
+          stageOnly={isDeskViewer}
+        />
+      </div>
 
-      {/* Phone Overview only: the newest two entries, and a link to the full
-          list on the Activity tab. */}
+      {/* Phone Overview: the newest two entries, and a link to the Activity
+          tab, which holds remarks and the timeline as one feed (P1). */}
       <div className="vip-only-mobile" data-l2tab="overview">
         <LeadActivityTimeline
           leadId={id}
           activities={activities}
           stageHistory={stageHistory}
           ownerHistory={ownerHistory}
+          remarks={remarks}
           stageOnly={isDeskViewer}
-          limit={2}
+          variant="latest"
           onShowAll={() => setTab('activity')}
         />
       </div>
-
-      <div data-l2tab="activity">
+      <fieldset className="vip-lock vip-only-mobile" disabled={editsLocked} data-l2tab="activity">
         <LeadActivityTimeline
           leadId={id}
           activities={activities}
           stageHistory={stageHistory}
           ownerHistory={ownerHistory}
+          remarks={remarks}
           stageOnly={isDeskViewer}
+          variant="feed"
+          canAddRemark={canEdit}
+          onAddRemark={addRemark}
         />
-      </div>
+      </fieldset>
     </div>
   )
 
@@ -1376,7 +1426,7 @@ function LeadDetail() {
         <div className="vip-sheet-handle" />
         <p className="vip-l2-sheet-title">More for {leadTitle}</p>
         <fieldset className="vip-lock" disabled={editsLocked}>
-          <LeadQuickActions key={seed.version} {...quickActionsProps} />
+          <LeadQuickActions key={seed.version} {...quickActionsProps} openRequest={quickRequest} onOpenRequestHandled={clearQuickRequest} />
         </fieldset>
       </div>
     </>

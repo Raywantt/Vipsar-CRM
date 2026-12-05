@@ -1,123 +1,134 @@
 import { useEffect, useState } from 'react'
-import { ACTIVITY_LABELS } from '../lib/activityTypes'
-import { RFQ_KIND_LABELS } from '../lib/rfqKind'
-import { stageLabel } from '../lib/leadStageOptions'
-import { parseTimestamp } from '../lib/dbTime'
-import ShowMoreRows from './ShowMoreRows'
-import { EmployeeNameLink } from './EmployeeLink'
+import LeadFeedRow, { buildFeedEntries } from './LeadFeedRow'
+import { RemarkComposer } from './LeadRemarks'
 
-// A lead accumulates stage changes + activities + ownership changes for as
-// long as it stays open — years, for an old one — with nothing to page it.
-// Rendered in chunks, revealed in place — see ShowMoreRows.
-const ROW_CHUNK = 30
+// Lead Detail's history (brand v2, screen 6 — the owner's 0A and P1 drawings),
+// in three shapes:
+//   variant="timeline"  desktop: the Timeline card — stage changes,
+//                       activities and owner changes; the newest five, then
+//                       "Show all N". Remarks have their own card beside it.
+//   variant="latest"    phone Overview tab: the newest two entries of
+//                       everything (remarks too) and "See all in Activity"
+//                       (onShowAll switches to that tab).
+//   variant="feed"      phone Activity tab: remarks and the timeline as one
+//                       feed, the remark box on top (canAddRemark) and
+//                       filters: All · Calls & visits · Remarks · Stage.
+//
+// stageOnly: the viewer's RLS reaches stage history but not activities,
+// ownership changes or remarks (the RFQ desk, RFQ-DESK.md Step 2). The card
+// is then titled for what it can actually show and has no filters or box, so
+// an empty list can't read as "this lead has had no activity".
 
-// parseTimestamp, not new Date(): activities.created_at and
-// stage_history.changed_at are naive TIMESTAMPs holding UTC, so a bare parse
-// reads them as local and shifts them 5.5 hours back in IST — enough to date
-// anything logged after 6:30 pm to the previous day. See src/lib/dbTime.js.
-function formatWhen(value) {
-  return parseTimestamp(value).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
-}
+const FIRST_ROWS = { timeline: 5, feed: 6, latest: 2 }
 
-// stageOnly: the viewer's RLS reaches stage history but not activities or
-// ownership changes (the RFQ desk, RFQ-DESK.md Step 2). The card is then
-// titled for what it can actually show, so an empty list can't read as "this
-// lead has had no activity".
-// `limit` + `onShowAll`: the short "Latest" card on Lead Detail's phone
-// Overview tab — the newest few entries and a link to the full list, which
-// lives on the Activity tab (onShowAll switches to it).
-function LeadActivityTimeline({ leadId, activities, stageHistory, ownerHistory = [], stageOnly = false, limit = null, onShowAll = null }) {
-  const [visibleCount, setVisibleCount] = useState(ROW_CHUNK)
+const FILTERS = [
+  { key: 'all', label: 'All' },
+  { key: 'activity', label: 'Calls & visits' },
+  { key: 'remark', label: 'Remarks' },
+  { key: 'stage', label: 'Stage' },
+]
 
-  // A different lead is a different timeline — start it from the top rather
-  // than keeping whatever depth the previous lead's page had been expanded to.
+function LeadActivityTimeline({
+  leadId,
+  activities,
+  stageHistory,
+  ownerHistory = [],
+  remarks = null,
+  stageOnly = false,
+  variant = 'timeline',
+  canAddRemark = false,
+  onAddRemark = null,
+  onShowAll = null,
+}) {
+  const first = FIRST_ROWS[variant] ?? 5
+  const [shown, setShown] = useState(first)
+  const [filter, setFilter] = useState('all')
+
+  // A different lead is a different history — start it from the top.
   useEffect(() => {
-    setVisibleCount(ROW_CHUNK)
-  }, [leadId])
+    setShown(first)
+    setFilter('all')
+  }, [leadId, first])
 
-  const entries = [
-    ...stageHistory.map((h) => ({
-      key: `stage-${h.id}`,
-      at: h.changed_at,
-      kind: 'Stage',
-      title: `Stage changed to ${stageLabel(h.stage)}`,
-      by: h.employees?.name ?? 'Unknown',
-      byId: h.changed_by,
-    })),
-    ...activities.map((a) => ({
-      key: `activity-${a.id}`,
-      at: a.created_at,
-      kind: 'Activity',
-      // rfq_kind is null on every row logged before this distinction
-      // existed (no retroactive reclassification) — those just render the
-      // plain label, unchanged.
-      title:
-        a.activity_type === 'rfq_raised' && a.rfq_kind
-          ? `${ACTIVITY_LABELS[a.activity_type]} · ${RFQ_KIND_LABELS[a.rfq_kind]}`
-          : ACTIVITY_LABELS[a.activity_type] ?? a.activity_type,
-      by: a.employees?.name ?? 'Unknown',
-      byId: a.employee_id,
-      notes: a.notes,
-      accompaniedBy: a.accompanied_by_employee?.name,
-      // Set only when a sales_coordinator entered this on the exec's behalf
-      // (logged_by_employee_id != employee_id) — see migration_coordinator_entry.sql.
-      loggedByCoordinator:
-        a.logged_by?.role === 'sales_coordinator' && a.logged_by_employee_id !== a.employee_id
-          ? a.logged_by.name
-          : null,
-    })),
-    ...ownerHistory.map((h) => ({
-      key: `owner-${h.id}`,
-      at: h.changed_at,
-      kind: 'Ownership',
-      title: h.old ? `Reassigned from ${h.old.name} to ${h.new?.name ?? 'Unknown'}` : `Assigned to ${h.new?.name ?? 'Unknown'}`,
-      by: h.changed_by_employee?.name ?? 'Unknown',
-      byId: h.changed_by,
-    })),
-  ].sort((x, y) => new Date(y.at) - new Date(x.at))
+  const withRemarks = variant !== 'timeline' && !stageOnly
+  const entries = buildFeedEntries({
+    activities,
+    stageHistory,
+    ownerHistory,
+    remarks: withRemarks ? remarks ?? [] : [],
+  })
+  const showFilters = variant === 'feed' && !stageOnly
+  const filtered = showFilters && filter !== 'all' ? entries.filter((e) => e.kind === filter) : entries
+  const visible = filtered.slice(0, shown)
+  const rest = filtered.length - visible.length
+
+  const title = variant === 'latest' ? 'Latest' : stageOnly ? 'Stage history' : variant === 'feed' ? 'Activity' : 'Timeline'
+  const note =
+    variant === 'latest'
+      ? entries.length > 0 && `${Math.min(first, entries.length)} of ${entries.length}`
+      : variant === 'timeline' && entries.length > 0 && `${entries.length} ${entries.length === 1 ? 'event' : 'events'}`
 
   return (
-    <div className="vip-card">
-      <div className="vip-card-head">
-        <h2 className="vip-card-title">{limit ? 'Latest' : stageOnly ? 'Stage history' : 'Activity'}</h2>
-        {limit && entries.length > 0 && <span className="vip-card-note">{Math.min(limit, entries.length)} of {entries.length}</span>}
-      </div>
+    <div className="vip-card vip-l2-listcard">
+      {variant !== 'feed' || stageOnly ? (
+        <div className="vip-card-head">
+          <h2 className="vip-card-title">{title}</h2>
+          {note && <span className="vip-card-note">{note}</span>}
+        </div>
+      ) : null}
 
-      {entries.length === 0 ? (
-        <p className="vip-empty">{stageOnly ? 'No stage changes yet.' : 'No activity yet.'}</p>
+      {variant === 'feed' && !stageOnly && canAddRemark && onAddRemark && <RemarkComposer onAdd={onAddRemark} />}
+
+      {showFilters && (
+        <div className="vip-l2-filters" role="group" aria-label="Show">
+          {FILTERS.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              className={filter === f.key ? 'vip-l2-filter vip-l2-filter-on' : 'vip-l2-filter'}
+              aria-pressed={filter === f.key}
+              onClick={() => {
+                setFilter(f.key)
+                setShown(first)
+              }}
+            >
+              {f.key === 'all' ? `All · ${entries.length}` : f.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {filtered.length === 0 ? (
+        <p className="vip-empty">
+          {stageOnly
+            ? 'No stage changes yet.'
+            : filter === 'remark'
+              ? 'No remarks yet.'
+              : filter === 'stage'
+                ? 'No stage changes yet.'
+                : 'No activity yet.'}
+        </p>
       ) : (
         <>
-          {entries.slice(0, limit ?? visibleCount).map((entry) => (
-            <div key={entry.key} className="vip-timeline-item">
-              <div className="vip-timeline-when">{formatWhen(entry.at)}</div>
-              <div className="vip-timeline-main">
-                <div className="vip-timeline-head">
-                  <div className="vip-timeline-title">{entry.title}</div>
-                  <div className="vip-tag">{entry.kind}</div>
-                </div>
-                {entry.notes && <div className="vip-timeline-detail">{entry.notes}</div>}
-                <div className="vip-timeline-by">
-                  {entry.byId ? <EmployeeNameLink id={entry.byId} name={entry.by} /> : entry.by}
-                  {entry.accompaniedBy ? ` · with ${entry.accompaniedBy}` : ''}
-                  {entry.loggedByCoordinator ? ` · logged by sales coordinator ${entry.loggedByCoordinator}` : ''}
-                </div>
-              </div>
-            </div>
+          {visible.map((entry) => (
+            <LeadFeedRow key={entry.key} entry={entry} />
           ))}
-          {limit ? (
-            onShowAll && entries.length > limit && (
-              <button type="button" className="vip-t2-link vip-l2-showall" onClick={onShowAll}>
-                See all in Activity
-              </button>
-            )
-          ) : (
-            <ShowMoreRows
-              shown={Math.min(visibleCount, entries.length)}
-              total={entries.length}
-              noun="entries"
-              onShowMore={() => setVisibleCount((v) => v + ROW_CHUNK)}
-            />
-          )}
+          {variant === 'latest'
+            ? onShowAll &&
+              entries.length > first && (
+                <div className="vip-l2-listfoot">
+                  <button type="button" className="vip-btn-link" onClick={onShowAll}>
+                    See all in Activity
+                  </button>
+                </div>
+              )
+            : rest > 0 && (
+                <div className="vip-l2-listfoot">
+                  <button type="button" className="vip-btn-link" onClick={() => setShown(filtered.length)}>
+                    {variant === 'feed' ? `Show ${rest} earlier` : `Show all ${filtered.length}`}
+                  </button>
+                </div>
+              )}
         </>
       )}
     </div>
