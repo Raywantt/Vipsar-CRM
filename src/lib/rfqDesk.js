@@ -240,6 +240,13 @@ export function rfqWaitLevel(rfq, now = new Date()) {
   return 'ok'
 }
 
+// "1 late · oldest first" — the head note on a v2 queue card (estimation's
+// two lists, the technical check's one).
+export function queueHeadNote(list, now = new Date()) {
+  const late = list.filter((r) => rfqWaitLevel(r, now) === 'late').length
+  return late > 0 ? `${late} late · oldest first` : 'Oldest first'
+}
+
 // "45m" / "3h" / "4d" — an elapsed time, compact (the BDM pool's waitingLabel
 // shape, from a duration rather than a start time).
 export function durationLabel(ms) {

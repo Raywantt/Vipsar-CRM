@@ -3,7 +3,7 @@ import { useCachedQuery } from '../hooks/useCachedQuery'
 import RfqQueueRow from './RfqQueueRow'
 import RfqReviewActions from './RfqReviewActions'
 import { fetchTechnicalQueue } from '../lib/rfqQueries'
-import { DESK_QUEUE_REFRESH_MS, otherRevisionsWaiting, revisionLabel, rfqLeadName, sortRfqsOldestFirst } from '../lib/rfqDesk'
+import { DESK_QUEUE_REFRESH_MS, otherRevisionsWaiting, queueHeadNote, revisionLabel, rfqLeadName, sortRfqsOldestFirst } from '../lib/rfqDesk'
 import { errorMessage } from '../lib/errorMessage'
 
 // The Production Executive's review queue (RFQ-DESK.md Step 4) — every RFQ
@@ -17,6 +17,10 @@ import { errorMessage } from '../lib/errorMessage'
 //
 // Never hidden when empty, unlike the BDM pool: this is the desk's whole
 // screen, and "nothing waiting" is the answer to the question it opens with.
+//
+// Brand v2 (screen 5, 2026-12): the same card as estimation's lists
+// (.vip-t2-card, "N late · oldest first" in the head); ProductionToday puts
+// it beside the month card on desktop. Only ProductionToday renders it.
 function TechnicalQueueCard({ viewer }) {
   const [rows, setRows] = useState(null)
   const [loadError, setLoadError] = useState(null)
@@ -51,28 +55,31 @@ function TechnicalQueueCard({ viewer }) {
   }
 
   return (
-    <section className="vip-card" aria-labelledby="vip-techq-title">
-      <div className="vip-card-head">
-        <h2 id="vip-techq-title" className="vip-card-title">
-          Waiting for your technical check
-        </h2>
-        {rows != null && <span className="vip-rfq-count">{rows.length}</span>}
+    <section className="vip-t2-card vip-e2-list" aria-labelledby="vip-techq-title">
+      <div className="vip-t2-card-head">
+        <div className="vip-t2-card-title-wrap">
+          <h2 id="vip-techq-title" className="vip-t2-card-title">
+            Waiting for your technical check
+          </h2>
+          {rows != null && <span className="vip-t2-count">{rows.length}</span>}
+        </div>
+        {sorted.length > 0 && <span className="vip-e2-headnote">{queueHeadNote(sorted)}</span>}
       </div>
 
       {flash && (
-        <p className="vip-success" role="status" aria-live="polite">
+        <p className="vip-success vip-t2-card-pad" role="status" aria-live="polite">
           {flash}
         </p>
       )}
 
       {loadError && rows == null ? (
-        <p className="vip-error" role="alert">
+        <p className="vip-error vip-t2-card-pad" role="alert">
           Couldn't load the queue: {loadError}
         </p>
       ) : rows == null ? (
-        <p className="vip-empty">Loading…</p>
+        <p className="vip-empty vip-t2-card-pad">Loading…</p>
       ) : sorted.length === 0 ? (
-        <p className="vip-empty">Nothing waiting. A new RFQ appears here as soon as someone logs it.</p>
+        <p className="vip-empty vip-t2-card-pad">Nothing waiting. A new RFQ appears here as soon as someone logs it.</p>
       ) : (
         <div className="vip-rfq-rows">
           {sorted.map((rfq) => (

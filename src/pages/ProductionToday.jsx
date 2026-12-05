@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
+import { useBrandV2Page } from '../hooks/useBrandV2Page'
 import { useCachedQuery } from '../hooks/useCachedQuery'
 import TodayGreetingHeader from '../components/TodayGreetingHeader'
 import TechnicalQueueCard from '../components/TechnicalQueueCard'
@@ -9,7 +10,6 @@ import { buildRfqPanel } from '../lib/rfqDeskPanels'
 import { useProductMap } from '../hooks/useProductMap'
 import { fetchMyTechnicalDecisions } from '../lib/rfqQueries'
 import { monthStart, technicalMonthStats } from '../lib/rfqDesk'
-import { TONE_WARN } from '../lib/statusColors'
 
 // The Production Executive's Today (RFQ-DESK.md Step 4) — Harjot's whole
 // working screen. Top to bottom:
@@ -20,21 +20,27 @@ import { TONE_WARN } from '../lib/statusColors'
 //     2026-10-06 — Q8: a strip on Today, the full figures stay on the owner's
 //     RFQ Desk, Step 7);
 //   * the review queue.
-// One column at every width (owner's ruling): the queue is a single list, so
-// .vip-narrow is the honest width class for it.
+// Brand v2 (screen 5, 2026-12; replaces the old one-column ruling): the
+// owner asked for the full width. Desktop: the queue on the left, the month
+// card on the right with its four tiles stacked. Phone: the queue first, the
+// month card last. Rows and buttons are estimation's (section 37, .vip-e2);
+// .vip-p2 only adds this page's two-column frame.
 function ProductionToday() {
+  useBrandV2Page()
   const { employee } = useAuth()
   return (
-    <div className="vip-narrow">
+    <div className="vip-wide vip-pad-fab-overhang vip-t2 vip-e2 vip-p2">
       <TodayGreetingHeader employee={employee} />
-      <TechnicalMonthStrip employee={employee} />
-      <TechnicalQueueCard viewer={employee} />
+      <div className="vip-p2-cols">
+        <TechnicalQueueCard viewer={employee} />
+        <TechnicalMonthStrip employee={employee} />
+      </div>
     </div>
   )
 }
 
-// Four numbers, the Day Review's KPI tiles (2-up on a phone, 4-up from
-// 1024px). Counted from the RFQs themselves (technicalMonthStats), so an
+// Four numbers, the Day Review's KPI tiles (2-up on a phone, one column in
+// the side card from 1024px). Counted from the RFQs themselves (technicalMonthStats), so an
 // approval made this morning is in it as soon as the queue drops the row. Each
 // tile opens its popup (owner's ruling, 2026-10-06 — rfqDeskPanels.js); the
 // "Typical check" tile reads the popup's own figure, working time with Sundays
@@ -66,16 +72,17 @@ function TechnicalMonthStrip({ employee }) {
   const open = (focus) => () => setPanel(buildRfqPanel({ focus, rows, ctx, eyebrow: `${month} · your checks` }))
   const check = buildRfqPanel({ focus: 'myCheck', rows, ctx, eyebrow: '' })
   const tiles = [
-    { key: 'approved', label: 'Approved', value: stats.approved, sub: `in ${month}`, onClick: open('myApproved') },
+    { key: 'approved', label: 'Approved', value: stats.approved, sub: 'RFQs', onClick: open('myApproved') },
     { key: 'sentBack', label: 'Sent back', value: stats.sentBack, sub: 'to the exec', onClick: open('mySentBack') },
     {
       key: 'bounced',
       label: 'Sent back later',
       value: stats.bounced,
       sub: 'by estimation, after you approved',
-      // Amber, not red: a bounce is the miss the owner wants visible
-      // (RFQ-DESK.md §3), a "look at this", not a lost deal.
-      color: stats.bounced > 0 ? TONE_WARN : undefined,
+      // A bounce is the miss the owner wants visible (RFQ-DESK.md §3). Rust
+      // when above 0, the same colour as a late RFQ (owner's pick, 2026-12;
+      // was amber).
+      color: stats.bounced > 0 ? 'var(--vip-v2-pace)' : undefined,
       onClick: open('myBounced'),
     },
     {
@@ -90,7 +97,10 @@ function TechnicalMonthStrip({ employee }) {
   return (
     <>
       <DrilldownPanel panel={panel} onClose={() => setPanel(null)} />
-      <DayKpiStrip kpis={tiles} />
+      <section className="vip-t2-card vip-t2-hero vip-e2-month vip-p2-month" aria-label={`${month} so far`}>
+        <div className="vip-t2-hero-done-label">{month} so far</div>
+        <DayKpiStrip kpis={tiles} />
+      </section>
     </>
   )
 }

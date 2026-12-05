@@ -13,14 +13,16 @@ import { productsOf } from '../lib/productShares'
 // Estimation's decisions on one RFQ (RFQ-DESK.md Step 5) — ONE implementation,
 // rendered by the Estimation Executive's lists (EstimationQueues) and by Lead
 // Detail's RFQ card for canEstimateRfqs (Harpreet, and the owner covering),
-// the way RfqReviewActions serves the technical check.
+// the way RfqReviewActions serves the technical check. The two buttons were
+// "Raised with Lixil" / "Quote received" until brand v2 (owner, 2026-12): they
+// read as statuses, so they now say what they do.
 //
-//   with estimation → "Raised with Lixil" (one tap — RFQ-DESK.md §3: the step
+//   with estimation → "Mark raised with Lixil" (one tap — RFQ-DESK.md §3: the step
 //                     exists to split Lixil's time from the desk's), and
 //                     Send back with an optional note; a PRICE REVISION can't
 //                     be sent back (rfq_send_back refuses it), so it offers
 //                     Withdraw instead, to whoever started it or the owner.
-//   with Lixil      → "Quote received": Lixil's reference, ONE VALUE PER
+//   with Lixil      → "Record quote": Lixil's reference, ONE VALUE PER
 //                     PRODUCT on the RFQ, without GST (owner's ruling,
 //                     2026-10-06 — all required), and the quote date (today
 //                     by default). Their sum becomes the lead's quote value,
@@ -109,7 +111,7 @@ function RfqEstimationActions({ rfq, viewer, onDone, onMovedOn }) {
               disabled={busy}
               onClick={() => run('raised_with_lixil', () => raiseRfqWithLixil(rfq.id))}
             >
-              {busy ? 'Saving…' : 'Raised with Lixil'}
+              {busy ? 'Saving…' : 'Mark raised with Lixil'}
             </button>
             {!isPriceRevision && (
               <button
@@ -158,13 +160,14 @@ function RfqEstimationActions({ rfq, viewer, onDone, onMovedOn }) {
       {mode === 'idle' && (
         <div className="vip-btn-row vip-rfq-review-row">
           <button type="button" className="vip-btn vip-btn-sm vip-rfq-action" onClick={() => setMode('quoting')}>
-            Quote received
+            Record quote
           </button>
         </div>
       )}
 
       {mode === 'quoting' && (
         <div className="vip-rfq-quote-form">
+          <p className="vip-rfq-quote-title">Record Lixil's quote</p>
           <label className="vip-field">
             Lixil quote reference *
             <input

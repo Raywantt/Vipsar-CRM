@@ -3,7 +3,7 @@ import { useCachedQuery } from '../hooks/useCachedQuery'
 import RfqQueueRow from './RfqQueueRow'
 import RfqEstimationActions from './RfqEstimationActions'
 import { fetchEstimationQueue } from '../lib/rfqQueries'
-import { DESK_QUEUE_REFRESH_MS, RFQ_STATUS, otherRevisionsWaiting, quoteSummary, revisionLabel, rfqLeadName, sortRfqsByWait } from '../lib/rfqDesk'
+import { DESK_QUEUE_REFRESH_MS, RFQ_STATUS, otherRevisionsWaiting, queueHeadNote, quoteSummary, revisionLabel, rfqLeadName, sortRfqsByWait } from '../lib/rfqDesk'
 import { parseTimestamp } from '../lib/dbTime'
 import { errorMessage } from '../lib/errorMessage'
 
@@ -18,6 +18,11 @@ import { errorMessage } from '../lib/errorMessage'
 // row's status and it moves to the second card on the spot, with no refetch.
 // Each list is longest-waiting-at-this-step first (sortRfqsByWait). Neither is
 // hidden when empty — this is the desk's whole screen.
+//
+// Brand v2 (screen 5, option A2 on the design canvas, 2026-12): the two cards
+// sit side by side from 1024px (the owner asked for the full width), each
+// head saying how many are late. On a phone a switch shows one list at a
+// time, so the switch carries the titles and counts.
 
 // "10:40 am" today, "4 Oct" before — when an RFQ reached estimation.
 function shortWhen(value) {
@@ -47,6 +52,7 @@ function EstimationQueues({ viewer }) {
   const [rows, setRows] = useState(null)
   const [loadError, setLoadError] = useState(null)
   const [flash, setFlash] = useState(null) // { card: 'estimation' | 'lixil', text }
+  const [phoneList, setPhoneList] = useState('estimation') // which card a phone shows
 
   // Seeded into state in a LAYOUT effect (a remembered list is in the first
   // paint) and re-seeded on every refresh, as TechnicalQueueCard does — rows
@@ -85,7 +91,7 @@ function EstimationQueues({ viewer }) {
       const exec = rfq.raised_by?.name ?? 'the exec'
       if (action === 'raised_with_lixil') {
         replace(updated)
-        setFlash({ card, text: `Raised with Lixil — ${name} is now in With Lixil.` })
+        setFlash({ card, text: `Marked raised with Lixil — ${name} is now in With Lixil.` })
       } else if (action === 'quoted') {
         remove(rfq.id)
         setFlash({ card, text: `Quote saved — ${name}: ${quoteSummary(updated) ?? 'recorded'}. ${exec} has been told.` })
@@ -109,13 +115,13 @@ function EstimationQueues({ viewer }) {
   function body(list, siblings, card, emptyText) {
     if (loadError && rows == null) {
       return (
-        <p className="vip-error" role="alert">
+        <p className="vip-error vip-t2-card-pad" role="alert">
           Couldn't load your lists: {loadError}
         </p>
       )
     }
-    if (rows == null) return <p className="vip-empty">Loading…</p>
-    if (list.length === 0) return <p className="vip-empty">{emptyText}</p>
+    if (rows == null) return <p className="vip-empty vip-t2-card-pad">Loading…</p>
+    if (list.length === 0) return <p className="vip-empty vip-t2-card-pad">{emptyText}</p>
     return (
       <div className="vip-rfq-rows">
         {list.map((rfq) => (
@@ -139,35 +145,55 @@ function EstimationQueues({ viewer }) {
 
   function flashFor(card) {
     return flash?.card === card ? (
-      <p className="vip-success" role="status" aria-live="polite">
+      <p className="vip-success vip-t2-card-pad" role="status" aria-live="polite">
         {flash.text}
       </p>
     ) : null
   }
 
+  function card(key, id, title, list, siblings, emptyText) {
+    return (
+      <section
+        className={`vip-t2-card vip-e2-list${phoneList === key ? '' : ' vip-e2-list-off'}`}
+        aria-labelledby={id}
+      >
+        <div className="vip-t2-card-head">
+          <div className="vip-t2-card-title-wrap">
+            <h2 className="vip-t2-card-title" id={id}>
+              {title}
+            </h2>
+            {rows != null && <span className="vip-t2-count">{list.length}</span>}
+          </div>
+          {rows != null && list.length > 0 && <span className="vip-e2-headnote">{queueHeadNote(list)}</span>}
+        </div>
+        {flashFor(key)}
+        {body(list, siblings, key, emptyText)}
+      </section>
+    )
+  }
+
+  const tab = (key, label, count) => (
+    <button
+      type="button"
+      className={`vip-seg-btn${phoneList === key ? ' vip-active' : ''}`}
+      aria-pressed={phoneList === key}
+      onClick={() => setPhoneList(key)}
+    >
+      {label}
+      {rows != null && <span className="vip-t2-count">{count}</span>}
+    </button>
+  )
+
   return (
     <>
-      <section className="vip-card" aria-labelledby="vip-estq-title">
-        <div className="vip-card-head">
-          <h2 id="vip-estq-title" className="vip-card-title">
-            Waiting for estimation
-          </h2>
-          {rows != null && <span className="vip-rfq-count">{estimation.length}</span>}
-        </div>
-        {flashFor('estimation')}
-        {body(estimation, estimationSiblings, 'estimation', 'Nothing waiting. An RFQ appears here once the technical check approves it.')}
-      </section>
-
-      <section className="vip-card" aria-labelledby="vip-lixq-title">
-        <div className="vip-card-head">
-          <h2 id="vip-lixq-title" className="vip-card-title">
-            With Lixil
-          </h2>
-          {rows != null && <span className="vip-rfq-count">{lixil.length}</span>}
-        </div>
-        {flashFor('lixil')}
-        {body(lixil, lixilSiblings, 'lixil', 'Nothing with Lixil right now.')}
-      </section>
+      <div className="vip-seg vip-e2-seg" aria-label="Show list">
+        {tab('estimation', 'Waiting for you', estimation.length)}
+        {tab('lixil', 'With Lixil', lixil.length)}
+      </div>
+      <div className="vip-e2-cols">
+        {card('estimation', 'vip-estq-title', 'Waiting for estimation', estimation, estimationSiblings, 'Nothing waiting. An RFQ appears here once the technical check approves it.')}
+        {card('lixil', 'vip-lixq-title', 'With Lixil', lixil, lixilSiblings, 'Nothing with Lixil right now.')}
+      </div>
     </>
   )
 }

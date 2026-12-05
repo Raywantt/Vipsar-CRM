@@ -9,20 +9,27 @@ import { buildRfqPanel } from '../lib/rfqDeskPanels'
 import { useProductMap } from '../hooks/useProductMap'
 import { fetchMyEstimationDecisions } from '../lib/rfqQueries'
 import { estimationMonthStats, monthStart } from '../lib/rfqDesk'
+import { useBrandV2Page } from '../hooks/useBrandV2Page'
 
 // The Estimation Executive's Today (RFQ-DESK.md Step 5) — Harpreet's whole
 // working screen, the same shape as the Production Executive's
 // (ProductionToday): the greeting bar, a slim "this month" strip of their own
-// figures (owner's ruling, Q8), then the two lists. One column at every width
-// (owner's ruling, 2026-10-06), so .vip-narrow.
+// figures (owner's ruling, Q8), then the two lists.
+//
+// Brand v2, screen 5 (option A2 on the design canvas, owner's pick 2026-12):
+// full width, the month figures in one card, the two lists side by side from
+// 1024px. On a phone the lists come first (a switch between them) and the
+// month card moves to the bottom (section 37). This replaces the earlier
+// "one column at every width" ruling (2026-10-06).
 //
 // A price revision is NOT started from here (owner's ruling): it starts on the
 // lead's RFQs card on Lead Detail, found through Search, and then appears in
 // "Waiting for estimation" like any other RFQ.
 function EstimationToday() {
   const { employee } = useAuth()
+  useBrandV2Page()
   return (
-    <div className="vip-narrow">
+    <div className="vip-wide vip-pad-fab-overhang vip-t2 vip-e2">
       <TodayGreetingHeader employee={employee} />
       <EstimationMonthStrip employee={employee} />
       <EstimationQueues viewer={employee} />
@@ -63,20 +70,23 @@ function EstimationMonthStrip({ employee }) {
   return (
     <>
       <DrilldownPanel panel={panel} onClose={() => setPanel(null)} />
-      <DayKpiStrip
-        kpis={[
-          { key: 'raised', label: 'Raised with Lixil', value: stats.raised, sub: `in ${month}`, onClick: open('myLixilRaised') },
-          { key: 'quoted', label: 'Quotes recorded', value: stats.quoted, sub: `in ${month}`, onClick: open('myQuotes') },
-          { key: 'sentBack', label: 'Sent back', value: stats.sentBack, sub: 'to the exec', onClick: open('myEstSentBack') },
-          {
-            key: 'lixil',
-            label: 'Typical Lixil time',
-            value: lixil.value,
-            sub: lixil.value === '—' ? 'no quotes yet' : 'raised → quote in',
-            onClick: open('myLixilTime'),
-          },
-        ]}
-      />
+      <section className="vip-t2-card vip-t2-hero vip-e2-month" aria-label={`${month} so far`}>
+        <div className="vip-t2-hero-done-label">{month} so far</div>
+        <DayKpiStrip
+          kpis={[
+            { key: 'raised', label: 'Raised with Lixil', value: stats.raised, sub: 'RFQs', onClick: open('myLixilRaised') },
+            { key: 'quoted', label: 'Quotes recorded', value: stats.quoted, sub: 'from Lixil', onClick: open('myQuotes') },
+            { key: 'sentBack', label: 'Sent back', value: stats.sentBack, sub: 'to the exec', onClick: open('myEstSentBack') },
+            {
+              key: 'lixil',
+              label: 'Typical Lixil time',
+              value: lixil.value,
+              sub: lixil.value === '—' ? 'no quotes yet' : 'raised → quote in',
+              onClick: open('myLixilTime'),
+            },
+          ]}
+        />
+      </section>
     </>
   )
 }

@@ -973,6 +973,27 @@ the hook.
   Follow-ups due left; Architects to meet (list still uses the 14-day
   rule, the day count turns red at 30+ days, no initials) and Today's
   activity right. BdmToday calls `useBrandV2Page()`.
+* **Screen 5 — Today (estimation exec), `EstimationToday.jsx` /
+  `EstimationQueues.jsx`, section 37 (`.vip-e2`):** option A2. Desktop:
+  month card on top, then "Waiting for estimation" and "With Lixil" as two
+  cards side by side, each with "N late · oldest first" in its head. Phone
+  (< 1024px): a switch ("Waiting for you" / "With Lixil", with counts) shows
+  one list at a time, and the month card moves to the bottom. Buttons
+  renamed: "Mark raised with Lixil" and "Record quote" (the quote form now
+  has a "Record Lixil's quote" title). Waiting is words only: grey, nearly
+  late in bold ink, late in rust with " · late"; the stage shows as plain
+  text. **`RfqQueueRow` markup is shared** with TechnicalQueueCard and
+  RfqDesk: its new classes (`vip-rfq-qrow-stage`, `-scope`, `-from`,
+  `vip-rfq-wait-n`, `vip-rfq-wait-lateword`) are harmless there because the
+  new look is scoped under `.vip-e2`, and the late word is hidden outside it.
+  EstimationToday calls `useBrandV2Page()`.
+  **The production exec's Today got the same rows at the same time**
+  (`ProductionToday.jsx`, `TechnicalQueueCard.jsx`, wrapper `.vip-e2 .vip-p2`):
+  one queue, so from 1024px it takes the left and the month card sits on the
+  right (300px, tiles stacked); phone: queue first, month card last. Approve's
+  two-tap confirm is solid teal with a quiet Cancel. "Sent back later" turns
+  rust above 0 (owner's pick; was amber). The head note ("N late · oldest
+  first") is `queueHeadNote` in rfqDesk.js, shared by both screens.
 * **Follow-ups numbers on v2 Todays:** the Follow-ups tile shows ONE number
   (done), with "N still open" in the line under it, like every other tile
   (owner's pick, option D; exec, BDM, owner, manager, coordinator). Home and
@@ -3710,8 +3731,9 @@ makes an approval move a lead still before RFQ Raised whatever the RFQ's
 kind.
 
 **Step 4 — the Production Executive** (live 2026-10-06; RFQ-DESK.md §3 "Step 4 rulings").
-The Production Executive's Today is `ProductionToday` (`.vip-narrow`, one
-column at both widths): the greeting bar, a "this month" strip of their own
+The Production Executive's Today is `ProductionToday` (brand v2 since
+2026-12: queue left, month card right on desktop — see "Screen 5" in the
+brand v2 list; it was `.vip-narrow`, one column): the greeting bar, a "this month" strip of their own
 decisions (`technicalMonthStats`), then `TechnicalQueueCard` — every
 `with_technical` RFQ oldest first, the age amber at 1 / red at 2 **working
 days, Sundays not counted** (`workingDaysWaited`, `RFQ_WAIT_LIMITS`, and the
@@ -3732,7 +3754,9 @@ function and `delete_lead_totally`) — every other `/rpc/` is still a read; a
 new function that writes belongs in that list.
 
 **Step 5 — the Estimation Executive** (live 2026-10-06; RFQ-DESK.md §3 "Step 5 rulings").
-The Estimation Executive's Today is `EstimationToday` (`.vip-narrow`): the
+The Estimation Executive's Today is `EstimationToday` (brand v2 since
+2026-12, two lists side by side — see "Screen 5"; it was `.vip-narrow`; the
+buttons are now "Mark raised with Lixil" and "Record quote"): the
 greeting bar, a "this month" strip (`estimationMonthStats`), then
 `EstimationQueues` — "Waiting for estimation" above "With Lixil", **both
 from one read and one set of rows**, so "Raised with Lixil" moves a row down

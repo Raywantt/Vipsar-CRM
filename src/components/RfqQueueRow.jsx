@@ -51,19 +51,23 @@ function RfqQueueRow({ rfq, others = [], note, children }) {
           {rfqLeadName(rfq)}
         </Link>
         {age && (
+          // The age and a " · late" word in their own spans, so brand v2
+          // (section 37) can colour just the figure; the older look shows
+          // the same words in its tinted pill and hides the late word.
           <span className={`vip-rfq-wait vip-rfq-wait-${level ?? 'ok'}`} title={sinceTitle(rfqStepSince(rfq))}>
-            waiting {age}
+            waiting <span className="vip-rfq-wait-n">{age}</span>
+            {level === 'late' && <span className="vip-rfq-wait-lateword"> · late</span>}
           </span>
         )}
       </div>
       <div className="vip-rfq-qrow-meta">
         <span className="vip-rfq-rev">{revisionLabel(rfq)}</span>
         {who && <span className="vip-rfq-facts">{who}</span>}
-        {FLAGGED_STAGES.has(stage) && <span className={stageChipClass(stage)}>Lead {stageLabel(stage)}</span>}
+        {FLAGGED_STAGES.has(stage) && <span className={`${stageChipClass(stage)} vip-rfq-qrow-stage`}>Lead {stageLabel(stage)}</span>}
       </div>
-      {loggedBy && rfq.kind !== 'price_revision' && <div className="vip-rfq-facts">Logged by {loggedBy}</div>}
-      <div className="vip-rfq-facts">{scope.length ? scope.join(' · ') : 'No window count or product given'}</div>
-      {note && <div className="vip-rfq-facts">{note}</div>}
+      {loggedBy && rfq.kind !== 'price_revision' && <div className="vip-rfq-facts vip-rfq-qrow-from">Logged by {loggedBy}</div>}
+      <div className="vip-rfq-facts vip-rfq-qrow-scope">{scope.length ? scope.join(' · ') : 'No window count or product given'}</div>
+      {note && <div className="vip-rfq-facts vip-rfq-qrow-from">{note}</div>}
       {others.length > 0 && (
         <div className="vip-rfq-also">Also waiting for this lead: {others.map(revisionLabel).join(', ')}</div>
       )}

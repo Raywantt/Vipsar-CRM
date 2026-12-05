@@ -3903,6 +3903,9 @@ a.vip-net-dir-row:hover .vip-net-dir-name { color: var(--vip-teal-dark); }
 }
 .vip-rfq-wait-warn { color: var(--vip-status-warn-ink); background: var(--vip-status-warn-soft); font-weight: 600; }
 .vip-rfq-wait-late { color: var(--vip-status-bad-ink); background: var(--vip-status-bad-soft); font-weight: 600; }
+/* The " · late" word (RfqQueueRow) is for brand v2's words-only style
+   (section 37); this tinted pill already says late by its colour. */
+.vip-rfq-wait-lateword { display: none; }
 .vip-rfq-also {
   align-self: flex-start; font-size: 12px; font-weight: 600;
   color: var(--vip-teal-dark); background: var(--vip-teal-soft);
@@ -3920,6 +3923,7 @@ a.vip-net-dir-row:hover .vip-net-dir-name { color: var(--vip-teal-dark); }
 /* The rows and buttons are section 44/45's; only the quote form is new.
    Tokens only — section 22 repaints it for dark. */
 .vip-rfq-quote-form { display: flex; flex-direction: column; gap: 8px; }
+.vip-rfq-quote-title { margin: 0; font-size: 13px; font-weight: 700; color: var(--vip-ink); }
 /* The value read back in rupees — the one check against a missed zero, so
    ink, not muted, and on its own line under the field. */
 .vip-rfq-quote-form .vip-rfq-quote-preview {
@@ -5238,3 +5242,116 @@ a.vip-fu-quick-btn:hover { text-decoration: none; }
 .vip-v2 .vip-daycell-dash { color: var(--vip-faint); }
 .vip-v2 .vip-daycell-pending { color: var(--vip-muted); }
 .vip-v2 .vip-daycell-missed { color: var(--vip-v2-pace, #a8402a); }
+
+/* ===========================================================================
+   37. Brand v2 — Today (estimation exec), 2026-12 (EstimationToday.jsx,
+       EstimationQueues.jsx, wrapper .vip-t2 .vip-e2)
+   Screen 5, option A2 on the design canvas ("two columns, calmer"). Colour
+   only where it means something: the soft-blue button is the next step, rust
+   only on a late RFQ. Rows are plain lines (no tags or chips). Built from the
+   shared RFQ rows (RfqQueueRow, sections 44-46), restyled here only inside
+   .vip-e2, so other screens using those rows keep their look.
+   =========================================================================== */
+.vip-e2 { gap: 18px; --vip-e2-quiet: #f1ede5; }
+:root[data-theme="dark"] .vip-e2 { --vip-e2-quiet: #2a2826; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .vip-e2 { --vip-e2-quiet: #2a2826; }
+}
+.vip-t2-hero.vip-e2-month { flex-direction: column; gap: 10px; }
+
+/* Phone: a switch between the two lists, the lists first, the month card
+   last. From 1024px the switch goes, both lists show side by side, and the
+   month card is back on top. */
+.vip-e2-seg { gap: 4px; padding: 4px; background: var(--vip-m2-track, #ece7de); border-radius: 12px; }
+:root[data-theme="dark"] .vip-e2-seg { background: #1f1d1b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .vip-e2-seg { background: #1f1d1b; } }
+.vip-e2-seg .vip-seg-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 40px; border-radius: 9px; font: 600 14px var(--vip-sans); color: var(--vip-muted);
+}
+.vip-e2-seg .vip-seg-btn.vip-active {
+  background: var(--vip-surface); color: var(--vip-ink);
+  box-shadow: 0 1px 2px rgba(27, 29, 34, .12), 0 2px 6px rgba(27, 29, 34, .06);
+}
+.vip-e2-cols { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.vip-e2-headnote { font-size: 12px; color: var(--vip-muted); white-space: nowrap; }
+@media (max-width: 1023.98px) {
+  .vip-e2 > .vip-e2-month { order: 3; }
+  .vip-e2-list-off { display: none; }
+  /* The switch above already names the list and counts it. */
+  .vip-e2-cols .vip-e2-list .vip-t2-card-title-wrap { display: none; }
+  .vip-e2-cols .vip-e2-list .vip-t2-card-head { padding-bottom: 8px; }
+}
+@media (min-width: 1024px) {
+  .vip-e2-seg { display: none; }
+  .vip-e2-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+}
+
+/* The rows: four plain lines — lead + waiting; revision · exec · office;
+   windows · products; where it came from — then the buttons. */
+.vip-e2 .vip-rfq-rows { gap: 0; }
+.vip-e2 .vip-rfq-qrow,
+.vip-e2 .vip-rfq-qrow:first-child { gap: 6px; padding: 14px 16px; border-top: 1px solid var(--vip-line-soft); }
+.vip-e2 .vip-rfq-qrow-lead { font-size: 16px; }
+.vip-e2 .vip-rfq-qrow-meta { gap: 0; font-size: 13px; color: var(--vip-muted); }
+.vip-e2 .vip-rfq-qrow-meta > * + *::before { content: '·'; margin: 0 6px; color: var(--vip-muted); font-weight: 400; }
+.vip-e2 .vip-rfq-qrow-meta .vip-rfq-rev { font-size: 13px; font-weight: 700; }
+.vip-e2 .vip-rfq-qrow-meta .vip-rfq-facts { font-size: 13px; }
+/* :root.vip-v2 so the dark-mode .vip-chip-<stage> fills can't win. */
+:root.vip-v2 .vip-e2 .vip-rfq-qrow-stage {
+  padding: 0; background: none; border: 0; border-radius: 0;
+  font-size: 13px; font-weight: 600; color: var(--vip-body);
+}
+.vip-e2 .vip-rfq-qrow-scope { font-size: 13px; color: var(--vip-body); }
+.vip-e2 .vip-rfq-qrow-from { font-size: 12.5px; color: var(--vip-faint); }
+.vip-e2 .vip-rfq-also {
+  font-size: 12.5px; font-weight: 500; color: var(--vip-body);
+  background: var(--vip-v2-tile); border-radius: 8px; padding: 7px 10px;
+}
+
+/* Waiting: words only. Grey on time, the figure bold when nearly late, and
+   rust with " · late" when late (way 3 of the waiting-time board). */
+.vip-e2 .vip-rfq-wait,
+.vip-e2 .vip-rfq-wait-warn,
+.vip-e2 .vip-rfq-wait-late {
+  padding: 0; background: none; border-radius: 0;
+  font-size: 13px; font-weight: 400; color: var(--vip-muted);
+}
+.vip-e2 .vip-rfq-wait-warn .vip-rfq-wait-n { font-weight: 700; color: var(--vip-ink); }
+.vip-e2 .vip-rfq-wait-late .vip-rfq-wait-n,
+.vip-e2 .vip-rfq-wait-lateword { display: inline; font-weight: 700; color: var(--vip-v2-pace, #a8402a); }
+
+/* Buttons: the next step in soft blue, Send back quiet stone, Withdraw a grey
+   link. Inside a form (the quote, a send-back note) the confirming button is
+   the solid blue one and Cancel is a plain word. */
+.vip-e2 .vip-rfq-row .vip-rfq-action {
+  min-height: 36px; padding: 0 13px; border: 0; border-radius: 12px; box-shadow: none;
+  display: inline-flex; align-items: center; gap: 6px;
+  font: 600 14px var(--vip-sans);
+  background: var(--vip-v2-tint); color: var(--vip-v2-tint-ink);
+}
+.vip-e2 .vip-rfq-row .vip-rfq-action.vip-btn-secondary { background: var(--vip-e2-quiet); color: var(--vip-body); }
+.vip-e2 .vip-rfq-row .vip-rfq-action.vip-btn-danger { background: var(--vip-v2-pace, #a8402a); color: #fff; }
+.vip-e2 .vip-rfq-quote-form .vip-rfq-action:not(.vip-btn-secondary),
+.vip-e2 .vip-rfq-sendback-form .vip-rfq-action:not(.vip-btn-secondary) { background: var(--vip-teal); color: #fff; }
+.vip-e2 .vip-rfq-quote-form .vip-rfq-action.vip-btn-secondary,
+.vip-e2 .vip-rfq-sendback-form .vip-rfq-action.vip-btn-secondary { background: transparent; color: var(--vip-muted); }
+:root.vip-v2 .vip-e2 .vip-rfq-withdraw { color: var(--vip-muted); font-weight: 600; font-size: 13px; }
+.vip-e2 .vip-rfq-quote-form,
+.vip-e2 .vip-rfq-sendback-form { padding: 14px; border-radius: 12px; background: var(--vip-v2-tile); gap: 10px; }
+
+/* Approve's two-tap confirm (production): same as the forms above — the
+   confirm is solid, Cancel is quiet. */
+.vip-e2 .vip-rfq-confirm .vip-rfq-action:not(.vip-btn-secondary) { background: var(--vip-teal); color: #fff; }
+.vip-e2 .vip-rfq-confirm .vip-rfq-action.vip-btn-secondary { background: transparent; color: var(--vip-muted); }
+
+/* --- Production exec's Today (ProductionToday.jsx, wrapper .vip-e2 .vip-p2).
+   One queue, so from 1024px it takes the left and the month card sits on
+   the right with its four tiles stacked. Phone: queue first, month last
+   (source order). Everything else is .vip-e2 above. --- */
+.vip-p2-cols { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+@media (min-width: 1024px) {
+  .vip-p2-cols { display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+  .vip-p2 .vip-t2-hero.vip-p2-month { flex-direction: column; gap: 10px; padding: 16px; }
+  .vip-p2 .vip-p2-month .vip-dd-kpi-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}

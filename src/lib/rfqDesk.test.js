@@ -17,6 +17,7 @@ import {
   sortRfqsOldestFirst,
   workingDaysWaited,
   rfqWaitLevel,
+  queueHeadNote,
   rfqWaitLabel,
   durationLabel,
   otherRevisionsWaiting,
@@ -243,6 +244,20 @@ describe('workingDaysWaited (Sundays do not count — owner, Q7)', () => {
 
   it('returns null for no date', () => {
     expect(workingDaysWaited(null, mondayMorning)).toBeNull()
+  })
+})
+
+describe('queueHeadNote', () => {
+  const now = new Date(2026, 9, 5, 10, 0) // Monday
+  const at = (d) => ({ status: 'with_technical', raised_at: d })
+
+  it('counts only late RFQs, and says "Oldest first" when none are', () => {
+    const late = at(new Date(2026, 9, 2, 18, 0))
+    const warn = at(new Date(2026, 9, 3, 18, 0))
+    const fresh = at(new Date(2026, 9, 5, 8, 0))
+    expect(queueHeadNote([late, warn, fresh, late], now)).toBe('2 late · oldest first')
+    expect(queueHeadNote([warn, fresh], now)).toBe('Oldest first')
+    expect(queueHeadNote([], now)).toBe('Oldest first')
   })
 })
 
