@@ -367,7 +367,7 @@ function PartySearchOrCreate({
         ) : (
           <span className="vip-sr-only">{required ? `${displayLabel} *` : displayLabel}</span>
         )}
-        {hint && <span className="vip-field-hint">{hint}</span>}
+        {hint && <> <span className="vip-field-hint">{hint}</span></>}
         <input
           className="vip-input"
           type="text"

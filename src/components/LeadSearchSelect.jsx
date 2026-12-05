@@ -104,7 +104,12 @@ async function searchLeads({ term, employeeId, allLeads }) {
 //
 // `party_id` is selected (not just the embedded party name) because
 // FollowUpForm stores it on the follow-up row alongside lead_id.
-function LeadSearchSelect({ onSelect, employeeId, allLeads = false, showOwner = false }) {
+//
+// `label` and `introNote` exist for Log Activity's brand v2 lead box (canvas
+// "Log activity · phone"), which asks "Which lead?" with a search icon and no
+// "Type a client or site name…" line under it. Every other caller keeps the
+// defaults.
+function LeadSearchSelect({ onSelect, employeeId, allLeads = false, showOwner = false, label = 'Lead', introNote = true }) {
   const { employee } = useAuth()
   const scopedEmployeeId = employeeId ?? employee?.id
   // "Ravi Kumar's lead" under a lead that belongs to someone else; nothing for
@@ -209,7 +214,7 @@ function LeadSearchSelect({ onSelect, employeeId, allLeads = false, showOwner = 
   return (
     <div className="vip-stack-s">
       <label className="vip-field">
-        Lead
+        {label}
         <input
           className="vip-input"
           type="text"
@@ -221,7 +226,7 @@ function LeadSearchSelect({ onSelect, employeeId, allLeads = false, showOwner = 
 
       {error && <p className="vip-error" role="alert">{error}</p>}
       {!error && hasAnyLeads === false && <p className="vip-form-note">You don&apos;t have any leads yet.</p>}
-      {!error && hasAnyLeads !== false && !term && (
+      {introNote && !error && hasAnyLeads !== false && !term && (
         <p className="vip-form-note">Type a client or site name to find a lead.</p>
       )}
       {!error && tooShort && (

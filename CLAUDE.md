@@ -1067,6 +1067,36 @@ the hook.
   (`.vip-l2-actions-noreassign`, canEdit) — a manager's team lead has no
   rail and keeps it. The owner-history list under the owner is gone (the
   Timeline has those rows).
+* **Screen 7 — Log activity, `ActivityLog.jsx`, section 39 (`.vip-la`):**
+  canvas boards "Log activity · phone 1 / 2" and "Log activity · desktop".
+  **The lead comes first**: a "Logging on" card with Change (from a lead's
+  Log, or once picked) or a "Which lead?" search (from +). Architect Meeting
+  puts the architect card / picker in that place; a BDM's Call shows the
+  "A lead / An architect" switch there until one is picked; Office Day has
+  no box ("Office day isn't on a lead…" line under the tiles). Then the 8
+  types as **icon tiles** (`LogActivityIcons.jsx`, 4 across, sentence-case
+  labels; desktop 2 rows of 4, icon beside the label), then **one card**
+  holding the type's facts → Notes → hairline → Next follow-up. "Logs as …"
+  hints sit in a soft box (`.vip-la-say`). The Log button **names the type**
+  ("Log site visit", "Log RFQ"; "Log it" greyed before a type is picked) and
+  is pinned at the bottom on a phone; on desktop it closes the card,
+  right-aligned. **Desktop is form + a 360px column about the lead**
+  (`LogActivityLeadPanel.jsx`, reading the same `['lead', id]` query as Lead
+  Detail): stage track, Value / Close / Last touch, open follow-ups, the
+  latest 3 feed rows (`LeadFeedRow`), "Open the lead". Other states: no lead
+  picked, Office Day, and an architect anchor (not drawn — same note card).
+  Pairs share a row on desktop only (Site stage + Accompanied by; follow-up
+  date 220px + its note). **Success** is a card: check circle, "<Type>
+  logged", "on <lead> · today, <time>", fact rows, then "Back to the lead"
+  (tint) and "Log another" (stone); status lines (stage moved, desk,
+  withdrawn, reminder closed, warnings) sit under the facts. After a log the
+  lead query is invalidated so the column refetches, and the new row is
+  tinted (`.vip-la-fresh`). Helpers in `src/lib/logActivityPanel.js`
+  (tested). **`rememberedLead`**: switching type restores the lead the rep
+  last picked (it used to snap back to the `?lead=` one after a Change).
+  Inputs stay 16px on a phone (iOS zoom), 14px on desktop as drawn. The
+  phone has no bottom nav on this route (drilled, as before) — the board
+  drew one; the Log bar sits at the very bottom instead.
 * **Follow-ups numbers on v2 Todays:** the Follow-ups tile shows ONE number
   (done), with "N still open" in the line under it, like every other tile
   (owner's pick, option D; exec, BDM, owner, manager, coordinator). Home and
@@ -2173,7 +2203,8 @@ which a coordinator does routinely, deliberately does not fire this.
 `/activity` — **not the owner** (exec, coordinator and manager). Owners don't
 do field work; they see every rep's activity through Dashboard and a lead's
 timeline. `LeadDetail` hides "Log activity" from a `canEdit` owner for the
-same reason. A sticky "Log it" footer at mobile widths.
+same reason. A sticky Log footer at mobile widths, named for the picked type
+(brand v2 layout: see Brand v2 rollout, screen 7).
 
 Tap one of 8 `LOGGABLE_ACTIVITY_TYPES` — Site Visit, Call, Client Meeting,
 Architect Meeting, RFQ Raised, Design Sheet, Office Day, Booking Update. That
@@ -2211,11 +2242,10 @@ The follow-up pair sits in one `nextStepBlock` **defined once** near the top
 of the render and spread into all three branches — it used to be copy-pasted
 three times.
 
-**`.vip-next-step` draws that rule with `--vip-line`, deliberately NOT
-`.vip-section-split`'s `--vip-line-soft`** — that token is lighter than this
-form's own background, so the hairline rendered invisible here while reading
-correctly inside a white card elsewhere. Both values are tokens, so dark mode
-repaints it with no override.
+**Since brand v2 the rule is `.vip-la-next`'s top border, inside the white
+form card**, so `--vip-line-soft` reads correctly there. (Before, the form sat
+on the page background, where that token was invisible and `.vip-next-step`
+used `--vip-line` instead.)
 
 #### Anchoring
 
@@ -2224,9 +2254,9 @@ scoped to the acting employee's own leads. Office Day skips the anchor step
 entirely (matching the loosened `activity_needs_an_anchor` CHECK); Architect
 Meeting anchors on a party instead.
 
-**`?lead=<id>` preselects a lead on load**, collapsing the anchor step to a
-confirmation row with a "Change" link rather than showing the picker. "Log
-another activity" restores that preselection rather than clearing it, since a
+**`?lead=<id>` preselects a lead on load**, collapsing the anchor step to the
+"Logging on" card with a "Change" link rather than showing the picker. "Log
+another" restores that preselection rather than clearing it, since a
 rep logging a Site Visit then a Call against one lead is the common case.
 
 **Party is not a fallback anchor.** Site Visit and Booking Update used to

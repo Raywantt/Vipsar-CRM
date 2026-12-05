@@ -35,6 +35,15 @@ import { fetchProducts } from '../lib/lookupQueries'
 import { leadProductIds, productNames, productsById } from '../lib/productShares'
 import { fetchPriorRfqsForKind, fetchRfqDeskSettings } from '../lib/rfqQueries'
 import { requestAssignmentPush } from '../lib/notificationQueries'
+import { useBrandV2Page } from '../hooks/useBrandV2Page'
+import { useIsMobile } from '../hooks/useIsMobile'
+import { queryClient, scopedKey } from '../lib/queryClient'
+import { getInitials } from '../lib/initials'
+import { leadSiteLabel } from '../lib/leadName'
+import { dayMonth } from '../lib/logActivityPanel'
+import { feedTime } from '../components/LeadFeedRow'
+import LogActivityLeadPanel from '../components/LogActivityLeadPanel'
+import { LaIcon, TYPE_ICON } from '../components/LogActivityIcons'
 
 // The two free-text boxes on this form answer opposite questions, and reps
 // were mixing them up. These two strings are one teaching device and only
@@ -52,6 +61,28 @@ const FOLLOWUP_NOTE_PLACEHOLDER = 'e.g. Take the glass sample and quote'
 
 function leadLabel(lead) {
   return leadDisplayName(lead)
+}
+
+// Brand v2 (screen 7): the type tiles read in sentence case ("Site visit",
+// "RFQ raised") — an all-caps word like RFQ keeps its capitals.
+function sentenceLabel(label) {
+  return label
+    .split(' ')
+    .map((w, i) => (i === 0 || w === w.toUpperCase() ? w : w.toLowerCase()))
+    .join(' ')
+}
+
+// What the Log button and the success card call the picked type: "Log site
+// visit", "Site visit logged" — and plain "RFQ" for RFQ Raised, as drawn.
+function typeNoun(value) {
+  if (value === 'rfq_raised') return 'RFQ'
+  const opt = LOGGABLE_ACTIVITY_TYPES.find((t) => t.value === value)
+  const s = opt ? sentenceLabel(opt.label) : 'activity'
+  return s === s.toUpperCase() ? s : s.charAt(0).toLowerCase() + s.slice(1)
+}
+
+function capitalise(s) {
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s
 }
 
 // Same derivation LeadDetail's Deal progress stepper and the
@@ -106,6 +137,8 @@ function deskApprovalNote(isFresh, leadBeforeRfq) {
 }
 
 function ActivityLog() {
+  useBrandV2Page()
+  const isMobile = useIsMobile()
   const { employee } = useAuth()
   const isCoordinator = logsActivityOnBehalf(employee?.role)
   // A manager can log their own work against a team member's lead too — see
@@ -147,6 +180,12 @@ function ActivityLog() {
   // another activity" can restore it rather than clearing back to nothing.
   const [changingLead, setChangingLead] = useState(false)
   const [preselectedLead, setPreselectedLead] = useState(null)
+  // The lead box now comes first (brand v2, screen 7), so a rep can pick a
+  // lead before the type. Picking Office Day or Architect Meeting still drops
+  // it (selectActivityType, unchanged rule); this remembers it so switching
+  // back to a lead type puts it back instead of making them search again —
+  // the same courtesy preselectedLead already got. Cleared by Change.
+  const [rememberedLead, setRememberedLead] = useState(null)
   // Architect Meeting's own anchor — an architect party rather than a lead,
   // since the meeting itself is the point, not a specific deal. The party can
   // be an individual architect or an 'firm' ("architect firm") — a meeting is
@@ -160,7 +199,6 @@ function ActivityLog() {
   // The architect ?party= named, kept so switching type away and back, or
   // "Log another activity", restores it — same as preselectedLead.
   const [preselectedArchitect, setPreselectedArchitect] = useState(null)
-  const [changingArchitect, setChangingArchitect] = useState(false)
   // BDM only: a Call can anchor on an architect instead of a lead, reusing
   // Architect Meeting's own party-anchor path (see anchorOnArchitect below)
   // rather than a lead pick that's often empty for this role. Reset to
@@ -279,6 +317,7 @@ function ActivityLog() {
         if (data) {
           setPreselectedLead(data)
           setSelectedLead(data)
+          setRememberedLead(data)
           if (isCoordinator && data.employees) {
             setForExec({ id: data.employees.id, name: data.employees.name })
           }
@@ -445,8 +484,6 @@ function ActivityLog() {
     rfqDetailsSatisfied &&
     (!isCoordinator || Boolean(forExec)) &&
     !submitting
-  const architectPreselectedAndLocked =
-    Boolean(preselectedArchitect) && selectedArchitect?.id === preselectedArchitect.id && !changingArchitect
   const leadPreselectedAndLocked =
     Boolean(preselectedLeadId) && selectedLead && String(selectedLead.id) === preselectedLeadId && !changingLead
   // Whose activity this really is — the picked exec for a coordinator
@@ -530,11 +567,12 @@ function ActivityLog() {
     if (!nextNeedsAnchor) {
       setSelectedLead(null)
       setChangingLead(false)
-    } else if (preselectedLead) {
-      // Coming back to a lead-anchored type restores the lead this screen was
-      // opened with, rather than making a rep who arrived from Lead Detail
-      // find it again — same reasoning resetForm already uses.
-      setSelectedLead(preselectedLead)
+    } else {
+      // Coming back to a lead-anchored type restores the lead the rep had —
+      // the one this screen was opened with, or the one they searched for
+      // before picking the type — rather than making them find it again. A
+      // lead still showing is kept as it is.
+      setSelectedLead((current) => current ?? rememberedLead)
     }
     setNextFollowupDate('')
     setFollowupNote('')
@@ -556,13 +594,26 @@ function ActivityLog() {
     setFollowupNote('')
   }
 
+  // The lead box's "Change" (phone card, desktop side column): back to the
+  // search, forgetting the lead so a type switch doesn't bring it back.
+  function changeLead() {
+    setSelectedLead(null)
+    setRememberedLead(null)
+    setChangingLead(true)
+  }
+
+  function pickLead(lead) {
+    setSelectedLead(lead)
+    setRememberedLead(lead)
+  }
+
   function resetForm() {
     setActivityType(null)
     setSelectedLead(preselectedLead)
+    setRememberedLead(preselectedLead)
     setSelectedArchitect(null)
     setFirmParty(null)
     setChangingLead(false)
-    setChangingArchitect(false)
     setCallAnchorMode('lead')
     setNotes('')
     setAccompaniedBy('')
@@ -910,104 +961,138 @@ function ActivityLog() {
 
     setSubmitting(false)
     setResult({ activity, warnings, stageMovedToRfq, reminderClosed, deskOutcome, replacedCount })
+    // The lead's remembered copy (Lead Detail and this page's desktop column
+    // read the same ['lead', id] query) now lacks this activity — refetch it.
+    if (selectedLead) queryClient.invalidateQueries({ queryKey: scopedKey(['lead', String(selectedLead.id)]) })
   }
 
-  if (result) {
-    return (
-      <div className="vip-card vip-narrow">
-        <p className="vip-success" role="status" aria-live="polite" style={{ fontSize: 15, fontWeight: 600 }}>
-          Activity logged.
-        </p>
-        <div className="vip-facts" style={{ borderTop: 'none', paddingTop: 0 }}>
-          <div>
-            <div className="vip-fact-label">Type</div>
-            <div className="vip-fact-value">{ACTIVITY_LABELS[result.activity.activity_type]}</div>
-          </div>
-          {selectedLead && (
-            <div>
-              <div className="vip-fact-label">Lead</div>
-              <div className="vip-fact-value">
-                <Link to={`/leads/${selectedLead.id}`}>#{selectedLead.id}</Link>
-                {loggingOnTeamLead ? ` · ${teamLeadOwnerName}’s lead` : ''}
-              </div>
-            </div>
-          )}
-          {anchorOnArchitect && selectedArchitect && (
-            <div>
-              <div className="vip-fact-label">
-                {selectedArchitect.party_type === 'firm' ? 'Architect firm' : 'Architect'}
-              </div>
-              <div className="vip-fact-value">{selectedArchitect.name}</div>
-            </div>
-          )}
-          {showFirmField && firmParty && (
-            <div>
-              <div className="vip-fact-label">Firm</div>
-              <div className="vip-fact-value">{firmParty.name}</div>
-            </div>
-          )}
-          {result.activity.accompanied_by && (
-            <div>
-              <div className="vip-fact-label">Accompanied by</div>
-              <div className="vip-fact-value">
-                {employees.find((e) => e.id === result.activity.accompanied_by)?.name ?? 'A colleague'}
-              </div>
-            </div>
-          )}
-          {isClientMeeting && result.activity.meeting_location && (
-            <div>
-              <div className="vip-fact-label">Meeting location</div>
-              <div className="vip-fact-value">{meetingLocationLabel(result.activity.meeting_location)}</div>
-            </div>
-          )}
-          {result.activity.rfq_kind && (
-            <div>
-              <div className="vip-fact-label">RFQ</div>
-              <div className="vip-fact-value">{RFQ_KIND_LABELS[result.activity.rfq_kind]}</div>
-            </div>
-          )}
-          {result.activity.rfq_window_count && (
-            <div>
-              <div className="vip-fact-label">Windows</div>
-              <div className="vip-fact-value">{result.activity.rfq_window_count}</div>
-            </div>
-          )}
-          {result.activity.rfq_product_ids?.length > 0 && (
-            <div>
-              <div className="vip-fact-label">Products</div>
-              <div className="vip-fact-value">{productNames(result.activity.rfq_product_ids, productMap) ?? '—'}</div>
-            </div>
-          )}
-          {isOfficeDay && formatTimeRange(result.activity.start_time, result.activity.end_time) && (
-            <div>
-              <div className="vip-fact-label">Time</div>
-              <div className="vip-fact-value">
-                {formatTimeRange(result.activity.start_time, result.activity.end_time)}
-              </div>
-            </div>
-          )}
-        </div>
-        {isOfficeDay && result.activity.work_summary && (
-          <p className="vip-form-note">What you did: {result.activity.work_summary}</p>
-        )}
-        {result.stageMovedToRfq && <p className="vip-form-note">Stage moved to RFQ Raised.</p>}
-        {result.deskOutcome != null && (
-          <p className="vip-form-note">Sent to the technical check.{result.deskOutcome}</p>
-        )}
-        {result.replacedCount > 0 && (
-          <p className="vip-form-note">The earlier RFQ waiting at the technical check was withdrawn.</p>
-        )}
-        {result.reminderClosed && <p className="vip-form-note">Reminder closed.</p>}
-        {notes && <p className="vip-form-note">Notes: {notes}</p>}
-        {result.warnings.map((w) => (
-          <p key={w} className="vip-error" role="alert">
-            {w}
-          </p>
-        ))}
+  // ---------------------------------------------------------------------------
+  // Brand v2, screen 7 (2026-12) — canvas "Log activity · phone" 1 & 2 and
+  // "Log activity · desktop". The lead comes first: a "Logging on" card when
+  // it's picked (or arrived via ?lead=), a "Which lead?" search when it isn't;
+  // Architect Meeting (and a BDM's Call on an architect) puts the architect in
+  // that place, and Office Day takes the box away. Then the eight types as
+  // icon tiles, then ONE card holding everything the type asks, in the same
+  // order for every type: its facts, Notes, a hairline, Next follow-up. The
+  // Log button names the type and is pinned above the nav on a phone; on
+  // desktop it closes the card, and a right-hand column shows the lead
+  // (LogActivityLeadPanel). Wrapper .vip-la — vipsar-theme.css section 39.
+  // ---------------------------------------------------------------------------
+  const typeName = activityType ? typeNoun(activityType) : null
+  const logLabel = submitting ? 'Saving…' : typeName ? `Log ${typeName}` : 'Log it'
+  // Which lead the right-hand column describes, and which of its notes it
+  // shows when there's no lead to describe.
+  const panelMode = isOfficeDay ? 'office' : anchorOnArchitect ? 'architect' : selectedLead ? 'lead' : 'empty'
+  // A BDM's Call: the "A lead / An architect" switch sits in the lead box's
+  // place until one of the two is picked; Change brings it back.
+  const showCallSwitch = canAnchorOnArchitect && !(callAnchorMode === 'architect' ? selectedArchitect : selectedLead)
 
-        <button type="button" className="vip-btn vip-btn-secondary vip-btn-sm" onClick={resetForm}>
-          Log another activity
-        </button>
+  const titleBlock = (
+    <div className="vip-la-titleblock">
+      {preselectedLead && (
+        <Link className="vip-la-back" to={`/leads/${preselectedLead.id}`}>
+          <LaIcon name="back" size={16} />
+          {leadLabel(preselectedLead)}
+        </Link>
+      )}
+      <h1 className="vip-la-title">Log activity</h1>
+    </div>
+  )
+
+  const sidePanel = (
+    <aside className="vip-la-side vip-only-desktop" aria-label="The lead">
+      <LogActivityLeadPanel
+        mode={panelMode}
+        leadId={selectedLead?.id ?? null}
+        enabled={!isMobile}
+        onChange={result ? null : changeLead}
+        justLoggedId={result?.activity?.id ?? null}
+      />
+    </aside>
+  )
+
+  if (result) {
+    const a = result.activity
+    const anchorName = selectedLead ? leadLabel(selectedLead) : anchorOnArchitect ? selectedArchitect?.name : null
+    const timeRange = isOfficeDay ? formatTimeRange(a.start_time, a.end_time) : null
+    const accompaniedName = a.accompanied_by ? employees.find((e) => e.id === a.accompanied_by)?.name : null
+    const followUpSaved =
+      nextFollowupDate && (needsAnchor || anchorOnArchitect) && !result.warnings.some((w) => w.includes('follow-up'))
+    const facts = [
+      showFirmField && firmParty ? ['Firm', firmParty.name] : null,
+      isSiteVisit && siteStage && selectedLead?.sites?.id && !loggingOnTeamLead ? ['Site stage', siteStage] : null,
+      a.meeting_location ? ['Where', meetingLocationLabel(a.meeting_location)] : null,
+      accompaniedName ? ['Accompanied by', accompaniedName] : null,
+      a.rfq_kind ? ['RFQ', RFQ_KIND_LABELS[a.rfq_kind]] : null,
+      a.rfq_window_count ? ['Windows', String(a.rfq_window_count)] : null,
+      a.rfq_product_ids?.length > 0 ? ['Products', productNames(a.rfq_product_ids, productMap) ?? '—'] : null,
+      timeRange ? ['Time', timeRange] : null,
+      isOfficeDay && a.work_summary ? ['What you did', a.work_summary] : null,
+      activityType === 'booking_update' && orderValue ? ['Order value', `₹${Number(orderValue).toLocaleString('en-IN')}`] : null,
+      notes.trim() ? ['Notes', notes.trim()] : null,
+      followUpSaved
+        ? ['Next follow-up', [dayMonth(nextFollowupDate), followupNote.trim() || null].filter(Boolean).join(' · ')]
+        : null,
+    ].filter(Boolean)
+    const sub = [
+      anchorName ? `on ${anchorName}` : null,
+      loggingOnTeamLead ? `${teamLeadOwnerName}’s lead` : null,
+      a.created_at ? `today, ${feedTime(a.created_at)}` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    return (
+      <div className="vip-la">
+        {titleBlock}
+        <div className="vip-la-cols">
+          <div className="vip-la-main">
+            <div className="vip-card vip-la-done">
+              <div className="vip-la-done-top" role="status" aria-live="polite">
+                <span className="vip-la-done-ic">
+                  <LaIcon name="check" size={26} strokeWidth={2.4} />
+                </span>
+                <div className="vip-la-done-t">{capitalise(typeName)} logged</div>
+                {sub && <div className="vip-la-done-s">{sub}</div>}
+              </div>
+              {facts.length > 0 && (
+                <div className="vip-la-facts">
+                  {facts.map(([k, v]) => (
+                    <div key={k} className="vip-la-fact">
+                      <span className="vip-la-fact-k">{k}</span>
+                      <span className="vip-la-fact-v">{v}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {result.stageMovedToRfq && <p className="vip-la-done-note">Stage moved to RFQ Raised.</p>}
+              {result.deskOutcome != null && (
+                <p className="vip-la-done-note">Sent to the technical check.{result.deskOutcome}</p>
+              )}
+              {result.replacedCount > 0 && (
+                <p className="vip-la-done-note">The earlier RFQ waiting at the technical check was withdrawn.</p>
+              )}
+              {result.reminderClosed && <p className="vip-la-done-note">Reminder closed.</p>}
+              {result.warnings.map((w) => (
+                <p key={w} className="vip-error" role="alert">
+                  {w}
+                </p>
+              ))}
+              <div className="vip-la-done-btns">
+                {selectedLead && (
+                  <Link className="vip-btn vip-la-btn-tint" to={`/leads/${selectedLead.id}`}>
+                    <LaIcon name="back" size={15} />
+                    Back to the lead
+                  </Link>
+                )}
+                <button type="button" className="vip-btn vip-la-btn-quiet" onClick={resetForm}>
+                  <LaIcon name="plus" size={15} />
+                  Log another
+                </button>
+              </div>
+            </div>
+          </div>
+          {sidePanel}
+        </div>
       </div>
     )
   }
@@ -1027,27 +1112,27 @@ function ActivityLog() {
   // paying for elsewhere (see BottomNav's nav gates).
   //
   // No heading and no explainer line, at the owner's direction — the rule
-  // alone marks the seam. .vip-next-step, not .vip-section-split: that rule
-  // is --vip-line-soft (#eef2f2), which is LIGHTER than this page's own
-  // background (#e6ebeb), so the hairline was invisible here even though it
-  // reads fine inside a white card elsewhere. Measured, not eyeballed.
+  // alone marks the seam (.vip-la-next's top hairline, inside the card).
   const nextStepBlock = (
-    <div className="vip-next-step vip-stack-s">
-      <label className="vip-field">
+    <div className="vip-la-next">
+      <label className="vip-field vip-la-next-date">
         Next follow-up{' '}
         <span className="vip-field-hint">
           {loggingOnTeamLead ? `optional · the reminder goes to ${teamLeadOwnerName}` : 'optional'}
         </span>
-        <input
-          className="vip-input"
-          type="date"
-          value={nextFollowupDate}
-          onChange={(e) => setNextFollowupDate(e.target.value)}
-        />
+        <span className="vip-la-iconin">
+          <LaIcon name="cal" size={16} />
+          <input
+            className="vip-input"
+            type="date"
+            value={nextFollowupDate}
+            onChange={(e) => setNextFollowupDate(e.target.value)}
+          />
+        </span>
       </label>
       {nextFollowupDate && (
         <label className="vip-field">
-          What's the follow-up for? <span className="vip-field-hint">optional</span>
+          What&apos;s the follow-up for? <span className="vip-field-hint">optional</span>
           <input
             className="vip-input"
             type="text"
@@ -1066,12 +1151,18 @@ function ActivityLog() {
   // name-only (see src/lib/accompaniedQueries.js). Every active employee is
   // offered, as Site Visit always did (the owner's ruling, 2026-09-18).
   // Defined once and placed in each branch as a fact about the meeting, ahead
-  // of Notes — the same grammar every branch follows.
+  // of Notes — the same grammar every branch follows. The hint's second half
+  // is dropped where the boards draw it short (Architect Meeting, and desktop,
+  // where the field shares its row with Site stage).
   const accompaniedByField = (
     <label className="vip-field">
-      Accompanied by <span className="vip-field-hint">optional · they'll see it in their CRM</span>
+      Accompanied by{' '}
+      <span className="vip-field-hint">
+        optional
+        {!isArchitectMeeting && <span className="vip-la-hint-more"> · they&apos;ll see it in their CRM</span>}
+      </span>
       <select className="vip-select" value={accompaniedBy} onChange={(e) => setAccompaniedBy(e.target.value)}>
-        <option value="">— Not specified —</option>
+        <option value="">— Nobody —</option>
         {employees
           .filter((e) => e.id !== actingForId)
           .map((e) => (
@@ -1083,177 +1174,152 @@ function ActivityLog() {
     </label>
   )
 
-  return (
-    <form className="vip-form vip-narrow vip-pad-sticky-footer" onSubmit={handleSubmit}>
-      {isCoordinator && (
-        <label className="vip-field">
-          Who is this for? *
-          {teamExecsLoaded && teamExecs.length === 0 ? (
-            <p className="vip-form-note">You have no sales executives assigned to you yet.</p>
-          ) : (
-            <select
-              className="vip-select"
-              value={forExec?.id ?? ''}
-              onChange={(e) => {
-                setForExec(teamExecs.find((ex) => String(ex.id) === e.target.value) ?? null)
-                // Switching exec mid-form invalidates any lead already picked
-                // for the previous one — LeadSearchSelect re-scopes to the
-                // new exec, but a stale selectedLead wouldn't re-validate
-                // itself against that scope on its own.
-                setSelectedLead(null)
-              }}
-              disabled={leadPreselectedAndLocked}
-            >
-              <option value="">{teamExecsLoaded ? '— Select an exec —' : 'Loading your team…'}</option>
-              {teamExecs.map((ex) => (
-                <option key={ex.id} value={ex.id}>
-                  {ex.name}
-                </option>
-              ))}
-            </select>
-          )}
-        </label>
-      )}
+  const notesField = (
+    <label className="vip-field">
+      Notes
+      <textarea className="vip-textarea" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder={NOTES_PLACEHOLDER} />
+    </label>
+  )
 
-      <h2 className="vip-lede">What did you do?</h2>
-
-      <div className="vip-choice-grid" role="group" aria-label="What did you do?">
-        {LOGGABLE_ACTIVITY_TYPES.map((opt) => (
-          <button
-            key={opt.value}
-            type="button"
-            className={activityType === opt.value ? 'vip-choice vip-active' : 'vip-choice'}
-            onClick={() => selectActivityType(opt.value)}
-          >
-            {opt.label}
-          </button>
-        ))}
+  // The lead box — the picked lead as a card, or the search.
+  const leadPicked = selectedLead && !(isCoordinator && !forExec)
+  const leadCard = leadPicked && (
+    // Desktop shows the lead in the right-hand column instead.
+    <div className="vip-card vip-la-anchor vip-only-mobile">
+      <span className="vip-la-av">{getInitials(leadLabel(selectedLead))}</span>
+      <div className="vip-la-anchor-main">
+        <div className="vip-la-k">Logging on</div>
+        <div className="vip-la-anchor-name">{leadLabel(selectedLead)}</div>
+        <div className="vip-la-anchor-sub">
+          {[leadSiteLabel(selectedLead), selectedLead.current_stage ? stageLabel(selectedLead.current_stage) : null]
+            .filter(Boolean)
+            .join(' · ')}
+        </div>
+        {loggingOnTeamLead && <div className="vip-la-anchor-sub">{teamLeadOwnerName}’s lead</div>}
       </div>
+      <button type="button" className="vip-btn-link" onClick={changeLead}>
+        Change
+      </button>
+    </div>
+  )
+  const leadSearch = !leadPicked &&
+    (isCoordinator && !forExec ? (
+      <p className="vip-form-note">Select who this is for above, to search their leads.</p>
+    ) : (
+      // A manager searches their own leads and their team's in one list
+      // (allLeads is "everything RLS lets you read", which for a manager
+      // is exactly that), each team lead tagged with its owner.
+      <div className="vip-la-search">
+        <LeadSearchSelect
+          label="Which lead?"
+          introNote={false}
+          onSelect={pickLead}
+          employeeId={actingForId}
+          allLeads={isManagerUser}
+          showOwner={isManagerUser}
+        />
+      </div>
+    ))
 
-      {canAnchorOnArchitect && (
+  const architectBox = selectedArchitect ? (
+    <div className="vip-card vip-la-anchor">
+      <span className="vip-la-av vip-la-av-quiet">
+        <LaIcon name="compass" size={18} />
+      </span>
+      <div className="vip-la-anchor-main">
+        <div className="vip-la-k">{selectedArchitect.party_type === 'firm' ? 'Architect firm' : 'Architect'}</div>
+        <div className="vip-la-anchor-name">{selectedArchitect.name}</div>
+        {selectedArchitect.firm?.name && <div className="vip-la-anchor-sub">{selectedArchitect.firm.name}</div>}
+      </div>
+      {/* A picked architect — or one arrived from an architect follow-up —
+          is confirmed as a card rather than asked again, the lead card's
+          shape. "Change" falls back to the normal picker. */}
+      <button
+        type="button"
+        className="vip-btn-link"
+        onClick={() => setSelectedArchitect(null)}
+      >
+        Change
+      </button>
+    </div>
+  ) : (
+    // 'firm' renders as "architect firm" (src/lib/partyTypeOptions.js) — a
+    // meeting is as often with the practice as with one person. Two options
+    // rather than one means PartySearchOrCreate shows its Type dropdown
+    // here. showFirmName is deliberately NOT passed: the create form's own
+    // firm box only covers a party being created, and the Firm field in the
+    // card below covers existing architects too, so passing both would put
+    // two firm inputs on screen at once.
+    <PartySearchOrCreate
+      label="Architect name"
+      defaultPartyType="architect"
+      typeOptions={['architect', 'firm']}
+      deferCreate
+      onSelect={setSelectedArchitect}
+      createdByEmployeeId={actingForId}
+    />
+  )
+
+  // key on the architect's id (or, for one not yet saved, their name) so the
+  // picker re-seeds when a different architect is chosen — initialSelected
+  // is a seed, not a controlled value. This is what makes a known architect's
+  // firm appear on its own.
+  const firmField = showFirmField && (
+    <PartySearchOrCreate
+      key={selectedArchitect.id ?? selectedArchitect.name}
+      label="Firm"
+      hint={`optional · saved against ${selectedArchitect.name}`}
+      defaultPartyType="firm"
+      typeOptions={['firm']}
+      deferCreate
+      initialSelected={selectedArchitect.firm ?? null}
+      onSelect={setFirmParty}
+      createdByEmployeeId={actingForId}
+    />
+  )
+
+  let anchorBox = null
+  if (showCallSwitch) {
+    anchorBox = (
+      <div className="vip-card vip-la-box">
         <div className="vip-stack-s">
-          <div className="vip-field-label">Who's this call with?</div>
-          <div className="vip-choice-row" role="group" aria-label="Who's this call with?">
+          <div className="vip-field-label">Who&apos;s this call with?</div>
+          <div className="vip-la-seg" role="group" aria-label="Who's this call with?">
             <button
               type="button"
-              className={callAnchorMode === 'lead' ? 'vip-choice vip-active' : 'vip-choice'}
+              className={callAnchorMode === 'lead' ? 'vip-la-seg-on' : undefined}
+              aria-pressed={callAnchorMode === 'lead'}
               onClick={() => selectCallAnchorMode('lead')}
             >
               A lead
             </button>
             <button
               type="button"
-              className={callAnchorMode === 'architect' ? 'vip-choice vip-active' : 'vip-choice'}
+              className={callAnchorMode === 'architect' ? 'vip-la-seg-on' : undefined}
+              aria-pressed={callAnchorMode === 'architect'}
               onClick={() => selectCallAnchorMode('architect')}
             >
               An architect
             </button>
           </div>
         </div>
-      )}
+        {callAnchorMode === 'architect' ? architectBox : leadSearch}
+      </div>
+    )
+  } else if (anchorOnArchitect) {
+    anchorBox = selectedArchitect ? architectBox : <div className="vip-card vip-la-box">{architectBox}</div>
+  } else if (!isOfficeDay) {
+    anchorBox = leadPicked ? leadCard : <div className="vip-card vip-la-box">{leadSearch}</div>
+  }
 
-      {needsAnchor && (
-        <>
-          <div className="vip-card-head">
-            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--vip-ink)' }}>Against which lead?</div>
-          </div>
-          {leadPreselectedAndLocked ? (
-            <div className="vip-row">
-              <div className="vip-row-main">
-                <div className="vip-row-title">{leadLabel(selectedLead)}</div>
-                {loggingOnTeamLead && <div className="vip-row-sub">{teamLeadOwnerName}’s lead</div>}
-              </div>
-              <button type="button" className="vip-btn-link" onClick={() => setChangingLead(true)}>
-                Change
-              </button>
-            </div>
-          ) : isCoordinator && !forExec ? (
-            <p className="vip-form-note">Select who this is for above, to search their leads.</p>
-          ) : (
-            // A manager searches their own leads and their team's in one list
-            // (allLeads is "everything RLS lets you read", which for a manager
-            // is exactly that), each team lead tagged with its owner.
-            <LeadSearchSelect
-              onSelect={setSelectedLead}
-              employeeId={actingForId}
-              allLeads={isManagerUser}
-              showOwner={isManagerUser}
-            />
-          )}
-        </>
-      )}
-
-      {anchorOnArchitect && (
-        <>
-          <div className="vip-card-head">
-            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--vip-ink)' }}>Architect</div>
-          </div>
-          {/* 'firm' renders as "architect firm" (src/lib/partyTypeOptions.js)
-              — a meeting is as often with the practice as with one person.
-              Two options rather than one means PartySearchOrCreate now shows
-              its Type dropdown here, where it used to be hidden. showFirmName
-              is deliberately NOT passed: the create form's own firm box only
-              covers a party being created, and the always-visible field below
-              covers existing architects too, so passing both would put two
-              firm inputs on screen at once. */}
-          {/* Arrived from an architect follow-up: the architect is already
-              known, so confirm it rather than asking again — the ?lead= row's
-              shape. "Change" falls back to the normal picker. */}
-          {architectPreselectedAndLocked ? (
-            <div className="vip-row">
-              <div className="vip-row-main">
-                <div className="vip-row-title">{selectedArchitect.name}</div>
-              </div>
-              <button
-                type="button"
-                className="vip-btn-link"
-                onClick={() => {
-                  setChangingArchitect(true)
-                  setSelectedArchitect(null)
-                }}
-              >
-                Change
-              </button>
-            </div>
-          ) : (
-            <PartySearchOrCreate
-              label="Architect name"
-              defaultPartyType="architect"
-              typeOptions={['architect', 'firm']}
-              deferCreate
-              onSelect={setSelectedArchitect}
-              createdByEmployeeId={actingForId}
-            />
-          )}
-
-          {/* key on the architect's id (or, for one not yet saved, their
-              name) so the picker re-seeds when a different architect is
-              chosen — initialSelected is a seed, not a controlled value. This
-              is what makes a known architect's firm appear on its own. */}
-          {showFirmField && (
-            <PartySearchOrCreate
-              key={selectedArchitect.id ?? selectedArchitect.name}
-              label="Firm"
-              hint={`optional, saved against ${selectedArchitect.name}`}
-              defaultPartyType="firm"
-              typeOptions={['firm']}
-              deferCreate
-              initialSelected={selectedArchitect.firm ?? null}
-              onSelect={setFirmParty}
-              createdByEmployeeId={actingForId}
-            />
-          )}
-        </>
-      )}
-
-      {isSiteVisit ? (
-        <>
-          {/* Facts about the visit that happened, then what happened, then
-              what's next. Site stage and Accompanied by moved above Notes so
-              every branch reads the same way; Accompanied by in particular
-              used to sit BELOW the follow-up, which put a fact about the past
-              after a question about the future. */}
-          {/* Not on a team member's lead: a manager can't edit its site. */}
+  let fields = null
+  if (isSiteVisit) {
+    fields = (
+      <>
+        {/* Facts about the visit that happened, then what happened, then
+            what's next. Not on a team member's lead: a manager can't edit its
+            site. Desktop puts these two side by side. */}
+        <div className="vip-la-pair">
           {selectedLead?.sites?.id && !loggingOnTeamLead && (
             <label className="vip-field">
               Site stage <span className="vip-field-hint">optional</span>
@@ -1267,184 +1333,166 @@ function ActivityLog() {
               </select>
             </label>
           )}
-
           {accompaniedByField}
-
-          <label className="vip-field">
-            Notes
-            <textarea className="vip-textarea" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder={NOTES_PLACEHOLDER} />
-          </label>
-
-          {selectedLead && nextStepBlock}
-        </>
-      ) : isOfficeDay ? (
-        <>
-          {/* Rebuilt 2026-08-18: "Leads generated" is gone, replaced by what
-              the rep actually did and the hours they put in. All three are
-              required — see officeDaySatisfied. Office Day still asks for no
-              lead at all, matching the loosened activity_needs_an_anchor
-              CHECK. */}
-          <label className="vip-field">
-            What did you do? *
-            <textarea
-              className="vip-textarea"
-              value={workSummary}
-              onChange={(e) => setWorkSummary(e.target.value)}
-              rows={3}
-              placeholder="e.g. quote follow-ups, showroom duty, design sheets"
-            />
-          </label>
-
-          {/* Not a <label> — a label needs one control to point at, and this
-              heads a pair. Same treatment as the tap-select groups on New
-              Lead. */}
-          <div className="vip-stack-s">
-            <div className="vip-field-label">Time range *</div>
-            <div className="vip-grid-2">
-              <label className="vip-field">
-                From
-                <input
-                  className="vip-input"
-                  type="time"
-                  value={startTime}
-                  onChange={(e) => setStartTime(e.target.value)}
+        </div>
+        {notesField}
+        {selectedLead && nextStepBlock}
+      </>
+    )
+  } else if (isOfficeDay) {
+    // Office Day still asks for no lead at all, matching the loosened
+    // activity_needs_an_anchor CHECK. All three of its fields are required —
+    // see officeDaySatisfied.
+    fields = (
+      <>
+        <label className="vip-field">
+          What did you do? *
+          <textarea
+            className="vip-textarea"
+            value={workSummary}
+            onChange={(e) => setWorkSummary(e.target.value)}
+            rows={3}
+            placeholder="e.g. quote follow-ups, showroom duty, design sheets"
+          />
+        </label>
+        {/* Not a <label> — a label needs one control to point at, and this
+            heads a pair. */}
+        <div className="vip-stack-s">
+          <div className="vip-field-label">Time *</div>
+          <div className="vip-la-pair vip-la-pair-always">
+            <label className="vip-field vip-la-small">
+              From
+              <span className="vip-la-iconin">
+                <LaIcon name="clock" size={16} />
+                <input className="vip-input" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+              </span>
+            </label>
+            <label className="vip-field vip-la-small">
+              Till
+              <span className="vip-la-iconin">
+                <LaIcon name="clock" size={16} />
+                <input className="vip-input" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+              </span>
+            </label>
+          </div>
+          {timeRangeInvalid && (
+            <p className="vip-error" role="alert">
+              Till has to be after From.
+            </p>
+          )}
+        </div>
+        <label className="vip-field">
+          Notes
+          <textarea
+            className="vip-textarea"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={3}
+            placeholder="Anything else worth recording"
+          />
+        </label>
+      </>
+    )
+  } else if (isArchitectMeeting) {
+    fields = (
+      <>
+        {firmField}
+        {accompaniedByField}
+        {notesField}
+        {nextStepBlock}
+      </>
+    )
+  } else {
+    fields = (
+      <>
+        {selectedLead && (
+          <>
+            {/* The meeting's location is a fact about the meeting, asked
+                first. Says out loud what the CRM is about to decide on the
+                rep's behalf: without it the bucketing is invisible until after
+                the save. */}
+            {isClientMeeting && (
+              <div className="vip-stack-s">
+                <div className="vip-field-label">Where was it? *</div>
+                <div className="vip-la-seg" role="group" aria-label="Where was it?">
+                  {MEETING_LOCATION_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      className={meetingLocation === opt.value ? 'vip-la-seg-on' : undefined}
+                      aria-pressed={meetingLocation === opt.value}
+                      onClick={() => setMeetingLocation(opt.value)}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                {resolvedMeetingType && (
+                  <div className="vip-la-say">
+                    Logs as <b>{ACTIVITY_LABELS[resolvedMeetingType]}</b>. This lead is at{' '}
+                    {stageLabel(selectedLead.current_stage ?? 'calling')}.
+                  </div>
+                )}
+              </div>
+            )}
+            {/* What the desk needs to check it (RFQ-DESK.md §3). Both
+                required. */}
+            {isRfqRaised && (
+              <>
+                <label className="vip-field">
+                  Number of windows *
+                  <NumPadInput
+                    variant="integer"
+                    label="Number of windows"
+                    type="number"
+                    min="1"
+                    step="1"
+                    maxLength={4}
+                    value={rfqWindowCount}
+                    onChange={(e) => setRfqWindowCount(e.target.value)}
+                  />
+                </label>
+                <ProductPicker
+                  value={rfqProductIds}
+                  onChange={setRfqProductIds}
+                  products={productsQuery.result && !productsQuery.result.error ? productsQuery.result.data : null}
+                  label="Products"
+                  required
+                  hint={
+                    loggingOnTeamLead
+                      ? `Saved on this RFQ only. ${teamLeadOwnerName} keeps the lead's own product list.`
+                      : "The lead's products. Change them here and the lead changes too."
+                  }
                 />
-              </label>
-              <label className="vip-field">
-                Till
-                <input
-                  className="vip-input"
-                  type="time"
-                  value={endTime}
-                  onChange={(e) => setEndTime(e.target.value)}
-                />
-              </label>
-            </div>
-            {timeRangeInvalid && (
-              <p className="vip-error" role="alert">
-                Till has to be after From.
+              </>
+            )}
+            {/* Says out loud what the CRM is about to decide on the rep's
+                behalf — and, with the desk on, where the RFQ goes next. */}
+            {isRfqRaised && resolvedRfqKind && (
+              <div className="vip-la-say">
+                Logs as <b>{RFQ_KIND_LABELS[resolvedRfqKind]} RFQ</b>
+                {deskLive
+                  ? ` and goes to the technical check next.${deskApprovalNote(resolvedRfqKind === FRESH_RFQ, leadBeforeRfq)}`
+                  : rfqWillAdvance
+                    ? '. The lead will move to RFQ Raised stage.'
+                    : '.'}
+              </div>
+            )}
+            {isRfqRaised && waitingRfqs.length > 0 && (
+              <p className="vip-form-note" role="status">
+                The RFQ raised {formatDateShort(waitingRfqs[0].raised_at)} is still at the technical check. Logging this
+                one replaces it.
               </p>
             )}
-          </div>
-
-          <label className="vip-field">
-            Notes
-            <textarea
-              className="vip-textarea"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={3}
-              placeholder="Anything else worth recording"
-            />
-          </label>
-        </>
-      ) : isArchitectMeeting ? (
-        <>
-          {accompaniedByField}
-
-          <label className="vip-field">
-            Notes
-            <textarea className="vip-textarea" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder={NOTES_PLACEHOLDER} />
-          </label>
-
-          {nextStepBlock}
-        </>
-      ) : (
-        <>
-          {selectedLead && (
-            <>
-              {/* Sits directly under "Against which lead?" — the meeting's
-                  location is a fact about the meeting, asked before the
-                  follow-up/value fields that are really about the deal.
-                  .vip-choice-row, not .vip-choice-grid: two `flex: 1`
-                  children split the track evenly at every width, where the
-                  grid would render them quarter-width at desktop. */}
-              {isClientMeeting && (
-                <div className="vip-stack-s">
-                  <div className="vip-field-label">Meeting location *</div>
-                  <div className="vip-choice-row" role="group" aria-label="Meeting location">
-                    {MEETING_LOCATION_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        className={meetingLocation === opt.value ? 'vip-choice vip-active' : 'vip-choice'}
-                        onClick={() => setMeetingLocation(opt.value)}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                  {/* Says out loud what the CRM is about to decide on the
-                      rep's behalf. Without it the bucketing is invisible
-                      until after the save, and a rep who disagrees has no
-                      way to notice before it is on the record. */}
-                  {resolvedMeetingType && (
-                    <div className="vip-field-hint">
-                      Logs as <b>{ACTIVITY_LABELS[resolvedMeetingType]}</b> — this lead is at{' '}
-                      {stageLabel(selectedLead.current_stage ?? 'calling')}.
-                    </div>
-                  )}
-                </div>
-              )}
-              {/* What the desk needs to check it (RFQ-DESK.md §3). Both
-                  required. Segments are a multi-pick of six — more than any
-                  .vip-choice-grid holds — so wrapping chips, like Follow-ups'
-                  "When". */}
-              {isRfqRaised && (
-                <>
-                  <label className="vip-field">
-                    Number of windows *
-                    <NumPadInput
-                      variant="integer"
-                      label="Number of windows"
-                      type="number"
-                      min="1"
-                      step="1"
-                      maxLength={4}
-                      value={rfqWindowCount}
-                      onChange={(e) => setRfqWindowCount(e.target.value)}
-                    />
-                  </label>
-                  <ProductPicker
-                    value={rfqProductIds}
-                    onChange={setRfqProductIds}
-                    products={productsQuery.result && !productsQuery.result.error ? productsQuery.result.data : null}
-                    label="Products"
-                    required
-                    hint={
-                      loggingOnTeamLead
-                        ? `Saved on this RFQ only — ${teamLeadOwnerName} keeps the lead's own product list.`
-                        : "The lead's products — change them here and the lead changes too."
-                    }
-                  />
-                </>
-              )}
-              {/* Says out loud what the CRM is about to decide on the rep's
-                  behalf, same reasoning as the Client Meeting hint above —
-                  and, with the desk on, where the RFQ goes next. */}
-              {isRfqRaised && resolvedRfqKind && (
-                <div className="vip-field-hint">
-                  Logs as <b>{RFQ_KIND_LABELS[resolvedRfqKind]} RFQ</b>
-                  {deskLive
-                    ? ` — goes to the technical check next.${deskApprovalNote(resolvedRfqKind === FRESH_RFQ, leadBeforeRfq)}`
-                    : rfqWillAdvance
-                      ? ' — the lead will move to RFQ Raised stage.'
-                      : '.'}
-                </div>
-              )}
-              {isRfqRaised && waitingRfqs.length > 0 && (
-                <p className="vip-form-note" role="status">
-                  The RFQ raised {formatDateShort(waitingRfqs[0].raised_at)} is still at the technical check. Logging this
-                  one replaces it.
-                </p>
-              )}
-              {activityType === 'booking_update' && (
-                <label className="vip-field">
-                  {/* The column is plain order_value; only the wording says
-                      without-GST, at the owner's direction (2026-08-18) and
-                      deliberately only here — Lead Detail's Sales progress
-                      field and the won-stage prompt still read "Order value". */}
-                  Order value without GST <span className="vip-field-hint">optional</span>
+            {activityType === 'booking_update' && (
+              <label className="vip-field">
+                {/* The column is plain order_value; only the wording says
+                    without-GST, at the owner's direction (2026-08-18) and
+                    deliberately only here — Lead Detail's Sales progress
+                    field and the won-stage prompt still read "Order value". */}
+                Order value without GST <span className="vip-field-hint">optional</span>
+                <span className="vip-la-iconin vip-la-rupee">
+                  <span aria-hidden="true">₹</span>
                   <NumPadInput
                     variant="decimal"
                     label="Order value without GST"
@@ -1453,49 +1501,116 @@ function ActivityLog() {
                     value={orderValue}
                     onChange={(e) => setOrderValue(e.target.value)}
                   />
-                </label>
-              )}
-            </>
+                </span>
+              </label>
+            )}
+          </>
+        )}
+
+        {/* Client Meeting is the one generic-branch type that asks it — a
+            fact about the meeting, so it sits with the facts above Notes. */}
+        {offersAccompaniedBy && accompaniedByField}
+
+        {/* Notes before the follow-up, for every type. */}
+        {notesField}
+
+        {/* anchorSatisfied rather than selectedLead directly — a BDM's Call
+            in architect mode has no selectedLead, but the follow-up block
+            is exactly as relevant once an architect is picked instead. */}
+        {anchorSatisfied && nextStepBlock}
+      </>
+    )
+  }
+
+  return (
+    <form className="vip-la vip-pad-sticky-footer" onSubmit={handleSubmit}>
+      {titleBlock}
+      <div className="vip-la-cols">
+        <div className="vip-la-main">
+          {isCoordinator && (
+            <div className="vip-card vip-la-box">
+              <label className="vip-field">
+                Who is this for? *
+                {teamExecsLoaded && teamExecs.length === 0 ? (
+                  <p className="vip-form-note">You have no sales executives assigned to you yet.</p>
+                ) : (
+                  <select
+                    className="vip-select"
+                    value={forExec?.id ?? ''}
+                    onChange={(e) => {
+                      setForExec(teamExecs.find((ex) => String(ex.id) === e.target.value) ?? null)
+                      // Switching exec mid-form invalidates any lead already
+                      // picked for the previous one — LeadSearchSelect
+                      // re-scopes to the new exec, but a stale selectedLead
+                      // wouldn't re-validate itself against that scope.
+                      setSelectedLead(null)
+                      setRememberedLead(null)
+                    }}
+                    disabled={leadPreselectedAndLocked}
+                  >
+                    <option value="">{teamExecsLoaded ? '— Select an exec —' : 'Loading your team…'}</option>
+                    {teamExecs.map((ex) => (
+                      <option key={ex.id} value={ex.id}>
+                        {ex.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </label>
+            </div>
           )}
 
-          {/* Client Meeting is the one generic-branch type that asks it —
-              a fact about the meeting, so it sits with the facts above Notes. */}
-          {offersAccompaniedBy && accompaniedByField}
+          {anchorBox}
 
-          {/* Notes before the follow-up, for every type. The facts above are
-              about the activity; this is what happened during it; the Next
-              step block below is the only future-tense thing on the form. */}
-          {activityType && (
-            <label className="vip-field">
-              Notes
-              <textarea className="vip-textarea" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder={NOTES_PLACEHOLDER} />
-            </label>
-          )}
-
-          {/* anchorSatisfied rather than selectedLead directly — a BDM's Call
-              in architect mode has no selectedLead, but the follow-up block
-              is exactly as relevant once an architect is picked instead. */}
-          {anchorSatisfied && nextStepBlock}
-        </>
-      )}
-
-      {activityType && (
-        <>
-          {submitError && <p className="vip-error" role="alert">{submitError}</p>}
-          {followUpId && !followUpClosed && !followUpAnchorMatches && (
-            <p className="vip-form-note">
-              This won't close the reminder you came from — it was for a different{' '}
-              {preselectedPartyId ? 'architect' : 'lead'}.
-            </p>
-          )}
-
-          <div className="vip-sticky-footer">
-            <button className="vip-btn" type="submit" disabled={!canSubmit}>
-              {submitting ? 'Saving…' : 'Log it'}
-            </button>
+          <h2 className="vip-la-h">What did you do?</h2>
+          <div className="vip-la-tiles" role="group" aria-label="What did you do?">
+            {LOGGABLE_ACTIVITY_TYPES.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                className={activityType === opt.value ? 'vip-la-tile vip-la-tile-on' : 'vip-la-tile'}
+                aria-pressed={activityType === opt.value}
+                onClick={() => selectActivityType(opt.value)}
+              >
+                <LaIcon name={TYPE_ICON[opt.value]} size={20} />
+                <span>{sentenceLabel(opt.label)}</span>
+              </button>
+            ))}
           </div>
-        </>
-      )}
+          {isOfficeDay && <p className="vip-la-aside">Office day isn’t on a lead, so the lead box goes away.</p>}
+
+          {activityType ? (
+            <div className="vip-card vip-la-form">
+              {fields}
+              {submitError && (
+                <p className="vip-error" role="alert">
+                  {submitError}
+                </p>
+              )}
+              {followUpId && !followUpClosed && !followUpAnchorMatches && (
+                <p className="vip-form-note">
+                  This won&apos;t close the reminder you came from — it was for a different{' '}
+                  {preselectedPartyId ? 'architect' : 'lead'}.
+                </p>
+              )}
+              <div className="vip-sticky-footer vip-la-foot">
+                <button className="vip-btn" type="submit" disabled={!canSubmit}>
+                  {logLabel}
+                </button>
+              </div>
+            </div>
+          ) : (
+            // Nothing picked yet: the phone's bar is already there, greyed,
+            // so the rep sees where Log will be.
+            <div className="vip-sticky-footer vip-la-foot vip-only-mobile">
+              <button className="vip-btn" type="submit" disabled>
+                {logLabel}
+              </button>
+            </div>
+          )}
+        </div>
+        {sidePanel}
+      </div>
     </form>
   )
 }

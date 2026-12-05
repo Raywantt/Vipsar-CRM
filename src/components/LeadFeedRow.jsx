@@ -67,7 +67,7 @@ export function feedDay(value) {
   return d.toLocaleDateString('en-IN', opts)
 }
 
-function feedTime(value) {
+export function feedTime(value) {
   const d = parseTimestamp(value)
   if (!d || Number.isNaN(d.getTime())) return ''
   return d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase()
