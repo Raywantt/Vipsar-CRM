@@ -20,9 +20,11 @@ import { fetchLeadAfterRfqMove, fetchLeadDetail } from '../lib/leadDetailQueries
 import { fetchRfqsForLead } from '../lib/rfqQueries'
 import LeadFollowUpsCard from '../components/LeadFollowUpsCard'
 import LeadRfqCard from '../components/LeadRfqCard'
-import { latestDeskQuote } from '../lib/rfqDesk'
+import { latestDeskQuote, revisionLabel } from '../lib/rfqDesk'
+import { whatsappHref } from '../lib/whatsapp'
+import { useBrandV2Page } from '../hooks/useBrandV2Page'
 import { quoteControl } from '../lib/quoteValue'
-import { leadProductIds, productNames, productShares, productsById, productsOf } from '../lib/productShares'
+import { leadProductIds, productShares, productsById, productsOf } from '../lib/productShares'
 import BdmChip from '../components/BdmChip'
 import { isWonImportLead } from '../lib/wonImport'
 import { fetchFollowUpsForLead, FOLLOW_UP_OPEN, compareFollowUps } from '../lib/followUpQueries'
@@ -33,7 +35,7 @@ import { LEAD_STAGE_OPTIONS, stageLabel } from '../lib/leadStageOptions'
 import { stageFg, TONE_GOOD, TONE_WARN, TONE_BAD, TONE_MID, TONE_GOOD_SOFT, TONE_WARN_SOFT, TONE_BAD_SOFT, TONE_NEUTRAL, TONE_NEUTRAL_SOFT } from '../lib/statusColors'
 import { getInitials } from '../lib/initials'
 import { STALE_DAYS, ATTENTION_DAYS, staleGateDays } from '../lib/attention'
-import { formatCurrency, formatCurrencyCompact } from '../lib/format'
+import { formatCurrencyCompact } from '../lib/format'
 import { todayISO } from '../lib/followupDates'
 import { SOURCE_TYPE_LABELS as SOURCE_LABELS } from '../lib/sourceTypeOptions'
 import { linkPartiesAsSiteContacts } from '../lib/partyQueries'
@@ -98,10 +100,46 @@ function daysBetween(a, b) {
   return Math.floor((new Date(b).getTime() - new Date(a).getTime()) / 86400000)
 }
 
+// The phone action row's icons (stroke icons in the brand's line style,
+// sized by CSS: .vip-l2-actrow svg).
+const iconProps = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }
+function PhoneIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />
+    </svg>
+  )
+}
+function ChatIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z" />
+    </svg>
+  )
+}
+function LogIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M5 7h14M5 12h14M5 17h9" />
+    </svg>
+  )
+}
+function MoreIcon() {
+  return (
+    <svg {...iconProps}>
+      <circle cx="6" cy="12" r="1" />
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="18" cy="12" r="1" />
+    </svg>
+  )
+}
+
 function LeadDetail() {
   const { id } = useParams()
   const { employee } = useAuth()
   const { setOverride } = useHeaderOverride()
+  // Brand v2 (screen 6, 2026-12): see section 38 of vipsar-theme.css.
+  useBrandV2Page()
 
   const [lead, setLead] = useState(null)
   // A desk viewer's decision on this page that took the lead out of their
@@ -139,6 +177,10 @@ function LeadDetail() {
   const [addingSite, setAddingSite] = useState(false)
   const [addSiteError, setAddSiteError] = useState(null)
   const [quickActionsSheetOpen, setQuickActionsSheetOpen] = useState(false)
+  // Phone only: which tab is showing (Overview / Quote / Activity / Details).
+  // Every section carries data-l2tab and CSS hides the others below 1024px;
+  // at desktop width everything shows and the tab bar is hidden.
+  const [tab, setTab] = useState('overview')
   // Why a lost lead was lost — shown to whoever may read it (owner's ruling,
   // BDM.md Step 4). loss_reasons SELECT decides who that is: the owner, a
   // manager for their team, the BDM for their own leads. For everyone else the
@@ -165,7 +207,10 @@ function LeadDetail() {
   // before it is remembered. Reset when the route moves to another lead
   // without remounting (React's "adjust state while rendering" pattern).
   const [opened, setOpened] = useState(() => ({ id, at: Date.now() }))
-  if (opened.id !== id) setOpened({ id, at: Date.now() })
+  if (opened.id !== id) {
+    setOpened({ id, at: Date.now() })
+    setTab('overview')
+  }
   const openedAt = opened.id === id ? opened.at : Date.now()
   // The lead's exec and their coordinator also read what the exec's MANAGER
   // logged on it (RLS hides those rows from both) — one extra read, asked only
@@ -640,9 +685,8 @@ function LeadDetail() {
   // from 05:30 IST onwards.
   const closeSlipped = lead.estimated_close_date && isOpen && lead.estimated_close_date < todayISO()
   const dealStats = [
-    { label: 'Deal value', value: formatCurrency(dealValue), sub: isWon ? 'booked' : 'quoted scope', color: 'var(--vip-ink)' },
     { label: 'Probability', value: hasProbability ? `${probability}%` : '—', sub: hasProbability ? (isWon ? 'closed' : 'set by owner') : 'not set', color: probColor },
-    { label: 'Expected close', value: closeSlipped ? 'slipped' : shortDate(lead.estimated_close_date) ?? '—', sub: isWon ? 'order booked' : 'target date', color: closeSlipped ? TONE_BAD : 'var(--vip-ink)' },
+    { label: 'Close date', value: closeSlipped ? 'slipped' : shortDate(lead.estimated_close_date) ?? '—', sub: isWon ? 'order booked' : 'target date', color: closeSlipped ? TONE_BAD : 'var(--vip-ink)' },
     {
       label: 'Last touch',
       // Real bug fixed here: this used to read `${touchDays}d` unguarded —
@@ -668,32 +712,12 @@ function LeadDetail() {
     },
   ]
 
-  // Quotes & orders — at most 2 real rows from this app's actual fields
-  // (quote_value/quote_sent_at, order_value), not a fabricated document
-  // list. Order date is approximated from the stage_history 'won' row,
-  // same proxy computeOrderValueActuals already relies on elsewhere.
+  // When the lead was won — the stage_history 'won' row, the same proxy
+  // computeOrderValueActuals relies on. The header's "booked" date and the
+  // Deal progress note read it. (It used to date the Quotes & orders card's
+  // Order row; that card is gone — its two facts live on the RFQ card, sent
+  // date, and in the header, order value once won.)
   const wonAt = stageHistory.find((h) => h.stage === 'won')?.changed_at
-  const quoteRows = []
-  if (lead.quote_sent) {
-    quoteRows.push({
-      id: 'Quote',
-      what: productNames(leadProductIds(lead), productsById(products)) ?? 'Quote',
-      value: formatCurrency(lead.quote_value),
-      date: shortDate(lead.quote_sent_at) ?? '—',
-      status: isWon ? 'Superseded' : stage === 'negotiation' ? 'In negotiation' : 'Sent',
-      color: isWon ? 'var(--vip-faint)' : TONE_WARN,
-    })
-  }
-  if (lead.order_value) {
-    quoteRows.push({
-      id: 'Order',
-      what: 'Order booked',
-      value: formatCurrency(lead.order_value),
-      date: shortDate(wonAt) ?? '—',
-      status: 'Booked',
-      color: TONE_GOOD,
-    })
-  }
 
   // The lead's products, in the owner's order, each with its share of the deal
   // value by the latest quote's split (productShares.js — the rule every
@@ -744,10 +768,14 @@ function LeadDetail() {
   ].filter(Boolean)
   const SECTION_TITLES = { sales: 'Sales progress', site: 'Site details', client: clientCardTitle, contacts: 'Contacts' }
 
+  // The rail is one People card (brand v2): the deal owner, the client, who
+  // is on site, then the lead's facts. It was two cards, Deal owner and
+  // Contact.
   const rail = (
     <div className="vip-stack">
-      <div className="vip-card">
-        <h2 className="vip-card-title">Deal owner</h2>
+      <div className="vip-card vip-l2-people">
+        <h2 className="vip-card-title">People</h2>
+        <span className="vip-l2-k">Deal owner</span>
         {lead.owner_employee_id ? (
           // A plain block, not a link, for a viewer who can't open a Sales
           // Exec Profile (a BDM) — a link that bounces them to Today is worse
@@ -808,14 +836,29 @@ function LeadDetail() {
             ))}
           </div>
         )}
-      </div>
 
-      <div className="vip-card">
-        <h2 className="vip-card-title">Contact</h2>
-        {siteContacts.length === 0 ? (
-          <p className="vip-empty">No contact captured.</p>
-        ) : (
-          siteContacts.map((c) => (
+        <div className="vip-l2-people-sec">
+          <span className="vip-l2-k">{party?.party_type === 'client' ? 'Client' : 'Lead contact'}</span>
+          <span className="vip-l2-people-name">
+            {party?.name ?? 'No client yet'}
+            {party && party.party_type !== 'client' && <span className="vip-l2-k"> · {party.party_type}</span>}
+          </span>
+          {/* The number is shown to everyone; only a viewer offered Call
+              client gets it as a tap-to-call link. */}
+          {party?.mobile &&
+            (showCallClient ? (
+              <a href={`tel:${party.mobile}`} className="vip-mono vip-contact-tel">
+                {party.mobile}
+              </a>
+            ) : (
+              <span className="vip-mono vip-contact-tel">{party.mobile}</span>
+            ))}
+        </div>
+
+        {siteContacts.length > 0 && (
+          <div className="vip-l2-people-sec">
+            <span className="vip-l2-k">On site</span>
+            {siteContacts.map((c) => (
             <div key={c.id} className="vip-contact-row">
               <div className="vip-contact-row-head">
                 <span className="vip-contact-row-name">
@@ -831,21 +874,12 @@ function LeadDetail() {
                 <span className="vip-contact-row-role">{c.role}</span>
               </div>
             </div>
-          ))
+            ))}
+          </div>
         )}
-        {/* The number is shown to everyone; only a viewer offered Call client
-            gets it as a tap-to-call link. */}
-        {party?.mobile &&
-          (showCallClient ? (
-            <a href={`tel:${party.mobile}`} className="vip-mono vip-contact-tel">
-              {party.mobile}
-            </a>
-          ) : (
-            <span className="vip-mono vip-contact-tel">{party.mobile}</span>
-          ))}
+
         <div className="vip-rail-list">
           {[
-            ['Type', party?.party_type ?? '—'],
             // The facts list is the one place that should repeat the title if
             // the title was a site: it is answering "what is this lead's site",
             // so it gives both descriptors rather than the leftover one. Deduped
@@ -855,7 +889,6 @@ function LeadDetail() {
             ['Site', [...new Set([leadAddress(site), site?.nickname].filter(Boolean))].join(' · ') || '—'],
             ['Source', SOURCE_LABELS[lead.source_type] ?? lead.source_type],
             ['Created', shortDate(lead.created_at)],
-            ['Follow-up', shortDate(lead.next_followup_date) ?? 'none set'],
           ].map(([label, value]) => (
             <span key={label} className="vip-kv-row">
               {label}
@@ -959,61 +992,218 @@ function LeadDetail() {
     },
   }
 
-  const mainContent = (
-    <div className="vip-stack">
-      <div className="vip-profile-band">
-        <div className="vip-profile-id">
-          <div className="vip-profile-avatar">{getInitials(leadTitle)}</div>
-          <div className="vip-profile-id-meta">
-            <div className="vip-profile-name-row">
-              <h2 className="vip-profile-name">{leadTitle}</h2>
-              <BdmChip bdmEmployeeId={lead.bdm_employee_id} />
-              {isWonImportLead(lead) && (
-                <span className="vip-role-tag" title="Booked order keyed in from the owner's order sheet">Imported won lead</span>
-              )}
-              <span className="vip-pill" style={{ background: statusStyle.bg, color: statusStyle.fg }}>{statusLabel}</span>
-              {healthLabel && (
-                <span className="vip-pill" style={{ background: healthStyle.bg, color: healthStyle.fg }}>{healthLabel}</span>
-              )}
-            </div>
-            {leadSubtitle && <span className="vip-profile-sub">{leadSubtitle}</span>}
+  // The latest Lixil quote the RFQ desk recorded, and what THIS viewer may do to
+  // the quote value because of it (src/lib/quoteValue.js — owners and managers
+  // may type one; once a desk quote is on file only the owner may replace it).
+  // Read by Products in scope, Sales progress below and by the manager's card on a team lead —
+  // one answer for both.
+  const deskQuote = latestDeskQuote(rfqs)
+  const quoteCtl = quoteControl(employee?.role, deskQuote)
+
+  // ---- Page head (brand v2, screen 6): who, stage, value, owner, then the
+  // actions. Spans both columns at desktop width; on a phone it is the top of
+  // every tab. ----
+  const ownerSince = ownerHistory.reduce((t, h) => (!t || h.changed_at > t ? h.changed_at : t), null) ?? lead.created_at
+  const headValue = isWon && lead.order_value ? Number(lead.order_value) : dealValue
+  const headValueLabel = isWon && lead.order_value ? 'Order value' : 'Deal value'
+  const headValueSub = (
+    isWon
+      ? [wonAt ? `booked ${shortDate(wonAt)}` : 'booked', lead.order_value && lead.quote_value ? `quoted ${formatCurrencyCompact(lead.quote_value)}` : null]
+      : [
+          lead.quote_sent ? 'quoted' : lead.quote_value ? 'quote not sent' : null,
+          closeSlipped ? 'close date passed' : lead.estimated_close_date ? `close ${shortDate(lead.estimated_close_date)}` : null,
+        ]
+  )
+    .filter(Boolean)
+    .join(' · ')
+  const headStageLabel = stageLabel(isOnHold ? 'on_hold' : stage)
+  const headStageSub = isWon || isLost ? shortDate(stageEnteredAt(stage)) ?? '' : isOnHold ? 'paused' : `${currentIdx + 1} of ${displayStages.length}`
+  // Status is only worth a tag when it isn't the ordinary "open" state.
+  const showStatusPill = statusLabel !== 'Open lead'
+  const waHref = whatsappHref(party?.mobile)
+  // Which phone tabs exist. Details holds the rail (people) and the detail
+  // sections — a viewer who gets neither (a read-only colleague) has no tab.
+  const hasDetailsTab = canEdit || isMyHandedOffLead || isDeskViewer
+  const tabs = [
+    ['overview', 'Overview'],
+    ['quote', 'Quote'],
+    ['activity', isDeskViewer ? 'History' : 'Activity'],
+    ...(hasDetailsTab ? [['details', 'Details']] : []),
+  ]
+
+  const valueBlock = (
+    <div className="vip-l2-value">
+      <span className="vip-l2-k">{headValueLabel}</span>
+      <span className="vip-l2-value-n">{headValue > 0 ? formatCurrencyCompact(headValue) : '—'}</span>
+      {headValueSub && <span className="vip-l2-k">{headValueSub}</span>}
+    </div>
+  )
+  const tags = (
+    <>
+      <BdmChip bdmEmployeeId={lead.bdm_employee_id} />
+      {isWonImportLead(lead) && (
+        <span className="vip-role-tag" title="Booked order keyed in from the owner's order sheet">Imported won lead</span>
+      )}
+      {showStatusPill && (
+        <span className="vip-pill" style={{ background: statusStyle.bg, color: statusStyle.fg }}>{statusLabel}</span>
+      )}
+    </>
+  )
+
+  // Phone action row (replaces the old sticky bar and its ⇄ button). Each
+  // button shows only for a viewer allowed to use it — the same flags the old
+  // bar read: Call and WhatsApp for everyone but the RFQ desk, Log for
+  // canLogActivityHere, More (the quick-actions sheet: change stage, set
+  // follow-up, reassign, delete — each still filtered by role inside it) for
+  // canQuickAct. The desk gets no row at all.
+  const phoneActions = !isDeskViewer && (
+    <div className="vip-l2-actrow vip-only-mobile">
+      {party?.mobile ? (
+        <a className="vip-btn vip-btn-secondary" href={`tel:${party.mobile}`}>
+          <PhoneIcon />
+          Call
+        </a>
+      ) : (
+        <button type="button" className="vip-btn vip-btn-secondary" disabled>
+          <PhoneIcon />
+          Call
+        </button>
+      )}
+      {waHref ? (
+        <a className="vip-btn vip-btn-secondary" href={waHref} target="_blank" rel="noopener noreferrer">
+          <ChatIcon />
+          WhatsApp
+        </a>
+      ) : (
+        <button type="button" className="vip-btn vip-btn-secondary" disabled>
+          <ChatIcon />
+          WhatsApp
+        </button>
+      )}
+      {canLogActivityHere && (
+        <Link className="vip-btn" to={`/activity?lead=${id}`}>
+          <LogIcon />
+          Log
+        </Link>
+      )}
+      {canQuickAct && (
+        <button
+          type="button"
+          className="vip-btn vip-btn-secondary"
+          onClick={() => setQuickActionsSheetOpen(true)}
+          disabled={editsLocked}
+        >
+          <MoreIcon />
+          More
+        </button>
+      )}
+    </div>
+  )
+
+  const pageHead = (
+    <>
+      {/* Desktop: avatar, name, tags, and the value on the right. */}
+      <div className="vip-l2-band vip-only-desktop">
+        <div className="vip-l2-avatar">{getInitials(leadTitle)}</div>
+        <div className="vip-l2-who">
+          <h2 className="vip-l2-name">{leadTitle}</h2>
+          {leadSubtitle && <span className="vip-l2-sub">{leadSubtitle}</span>}
+          <div className="vip-l2-tags">
+            <span className="vip-l2-tag">{headStageLabel}</span>
+            {tags}
+            {healthLabel && (
+              <span className="vip-pill" style={{ background: healthStyle.bg, color: healthStyle.fg }}>{healthLabel}</span>
+            )}
+          </div>
+        </div>
+        {valueBlock}
+      </div>
+
+      {/* Phone: name, then one strip with stage, value and owner. */}
+      <div className="vip-l2-phead vip-only-mobile">
+        <div className="vip-l2-phead-who">
+          <div className="vip-l2-avatar">{getInitials(leadTitle)}</div>
+          <div className="vip-l2-who">
+            <h2 className="vip-l2-name">{leadTitle}</h2>
+            {leadSubtitle && <span className="vip-l2-sub">{leadSubtitle}</span>}
+          </div>
+        </div>
+        {(showStatusPill || lead.bdm_employee_id != null || isWonImportLead(lead)) && <div className="vip-l2-tags">{tags}</div>}
+        <div className="vip-l2-facts">
+          <div className="vip-l2-fact">
+            <span className="vip-l2-k">Stage</span>
+            <span className="vip-l2-fact-v">{headStageLabel}</span>
+            {headStageSub && <span className="vip-l2-k">{headStageSub}</span>}
+          </div>
+          <div className="vip-l2-fact">
+            <span className="vip-l2-k">{headValueLabel === 'Order value' ? 'Order' : 'Value'}</span>
+            <span className="vip-l2-fact-v">{headValue > 0 ? formatCurrencyCompact(headValue) : '—'}</span>
+            {headValueSub && <span className="vip-l2-k">{headValueSub.split(' · ').pop()}</span>}
+          </div>
+          <div className="vip-l2-fact">
+            <span className="vip-l2-k">Owner</span>
+            <span className="vip-l2-fact-v">{lead.employees?.name?.split(' ')[0] ?? (isPoolLead(lead) ? 'Not assigned' : '—')}</span>
+            {lead.owner_employee_id && ownerSince && <span className="vip-l2-k">since {shortDate(ownerSince)}</span>}
           </div>
         </div>
       </div>
 
-      {/* Desktop: unchanged inline row + always-visible quick actions. Mobile
-          gets its own sticky bottom bar + a quick-actions sheet instead (see
-          the bottom of this component's return) — same underlying data and
-          the exact same LeadQuickActions component, just relocated. */}
-      <div className="vip-only-desktop">
-        {(canLogActivityHere || showCallClient) && (
-          <div className="vip-btn-row">
-            {canLogActivityHere && (
-              <Link className="vip-btn vip-btn-sm" to={`/activity?lead=${id}`}>
-                Log activity
-              </Link>
-            )}
-            {showCallClient &&
-              (party?.mobile ? (
-                <a className="vip-btn vip-btn-secondary vip-btn-sm" href={`tel:${party.mobile}`}>
-                  Call client
-                </a>
-              ) : (
-                <button type="button" className="vip-btn vip-btn-secondary vip-btn-sm" disabled>
-                  Call client
-                </button>
-              ))}
-          </div>
-        )}
+      {/* The owner corrects a won lead's order value here — it used to sit
+          on the Deal value tile, which now lives in this header. */}
+      {isOwner && isWon && (
+        <div className="vip-l2-ordervalue">
+          <OrderValueEdit lead={lead} disabled={editsLocked} onSaved={(row) => handleStageChanged(row, null)} />
+        </div>
+      )}
 
-        {canQuickAct && (
-          <fieldset className="vip-lock" disabled={editsLocked}>
-            <LeadQuickActions key={seed.version} {...quickActionsProps} />
-          </fieldset>
-        )}
+      {/* Desktop: Log activity and Call client, then the quick actions
+          (change stage, set follow-up, reassign, delete) in the same row; an
+          opened quick action's panel drops below. No WhatsApp here (owner's
+          ruling, 2026-12-05 — phone only). */}
+      {(canLogActivityHere || showCallClient || canQuickAct) && (
+        <fieldset className="vip-lock vip-l2-actions vip-only-desktop" disabled={editsLocked}>
+          {canLogActivityHere && (
+            <Link className="vip-btn vip-btn-sm" to={`/activity?lead=${id}`}>
+              Log activity
+            </Link>
+          )}
+          {showCallClient &&
+            (party?.mobile ? (
+              <a className="vip-btn vip-btn-secondary vip-btn-sm" href={`tel:${party.mobile}`}>
+                Call client
+              </a>
+            ) : (
+              <button type="button" className="vip-btn vip-btn-secondary vip-btn-sm" disabled>
+                Call client
+              </button>
+            ))}
+          {canQuickAct && <LeadQuickActions key={seed.version} {...quickActionsProps} />}
+        </fieldset>
+      )}
+
+      {phoneActions}
+
+      {/* Phone tabs, pinned under the app header while the page scrolls. */}
+      <div className="vip-l2-tabs vip-only-mobile" role="tablist" aria-label="Lead sections">
+        {tabs.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            className={tab === key ? 'vip-l2-tabbtn vip-l2-tabbtn-on' : 'vip-l2-tabbtn'}
+            onClick={() => setTab(key)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
+    </>
+  )
 
-      <div className="vip-card">
+  const mainContent = (
+    <div className="vip-stack">
+      <div className="vip-card" data-l2tab="overview">
         <div className="vip-card-head">
           <h2 className="vip-card-title">Deal progress</h2>
           <span className="vip-card-note">
@@ -1052,15 +1242,12 @@ function LeadDetail() {
             </div>
           ))}
         </div>
-        <div className="vip-dd-stats">
+        <div className="vip-dd-stats vip-l2-stats">
           {dealStats.map((d) => (
             <div key={d.label} className="vip-dd-stat">
               <span className="vip-dd-stat-label">{d.label}</span>
               <span className="vip-dd-stat-value" style={{ color: d.color }}>{d.value}</span>
               <span className="vip-dd-stat-sub">{d.sub}</span>
-              {d.label === 'Deal value' && isOwner && isWon && (
-                <OrderValueEdit lead={lead} disabled={editsLocked} onSaved={(row) => handleStageChanged(row, null)} />
-              )}
             </div>
           ))}
         </div>
@@ -1075,7 +1262,7 @@ function LeadDetail() {
           is for whoever may edit the lead's quote details (canEdit — never
           the desk, never a manager on a team lead, whom
           enforce_manager_lock() would refuse anyway). */}
-      <fieldset className="vip-lock" disabled={editsLocked}>
+      <fieldset className="vip-lock" disabled={editsLocked} data-l2tab="quote">
         <LeadRfqCard
           rfqs={rfqs}
           lead={lead}
@@ -1096,68 +1283,15 @@ function LeadDetail() {
         />
       </fieldset>
 
-      <div className="vip-card">
-        <div className="vip-card-head">
-          <h2 className="vip-card-title">Quotes &amp; orders</h2>
-          <span className="vip-card-note">{quoteRows.length === 1 ? '1 document' : `${quoteRows.length} documents`}</span>
-        </div>
-        {quoteRows.length === 0 ? (
-          <p className="vip-empty">No quotes or orders yet.</p>
-        ) : (
-          <>
-            {/* Desktop: the fixed 5-column grid. Below 1024px this doesn't
-                fit — 296px of fixed columns plus gaps in a ~325px phone
-                track collapses the Scope column to 0 width and overlaps it
-                with Value (a real bug found in the browser preview at
-                390px). There are at most two rows here, so a table was
-                never needed on a phone — see the stacked two-line rows
-                below instead. */}
-            <div className="vip-only-desktop">
-              <div className="vip-linegrid-head vip-linegrid-quotes">
-                <span>Ref</span>
-                <span>Scope</span>
-                <span>Value</span>
-                <span>Date</span>
-                <span className="vip-linegrid-quotes-status">Status</span>
-              </div>
-              {quoteRows.map((q) => (
-                <div key={q.id} className="vip-linegrid-row vip-linegrid-quotes">
-                  <span className="vip-mono">{q.id}</span>
-                  <span className="vip-linegrid-scope">{q.what}</span>
-                  <span className="vip-num vip-linegrid-value">{q.value}</span>
-                  <span className="vip-linegrid-date">{q.date}</span>
-                  <span className="vip-linegrid-quotes-status" style={{ fontWeight: 600, color: q.color }}>{q.status}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Mobile: two-line stacked row — Ref + Scope on line 1,
-                Value · Date · Status on line 2. No header row; with at most
-                two rows on screen the labels aren't needed to read them. */}
-            <div className="vip-only-mobile">
-              {quoteRows.map((q) => (
-                <div key={q.id} className="vip-linegrid-mrow">
-                  <div className="vip-linegrid-mrow-top">
-                    <span className="vip-mono vip-linegrid-mrow-ref">{q.id}</span>
-                    <span className="vip-linegrid-mrow-title">{q.what}</span>
-                  </div>
-                  <div className="vip-linegrid-mrow-bottom">
-                    <span className="vip-num vip-linegrid-mrow-value">{q.value}</span>
-                    <span className="vip-linegrid-mrow-meta">·</span>
-                    <span className="vip-linegrid-mrow-meta">{q.date}</span>
-                    <span className="vip-linegrid-mrow-meta">·</span>
-                    <span className="vip-linegrid-mrow-status" style={{ color: q.color }}>{q.status}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-
-      <div className="vip-card">
+      <div className="vip-card" data-l2tab="quote">
         <div className="vip-card-head">
           <h2 className="vip-card-title">Products in scope</h2>
+          {/* Which quote the money split comes from (productShares.js reads
+              the lead's latest quote lines; the desk's latest quote is the
+              one that sets them). */}
+          {deskQuote && productShareList.length > 0 && (
+            <span className="vip-card-note">split of the {revisionLabel(deskQuote)} quote</span>
+          )}
         </div>
         {leadProducts.length === 0 ? (
           <p className="vip-empty">No product specified yet.</p>
@@ -1189,7 +1323,7 @@ function LeadDetail() {
         )}
       </div>
 
-      <fieldset className="vip-lock" disabled={editsLocked}>
+      <fieldset className="vip-lock" disabled={editsLocked} data-l2tab="overview">
         <LeadFollowUpsCard
           followUps={leadFollowUps}
           viewer={employee}
@@ -1201,59 +1335,51 @@ function LeadDetail() {
       {/* Not for the RFQ desk: their RLS can't read remarks, so the card
           would say "No remarks yet." about remarks that exist. */}
       {!isDeskViewer && (
-        <fieldset className="vip-lock" disabled={editsLocked}>
+        <fieldset className="vip-lock" disabled={editsLocked} data-l2tab="activity">
           <LeadRemarks leadId={id} employeeId={employee?.id} canAdd={canEdit} />
         </fieldset>
       )}
 
-      <LeadActivityTimeline
-        leadId={id}
-        activities={activities}
-        stageHistory={stageHistory}
-        ownerHistory={ownerHistory}
-        stageOnly={isDeskViewer}
-      />
+      {/* Phone Overview only: the newest two entries, and a link to the full
+          list on the Activity tab. */}
+      <div className="vip-only-mobile" data-l2tab="overview">
+        <LeadActivityTimeline
+          leadId={id}
+          activities={activities}
+          stageHistory={stageHistory}
+          ownerHistory={ownerHistory}
+          stageOnly={isDeskViewer}
+          limit={2}
+          onShowAll={() => setTab('activity')}
+        />
+      </div>
+
+      <div data-l2tab="activity">
+        <LeadActivityTimeline
+          leadId={id}
+          activities={activities}
+          stageHistory={stageHistory}
+          ownerHistory={ownerHistory}
+          stageOnly={isDeskViewer}
+        />
+      </div>
     </div>
   )
 
-  // Mobile-only sticky bar, replacing the desktop btn-row in mainContent —
-  // Log activity/Call client read the same canLogActivityHere/showCallClient
-  // the desktop row does (not gated by canEdit; the RFQ desk never gets this
-  // bar — see its own branch below), the ⇄
-  // quick-actions button only for canEdit (opens LeadQuickActions as a sheet).
-  const mobileActionBar = (
-    <div className="vip-only-mobile">
-      <div className="vip-sticky-footer">
-        <div className="vip-lead-actionbar">
-          {canLogActivityHere && (
-            <Link className="vip-btn" to={`/activity?lead=${id}`}>
-              Log activity
-            </Link>
-          )}
-          {showCallClient &&
-            (party?.mobile ? (
-              <a className="vip-btn vip-btn-secondary" href={`tel:${party.mobile}`}>
-                Call client
-              </a>
-            ) : (
-              <button type="button" className="vip-btn vip-btn-secondary" disabled>
-                Call client
-              </button>
-            ))}
-          {canQuickAct && (
-            <button
-              type="button"
-              className="vip-lead-actionbar-toggle"
-              onClick={() => setQuickActionsSheetOpen(true)}
-              aria-label="Quick actions"
-              disabled={editsLocked}
-            >
-              ⇄
-            </button>
-          )}
-        </div>
+  // The quick-actions sheet the phone's More button opens — every branch that
+  // can show More renders it (a manager on a team lead used to get the ⇄
+  // button with no sheet behind it: it only rendered in the editor branch).
+  const quickSheet = canQuickAct && quickActionsSheetOpen && (
+    <>
+      <div className="vip-sheet-backdrop" onClick={() => setQuickActionsSheetOpen(false)} />
+      <div className="vip-sheet" role="dialog" aria-modal="true" aria-label="More actions">
+        <div className="vip-sheet-handle" />
+        <p className="vip-l2-sheet-title">More for {leadTitle}</p>
+        <fieldset className="vip-lock" disabled={editsLocked}>
+          <LeadQuickActions key={seed.version} {...quickActionsProps} />
+        </fieldset>
       </div>
-    </div>
+    </>
   )
 
   // A BDM's lead after the owner assigned it (owner's ruling, BDM.md Step 4):
@@ -1262,19 +1388,19 @@ function LeadDetail() {
   // leaves out. No quick actions (canQuickAct is false) and no Log activity.
   if (isMyHandedOffLead) {
     return (
-      <>
-        <div className="vip-cols vip-pad-sticky-footer">
-          <div className="vip-stack">
-            <p className="vip-handoff-note">
-              You brought this lead in — it's now with {lead.employees?.name ?? 'a sales executive'}. You can follow
-              it here but not change it.
-            </p>
-            {mainContent}
+      <div className="vip-l2 vip-wide" data-tab={tab}>
+        <p className="vip-handoff-note">
+          You brought this lead in — it's now with {lead.employees?.name ?? 'a sales executive'}. You can follow it
+          here but not change it.
+        </p>
+        {pageHead}
+        <div className="vip-cols vip-l2-cols">
+          {mainContent}
+          <div className="vip-stack" data-l2tab="details">
+            {rail}
           </div>
-          <div className="vip-stack">{rail}</div>
         </div>
-        {mobileActionBar}
-      </>
+      </div>
     )
   }
 
@@ -1286,37 +1412,34 @@ function LeadDetail() {
   // Step 4 adds the RFQ history panel.
   if (isDeskViewer) {
     return (
-      <div className="vip-cols">
-        <div className="vip-stack">
-          <p className="vip-handoff-note">
-            This lead belongs to {lead.employees?.name ?? 'a sales executive'}. You can view it here but not change it.
-          </p>
+      <div className="vip-l2 vip-wide" data-tab={tab}>
+        <p className="vip-handoff-note">
+          This lead belongs to {lead.employees?.name ?? 'a sales executive'}. You can view it here but not change it.
+        </p>
+        {pageHead}
+        <div className="vip-cols vip-l2-cols">
           {mainContent}
+          <div className="vip-stack" data-l2tab="details">
+            {rail}
+          </div>
         </div>
-        <div className="vip-stack">{rail}</div>
       </div>
     )
   }
 
-  // The latest Lixil quote the RFQ desk recorded, and what THIS viewer may do to
-  // the quote value because of it (src/lib/quoteValue.js — owners and managers
-  // may type one; once a desk quote is on file only the owner may replace it).
-  // Read by Sales progress below and by the manager's card on a team lead —
-  // one answer for both.
-  const deskQuote = latestDeskQuote(rfqs)
-  const quoteCtl = quoteControl(employee?.role, deskQuote)
 
   if (!canEdit) {
     return (
-      <>
-        <div className="vip-narrow vip-pad-sticky-footer">
+      <div className="vip-l2 vip-narrow" data-tab={tab}>
+        {pageHead}
+        <div className="vip-stack">
           {mainContent}
           {/* A manager sets the quote value on a team lead here — the Sales
               progress card where an owner types it is a rep's, and they never
               get it (see QuoteValueCard). Same lock as every other write on
               this page while a remembered copy is refreshing. */}
           {isTeamLeadForManager && quoteCtl.mode !== 'none' && (
-            <fieldset className="vip-lock" disabled={editsLocked}>
+            <fieldset className="vip-lock" disabled={editsLocked} data-l2tab="quote">
               <QuoteValueCard
                 key={`quote-${seed.version}`}
                 lead={lead}
@@ -1347,8 +1470,8 @@ function LeadDetail() {
             </p>
           )}
         </div>
-        {mobileActionBar}
-      </>
+        {quickSheet}
+      </div>
     )
   }
 
@@ -1536,30 +1659,29 @@ function LeadDetail() {
   // spread the same object. Don't rebuild it here.)
 
   return (
-    <>
-      <div className="vip-cols vip-pad-sticky-footer">
+    <div className="vip-l2 vip-wide" data-tab={tab}>
+      {pageHead}
+      <div className="vip-cols vip-l2-cols">
         {mainContent}
-        <div className="vip-stack">
+        <div className="vip-stack" data-l2tab="details">
           {rail}
 
-          {/* Desktop: the four sections stay inline, always editable, as
-              before. Mobile: one card of tap-to-expand summary rows instead
-              (see the full-screen editor overlay below). */}
-          <div className="vip-only-desktop">
-            <fieldset className="vip-lock" disabled={editsLocked}>
-              {salesProgressEditor}
-              {siteDetailsEditor}
-              {clientDetailsEditor}
-              {contactsEditor}
-            </fieldset>
-          </div>
-
-          <div className="vip-card vip-only-mobile">
+          {/* The four sections as summaries with Edit, at every width
+              (owner's choice, 2026-12-04). Edit opens the section's form in
+              the drill-down panel: a side panel at desktop width, full
+              screen on a phone. */}
+          <div className="vip-card vip-l2-details">
+            <div className="vip-card-head">
+              <h2 className="vip-card-title">Details</h2>
+            </div>
             <fieldset className="vip-lock" disabled={editsLocked}>
               {detailSections.map((s) => (
                 <button key={s.key} type="button" className="vip-detail-row" onClick={() => setOpenSection(s.key)}>
-                  <span className="vip-detail-row-title">{s.title}</span>
-                  <span className="vip-detail-row-summary">{s.summary} ›</span>
+                  <span className="vip-l2-detail-text">
+                    <span className="vip-detail-row-title">{s.title}</span>
+                    <span className="vip-detail-row-summary">{s.summary}</span>
+                  </span>
+                  <span className="vip-l2-edit">Edit</span>
                 </button>
               ))}
             </fieldset>
@@ -1579,26 +1701,18 @@ function LeadDetail() {
                 ✕
               </button>
             </div>
-            {openSection === 'sales' && salesProgressEditor}
-            {openSection === 'site' && siteDetailsEditor}
-            {openSection === 'client' && clientDetailsEditor}
-            {openSection === 'contacts' && contactsEditor}
+            <fieldset className="vip-lock" disabled={editsLocked}>
+              {openSection === 'sales' && salesProgressEditor}
+              {openSection === 'site' && siteDetailsEditor}
+              {openSection === 'client' && clientDetailsEditor}
+              {openSection === 'contacts' && contactsEditor}
+            </fieldset>
           </div>
         </>
       )}
 
-      {mobileActionBar}
-
-      {quickActionsSheetOpen && (
-        <>
-          <div className="vip-sheet-backdrop" onClick={() => setQuickActionsSheetOpen(false)} />
-          <div className="vip-sheet" role="dialog" aria-modal="true" aria-label="Quick actions">
-            <div className="vip-sheet-handle" />
-            <LeadQuickActions key={seed.version} {...quickActionsProps} />
-          </div>
-        </>
-      )}
-    </>
+      {quickSheet}
+    </div>
   )
 }
 

@@ -23,7 +23,10 @@ function formatWhen(value) {
 // ownership changes (the RFQ desk, RFQ-DESK.md Step 2). The card is then
 // titled for what it can actually show, so an empty list can't read as "this
 // lead has had no activity".
-function LeadActivityTimeline({ leadId, activities, stageHistory, ownerHistory = [], stageOnly = false }) {
+// `limit` + `onShowAll`: the short "Latest" card on Lead Detail's phone
+// Overview tab — the newest few entries and a link to the full list, which
+// lives on the Activity tab (onShowAll switches to it).
+function LeadActivityTimeline({ leadId, activities, stageHistory, ownerHistory = [], stageOnly = false, limit = null, onShowAll = null }) {
   const [visibleCount, setVisibleCount] = useState(ROW_CHUNK)
 
   // A different lead is a different timeline — start it from the top rather
@@ -75,13 +78,16 @@ function LeadActivityTimeline({ leadId, activities, stageHistory, ownerHistory =
 
   return (
     <div className="vip-card">
-      <h2 className="vip-card-title">{stageOnly ? 'Stage history' : 'Activity'}</h2>
+      <div className="vip-card-head">
+        <h2 className="vip-card-title">{limit ? 'Latest' : stageOnly ? 'Stage history' : 'Activity'}</h2>
+        {limit && entries.length > 0 && <span className="vip-card-note">{Math.min(limit, entries.length)} of {entries.length}</span>}
+      </div>
 
       {entries.length === 0 ? (
         <p className="vip-empty">{stageOnly ? 'No stage changes yet.' : 'No activity yet.'}</p>
       ) : (
         <>
-          {entries.slice(0, visibleCount).map((entry) => (
+          {entries.slice(0, limit ?? visibleCount).map((entry) => (
             <div key={entry.key} className="vip-timeline-item">
               <div className="vip-timeline-when">{formatWhen(entry.at)}</div>
               <div className="vip-timeline-main">
@@ -98,12 +104,20 @@ function LeadActivityTimeline({ leadId, activities, stageHistory, ownerHistory =
               </div>
             </div>
           ))}
-          <ShowMoreRows
-            shown={Math.min(visibleCount, entries.length)}
-            total={entries.length}
-            noun="entries"
-            onShowMore={() => setVisibleCount((v) => v + ROW_CHUNK)}
-          />
+          {limit ? (
+            onShowAll && entries.length > limit && (
+              <button type="button" className="vip-t2-link vip-l2-showall" onClick={onShowAll}>
+                See all in Activity
+              </button>
+            )
+          ) : (
+            <ShowMoreRows
+              shown={Math.min(visibleCount, entries.length)}
+              total={entries.length}
+              noun="entries"
+              onShowMore={() => setVisibleCount((v) => v + ROW_CHUNK)}
+            />
+          )}
         </>
       )}
     </div>

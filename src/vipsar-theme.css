@@ -5362,3 +5362,161 @@ a.vip-fu-quick-btn:hover { text-decoration: none; }
   .vip-p2 .vip-t2-hero.vip-p2-month { flex-direction: column; gap: 10px; padding: 16px; }
   .vip-p2 .vip-p2-month .vip-dd-kpi-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
+
+/* ===========================================================================
+   38. Brand v2 — Lead detail, 2026-12 (LeadDetail.jsx, wrapper .vip-l2)
+   Canvas: "Lead detail · 0A" (desktop) and "phone P1 · tabs". The header
+   carries who, stage, value and owner; the Quotes & orders card is gone (its
+   sent date is on the RFQ card, the order value is in the header once won);
+   the detail sections are summaries with Edit at every width. On a phone the
+   page is four tabs — each section says which tab it belongs to with
+   data-l2tab, and the rules below hide the rest — with Call · WhatsApp ·
+   Log · More under the header in place of the old sticky bar.
+   Rules that set `display` on an element that is also .vip-only-desktop /
+   .vip-only-mobile live inside the matching media query, so they never
+   undo the hiding.
+   =========================================================================== */
+.vip-l2 { display: flex; flex-direction: column; gap: 16px; width: 100%; margin: 0 auto; }
+.vip-l2 .vip-card {
+  border: 1px solid var(--vip-v2-card-edge, var(--vip-line));
+  box-shadow: var(--vip-v2-shadow, none);
+  padding: 16px 18px; gap: 12px;
+}
+.vip-l2 .vip-card-title { font-size: 16px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.vip-l2 .vip-card-note { font-size: 12.5px; }
+.vip-l2-k { font-size: 12px; color: var(--vip-muted); }
+/* Quiet secondary buttons (stone fill, no outline), as drawn */
+.vip-l2-actrow .vip-btn-secondary,
+.vip-l2-actions .vip-btn-secondary { border-color: transparent; background: var(--vip-track); color: var(--vip-body); }
+.vip-l2 .vip-card-head .vip-btn { width: auto; flex: 0 0 auto; }
+.vip-l2-people .vip-profile-avatar { background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal)); }
+
+/* Header */
+.vip-l2-avatar {
+  width: 60px; height: 60px; flex: 0 0 60px; border-radius: 16px;
+  background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal));
+  display: grid; place-items: center; font: 700 20px var(--vip-display);
+}
+.vip-l2-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.vip-l2-name {
+  margin: 0; font-family: var(--vip-display); font-size: 28px; font-weight: 700;
+  letter-spacing: -.015em; line-height: 1.15; color: var(--vip-ink); overflow-wrap: anywhere;
+}
+.vip-l2-sub { font-size: 14px; color: var(--vip-muted); }
+.vip-l2-tags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.vip-l2-tag {
+  display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 8px;
+  background: var(--vip-track); color: var(--vip-body); font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.vip-l2-tags .vip-pill { height: 24px; padding: 0 9px; border-radius: 8px; font-size: 12px; }
+.vip-l2-value { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.vip-l2-value-n {
+  font-family: var(--vip-display); font-size: 30px; font-weight: 700; letter-spacing: -.02em;
+  line-height: 1.1; color: var(--vip-ink); font-variant-numeric: tabular-nums;
+}
+.vip-l2-ordervalue { display: flex; justify-content: flex-end; margin-top: -8px; }
+
+/* Deal progress: three tiles (Deal value moved to the header) */
+.vip-l2 .vip-l2-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  background: none; border: 0; border-radius: 0;
+}
+.vip-l2 .vip-l2-stats .vip-dd-stat { background: var(--vip-v2-tile, var(--vip-surface-soft)); border-radius: 10px; padding: 10px 12px; }
+.vip-l2 .vip-l2-stats .vip-dd-stat-label { font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--vip-muted); }
+.vip-l2 .vip-l2-stats .vip-dd-stat-value { font-size: 19px; font-weight: 700; }
+.vip-l2 .vip-l2-stats .vip-dd-stat-sub { font-size: 12px; color: var(--vip-muted); }
+.vip-l2 .vip-stepper-bar { height: 6px; border-radius: 4px; }
+.vip-l2 .vip-stepper-col-current .vip-stepper-bar { height: 8px; }
+.vip-l2 .vip-stepper-label { font-size: 12.5px; }
+.vip-l2 .vip-stepper-meta { font-size: 12px; }
+
+/* Timeline, remarks: the date column in the brand face, not mono */
+.vip-l2 .vip-timeline-when { font-family: var(--vip-sans); font-size: 12px; flex-basis: 52px; }
+.vip-l2 .vip-timeline-detail { font-size: 13.5px; }
+.vip-l2 .vip-timeline-by { font-size: 12px; }
+.vip-l2-showall { align-self: flex-start; padding-bottom: 0; }
+
+/* People (the rail) */
+.vip-l2-people { gap: 6px; }
+.vip-l2-people-sec {
+  display: flex; flex-direction: column; gap: 3px;
+  padding-top: 12px; margin-top: 6px; border-top: 1px solid var(--vip-line-soft);
+}
+.vip-l2-people-name { font-size: 15px; font-weight: 600; color: var(--vip-ink); }
+.vip-l2-people .vip-rail-list { padding-top: 12px; margin-top: 6px; border-top: 1px solid var(--vip-line-soft); }
+
+/* Details: summaries with Edit */
+.vip-l2-details .vip-lock { margin: 0; padding: 0; border: 0; min-width: 0; }
+.vip-l2-details .vip-detail-row { align-items: center; gap: 12px; padding: 12px 0; }
+.vip-l2-detail-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vip-l2-details .vip-detail-row-summary { font-size: 13px; color: var(--vip-muted); white-space: normal; }
+.vip-l2-edit { font-size: 13px; font-weight: 600; color: var(--vip-v2-link, var(--vip-teal)); }
+
+/* More sheet (phone): the quick actions as full-width rows */
+.vip-l2-sheet-title { margin: 0; font: 700 17px var(--vip-display); color: var(--vip-ink); }
+.vip-l2 .vip-sheet .vip-lock { margin: 0; padding: 0; border: 0; min-width: 0; }
+.vip-l2 .vip-sheet .vip-btn-row { flex-direction: column; }
+.vip-l2 .vip-sheet .vip-btn-row .vip-btn { width: 100%; flex: 0 0 auto; justify-content: flex-start; padding: 0 16px; }
+
+@media (min-width: 1024px) {
+  .vip-l2 { gap: 20px; }
+  .vip-l2 .vip-card { padding: 18px 20px; }
+  .vip-l2-band { display: flex; align-items: center; gap: 18px; padding: 6px 2px 0; }
+  .vip-l2-actions {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    margin: 0; padding: 0 0 20px; border: 0; border-bottom: 1px solid var(--vip-line); min-width: 0;
+  }
+  .vip-l2-actions .vip-btn { width: auto; flex: 0 0 auto; min-height: 40px; padding: 0 14px; }
+  /* LeadQuickActions' own stack and button row melt into this row, so its
+     buttons sit beside Log activity; an opened panel takes a full line. */
+  .vip-l2-actions > .vip-stack-s,
+  .vip-l2-actions > .vip-stack-s > .vip-btn-row { display: contents; }
+  .vip-l2-actions > .vip-stack-s > :not(.vip-btn-row) { flex: 1 0 100%; }
+  .vip-l2-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 20px; }
+}
+
+@media (max-width: 1023.98px) {
+  .vip-l2 { gap: 14px; }
+  .vip-l2-phead { display: flex; flex-direction: column; gap: 14px; }
+  .vip-l2-phead-who { display: flex; gap: 12px; align-items: center; }
+  .vip-l2-phead .vip-l2-avatar { width: 46px; height: 46px; flex-basis: 46px; border-radius: 14px; font-size: 16px; }
+  .vip-l2-phead .vip-l2-who { gap: 2px; }
+  .vip-l2-phead .vip-l2-name { font-size: 21px; }
+  .vip-l2-phead .vip-l2-sub { font-size: 13px; }
+  .vip-l2-facts {
+    display: grid; grid-template-columns: 1.45fr 1fr 1fr;
+    background: var(--vip-surface); border-radius: 12px;
+    border: 1px solid var(--vip-v2-card-edge, var(--vip-line)); box-shadow: var(--vip-v2-shadow, none);
+  }
+  .vip-l2-fact { padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .vip-l2-fact + .vip-l2-fact { box-shadow: -1px 0 0 var(--vip-line-soft); }
+  .vip-l2-fact-v, .vip-l2-fact .vip-l2-k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vip-l2-fact-v { font-size: 14.5px; font-weight: 700; color: var(--vip-ink); }
+  .vip-l2-ordervalue { justify-content: flex-start; margin-top: -4px; }
+
+  .vip-l2-actrow { display: flex; gap: 8px; }
+  .vip-l2-actrow .vip-btn {
+    flex: 1 1 0; width: auto; min-width: 0; min-height: 42px; padding: 0 4px; gap: 5px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 14px; white-space: nowrap; text-decoration: none;
+  }
+  .vip-l2-actrow svg { width: 16px; height: 16px; flex: 0 0 16px; }
+
+  .vip-l2-tabs {
+    display: flex; position: sticky; top: var(--vip-header-h); z-index: 5;
+    margin: 0 -16px; padding: 0 16px; background: var(--vip-canvas);
+    box-shadow: inset 0 -1px 0 var(--vip-line);
+  }
+  .vip-l2-tabbtn {
+    flex: 1; border: 0; background: none; cursor: pointer;
+    padding: 11px 0 12px; font: 600 14px var(--vip-sans); color: var(--vip-muted);
+  }
+  .vip-l2-tabbtn-on { color: var(--vip-v2-link, var(--vip-teal)); font-weight: 700; box-shadow: inset 0 -2px 0 currentColor; }
+
+  /* One tab at a time */
+  .vip-l2[data-tab="overview"] [data-l2tab]:not([data-l2tab~="overview"]),
+  .vip-l2[data-tab="quote"] [data-l2tab]:not([data-l2tab~="quote"]),
+  .vip-l2[data-tab="activity"] [data-l2tab]:not([data-l2tab~="activity"]),
+  .vip-l2[data-tab="details"] [data-l2tab]:not([data-l2tab~="details"]) { display: none; }
+}
+.vip-l2-ordervalue .vip-link { color: var(--vip-v2-link, var(--vip-teal)); font-weight: 600; font-size: 13px; }

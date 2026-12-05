@@ -1002,6 +1002,37 @@ the hook.
   two-tap confirm is solid teal with a quiet Cancel. "Sent back later" turns
   rust above 0 (owner's pick; was amber). The head note ("N late · oldest
   first") is `queueHeadNote` in rfqDesk.js, shared by both screens.
+* **Screen 6 — Lead detail, `LeadDetail.jsx`, section 38 (`.vip-l2`):**
+  canvas boards "0A · same cards, finished" (desktop) and "phone P1 · tabs".
+  **Header** (`pageHead`, above both columns): desktop shows avatar, name,
+  subtitle, tags (stage, then status only when it isn't plain "Open lead",
+  then health) and the value on the right; phone shows name, then one strip
+  with Stage / Value / Owner. The value is **Deal value** until the lead is
+  won with an order value, then **Order value** with "booked {date} · quoted
+  ₹x". `OrderValueEdit` (owner, won) moved under it from the old Deal value
+  tile, which is gone — Deal progress has three tiles now (Probability,
+  Close date, Last touch). **Quotes & orders card removed**: the sent date
+  was already on the RFQ card ("Sent to client {date}"), the order value is in
+  the header. Products in scope says "split of the {R1} quote" when the desk
+  has a quote. **Rail** is one People card (deal owner, client, on-site
+  contacts, Site / Source / Created) and one **Details** card: the four
+  sections as summaries with **Edit at every width** — Edit opens the form in
+  `.vip-dd-panel` (side panel at desktop, full screen on a phone), inside the
+  `editsLocked` fieldset. **Phone tabs** (Overview / Quote / Activity /
+  Details; "History" for the RFQ desk; no Details tab for a read-only
+  viewer, who has no rail): every section carries `data-l2tab` and section
+  38 hides the others below 1024px; the tab bar is sticky under the app
+  header. Overview adds a short "Latest" card (`LeadActivityTimeline`'s
+  `limit` + `onShowAll`). **Phone action row replaces the sticky bar and
+  its ⇄**: Call · WhatsApp · Log · More, each by the same flags as before
+  (Call/WhatsApp unless RFQ desk, Log = `canLogActivityHere`, More =
+  `canQuickAct`, opening the same `LeadQuickActions` sheet). **WhatsApp is
+  new and phone-only** (owner, 2026-12-05): `src/lib/whatsapp.js` turns the
+  client's mobile into a `wa.me` link (adds 91 to a 10-digit number); it opens
+  a chat and logs nothing, and shows disabled when the number won't parse.
+  The More sheet now renders in the read-only branch too — a manager on a
+  team lead had a ⇄ button with no sheet behind it. LeadDetail calls
+  `useBrandV2Page()`.
 * **Follow-ups numbers on v2 Todays:** the Follow-ups tile shows ONE number
   (done), with "N still open" in the line under it, like every other tile
   (owner's pick, option D; exec, BDM, owner, manager, coordinator). Home and
@@ -1310,10 +1341,11 @@ mobile widths.
 and their lead are the same record in this app's UI (a confirmed decision,
 not a schema merge — `parties`/`leads` are still separate tables).
 
-Below 1024px the four edit sections collapse into tap-to-expand summary rows
-that push the *same* section component into a full-screen `.vip-dd-panel`,
-and the quick actions / Log activity / Call client controls move into a
-sticky bottom bar. Desktop keeps them inline. See Mobile redesign.
+The four edit sections are summary rows with Edit at every width (brand v2,
+2026-12); Edit pushes the *same* section component into `.vip-dd-panel`. Below
+1024px the page is four tabs and Call · WhatsApp · Log · More sit under the
+header; desktop keeps Log activity, Call client and the quick actions in one
+row under the header. See "Screen 6" in the brand v2 notes.
 
 **Permissions.** `canEdit` = owner, coordinator, or the lead's own exec. The
 coordinator test is the bare role with no team check beside it, deliberately:
@@ -1326,7 +1358,7 @@ lock now lets them set. **`canLogActivityHere` gives a manager "Log activity" on
 (owner's ruling, 2026-10-07 — it used to withhold it). They step in on a visit
 or meeting when a rep needs help, and the activity is the **manager's own**:
 see ActivityLog → "A manager on a team member's lead". One flag, read by the
-desktop row and the mobile bar alike.
+desktop row and the phone action row alike.
 
 **Both mounts of `LeadQuickActions` spread one `quickActionsProps` object.**
 They used to build props separately — the same drift shape that cost a
@@ -1337,8 +1369,9 @@ A bare anchor forces a full document reload in an SPA (re-downloading the
 shell on a poor field connection) and lands on an empty anchor picker.
 "Call client" stays a real `tel:` link — not an in-app route.
 
-**Identity band** — avatar, name (via `leadDisplayName`), a status pill
-(`Customer` once won / `Lost` / `At risk` / `Open lead`, derived, not stored)
+**Identity band** (`pageHead` since brand v2) — avatar, name (via
+`leadDisplayName`), a status pill (`Customer` once won / `Lost` / `At risk` /
+`Open lead`, derived, not stored; v2 hides it while it reads `Open lead`)
 and a health pill from days-since-touch, using `attention.js`'s own
 `STALE_DAYS`/`ATTENTION_DAYS` constants rather than repeating the numbers.
 **`showTouchHealth = isOpen && !isOnHold`** — a won, lost or paused lead
@@ -3249,7 +3282,8 @@ value shown was already produced by an existing query function.
   `.vip-pad-fab-overhang` instead, because the FAB pokes 14px above the bar's
   own top edge and the base padding only cleared the bar.
 * **Lead Detail** collapses its four edit sections into `.vip-detail-row`
-  summary lines derived from already-loaded state (no new fetch); tapping one
+  summary lines derived from already-loaded state (no new fetch) — at every
+  width since brand v2 (screen 6); tapping one
   pushes the *same* section component into a full-screen `.vip-dd-panel`,
   reusing the drill-down's backdrop and panel CSS for a form rather than a
   data view.
