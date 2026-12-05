@@ -4207,6 +4207,22 @@ removing your own login.
 
 ### Outstanding migrations
 
+* **`migration_lead_owner_edits_site_client.sql`** (2026-12-05, **run and
+  verified live the same day** — both policies listed, verify script 0 FAIL /
+  5 PASS as the real test exec; no app change) — the lead's
+  CURRENT owner may edit that lead's site and its client. Before it, `sites`
+  / `parties` UPDATE was creator-or-owner (`discovered_by` / `created_by`),
+  so on a reassigned or imported lead the new owner's Site details and Client
+  details saves matched 0 rows and read "Not found or not yours." (a sales
+  manager couldn't add a pincode). Two new additive `lead_owner_update`
+  policies, nothing existing touched: a site linked to a lead I own
+  (`leads.site_id`), and a party with `party_type = 'client'` that is the
+  main party (`leads.party_id`) of a lead I own. **Architects/firms are
+  deliberately excluded** — one can sit on many leads, so they keep
+  creator-or-owner. Independent of the layered order (new policy names).
+  Verify with `Schema/verify_lead_owner_edits_site_client.sql` (rolls itself
+  back; needs the test exec login): T1–T5.
+
 * **`migration_rfq_replace_waiting.sql`** (2026-11-30, **run by the owner, its
   check returned true; app code deployed the same day**, commit 9e088e8) — a new
   RFQ Raised withdraws the lead's RFQ still at the technical check (see
@@ -4542,7 +4558,9 @@ hiding the UI.
   isolation); INSERT/UPDATE/DELETE owner-only with **no self-update
   exception**, so a sales exec can never set their own role to `owner`.
 * `sites`/`parties` — SELECT team-scoped; UPDATE "own data or owner role"
-  (`discovered_by`/`created_by`); DELETE owner-only.
+  (`discovered_by`/`created_by`), plus (`lead_owner_update`, 2026-12-05) the
+  current owner of a lead linked to the site, or whose main party is that
+  client; DELETE owner-only.
 * `areas`/`site_contacts`/`products` — SELECT/INSERT for any active employee,
   UPDATE/DELETE owner-only (shared master data, no per-row "own" concept).
 * `stage_history`/`lead_owner_history`/`loss_reasons`/`lead_change_log` —
