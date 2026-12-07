@@ -14,6 +14,9 @@ import { SOURCE_TYPE_OPTIONS, SOURCE_TYPE_LABELS } from '../lib/sourceTypeOption
 import { partyTypeLabel } from '../lib/partyTypeOptions'
 import { errorMessage } from '../lib/errorMessage'
 import { isBdm } from '../lib/roles'
+import { useBrandV2Page } from '../hooks/useBrandV2Page'
+import { feedTime } from '../components/LeadFeedRow'
+import { LaIcon } from '../components/LogActivityIcons'
 
 // Which party types the "Other's name" field offers. 'firm' (shown as
 // "architect firm") is scanning-only for now, at the owner's direction — the
@@ -44,7 +47,8 @@ const REFERRER_TYPES_ARCHITECT = ['architect']
 const CAPTURE_SOURCES = ['scanning', 'lixil', 'referral_other', 'referral_architect', 'showroom_walkin']
 const SOURCE_OPTIONS = SOURCE_TYPE_OPTIONS.filter((o) => CAPTURE_SOURCES.includes(o.value))
 
-function LeadQuickCapture() {
+function LeadQuickCapture({ embedded = false }) {
+  useBrandV2Page()
   const { employee } = useAuth()
   const isCoordinator = employee?.role === 'sales_coordinator'
   // A business development manager's lead (BDM.md §3 Leads) is this same
@@ -109,6 +113,8 @@ function LeadQuickCapture() {
   const [submitError, setSubmitError] = useState(null)
   const [warnings, setWarnings] = useState([])
   const [createdLead, setCreatedLead] = useState(null)
+  // When the lead was saved — the success card says "today, 4:30 pm".
+  const [createdAt, setCreatedAt] = useState(null)
 
   useEffect(() => {
     if (!isCoordinator) return
@@ -256,6 +262,7 @@ function LeadQuickCapture() {
     setSubmitError(null)
     setWarnings([])
     setCreatedLead(null)
+    setCreatedAt(null)
   }
 
   // Enter in a text field submits the form. For everyone but a BDM that's the
@@ -484,110 +491,93 @@ function LeadQuickCapture() {
 
     setWarnings(nextWarnings)
     setSubmitting(false)
+    setCreatedAt(new Date().toISOString())
     setCreatedLead(lead)
   }
 
+  // The title the two states share. A BDM's "+ New" draws its own ("New" and
+  // the Lead / Architect switch, BdmNew.jsx), so this form skips it there.
+  const titleBlock = !embedded && (
+    <div className="vip-nl-titleblock">
+      <h1 className="vip-nl-title">New lead</h1>
+      {!createdLead && <div className="vip-nl-sub">Required fields are marked *</div>}
+    </div>
+  )
+
   if (createdLead) {
+    const anchorName =
+      clientParty?.name ??
+      (isScanning && siteNickname.trim() ? siteNickname.trim() : null) ??
+      resolvedReferralFrom?.name ??
+      otherParty?.name ??
+      null
+    const doneSub = [anchorName, createdAt ? `today, ${feedTime(createdAt)}` : null].filter(Boolean).join(' · ')
+    const facts = [
+      ['Lead ID', <Link key="id" to={`/leads/${createdLead.id}`}>{createdLead.id}</Link>],
+      ['Source', SOURCE_TYPE_LABELS[createdLead.source_type]],
+      createdLead.office_territory && ['Territory', territoryLabel(createdLead.office_territory)],
+      clientParty && ['Client', clientParty.name],
+      resolvedReferralFrom &&
+        ['Referral from', `${resolvedReferralFrom.name}${resolvedReferralFrom._isEmployee ? ' (employee)' : ''}`],
+      architectParty && firmParty && ['Firm', firmParty.name],
+      otherParty && ['Other', otherParty.name],
+      isScanning && siteNickname && ['Site', siteNickname],
+      resolvedSiteStage && ['Site stage', resolvedSiteStage],
+      isLixilHandoff &&
+        callNotes.trim() && ['Call notes', `Saved — ${forExec?.name ?? 'the exec'} will see this and be notified.`],
+      isBdmUser && [
+        'Joinery received',
+        createdLead.current_stage === 'joinery_follow_up' ? 'Yes — started at Joinery follow-up' : 'No',
+      ],
+      isBdmUser && bdmRemark.trim() && ['Remark', bdmRemark.trim()],
+    ].filter(Boolean)
     return (
-      <div className="vip-card vip-narrow">
-        <p className="vip-success" role="status" aria-live="polite" style={{ fontSize: 15, fontWeight: 600 }}>
-          {!isBdmUser
-            ? 'Lead captured.'
-            : createdLead.owner_employee_id == null
-              ? 'Lead sent to the owner.'
-              : "Lead captured — it's yours to work."}
-        </p>
-        {isBdmUser && createdLead.owner_employee_id == null && (
-          <p className="vip-form-note" style={{ marginTop: 0 }}>
-            The owner has been notified and will assign it to a sales executive. You'll see it under Handed over on
-            your Dashboard once they do.
-          </p>
-        )}
-        <div className="vip-facts" style={{ borderTop: 'none', paddingTop: 0 }}>
-          <div>
-            <div className="vip-fact-label">Lead ID</div>
-            <div className="vip-fact-value">
-              <Link to={`/leads/${createdLead.id}`}>{createdLead.id}</Link>
+      <div className="vip-nl">
+        {titleBlock}
+        <div className="vip-card vip-nl-done">
+          <div className="vip-nl-done-top" role="status" aria-live="polite">
+            <span className="vip-nl-done-ic">
+              <LaIcon name="check" size={26} strokeWidth={2.4} />
+            </span>
+            <div className="vip-nl-done-t">
+              {!isBdmUser
+                ? 'Lead captured'
+                : createdLead.owner_employee_id == null
+                  ? 'Lead sent to the owner'
+                  : 'Lead captured — it’s yours to work'}
             </div>
+            {doneSub && <div className="vip-nl-done-s">{doneSub}</div>}
           </div>
+          {isBdmUser && createdLead.owner_employee_id == null && (
+            <p className="vip-nl-done-note">
+              The owner has been notified and will assign it to a sales executive. You&apos;ll see it under Handed over
+              on your Dashboard once they do.
+            </p>
+          )}
           <div>
-            <div className="vip-fact-label">Source</div>
-            <div className="vip-fact-value">{SOURCE_TYPE_LABELS[createdLead.source_type]}</div>
+            {facts.map(([k, v]) => (
+              <div key={k} className="vip-nl-fact">
+                <span className="vip-nl-fact-k">{k}</span>
+                <span className="vip-nl-fact-v">{v}</span>
+              </div>
+            ))}
           </div>
-          {createdLead.office_territory && (
-            <div>
-              <div className="vip-fact-label">Territory</div>
-              <div className="vip-fact-value">{territoryLabel(createdLead.office_territory)}</div>
-            </div>
-          )}
-          {clientParty && (
-            <div>
-              <div className="vip-fact-label">Client</div>
-              <div className="vip-fact-value">{clientParty.name}</div>
-            </div>
-          )}
-          {resolvedReferralFrom && (
-            <div>
-              <div className="vip-fact-label">Referral from</div>
-              <div className="vip-fact-value">
-                {resolvedReferralFrom.name}
-                {resolvedReferralFrom._isEmployee ? ' (employee)' : ''}
-              </div>
-            </div>
-          )}
-          {architectParty && firmParty && (
-            <div>
-              <div className="vip-fact-label">Firm</div>
-              <div className="vip-fact-value">{firmParty.name}</div>
-            </div>
-          )}
-          {otherParty && (
-            <div>
-              <div className="vip-fact-label">Other</div>
-              <div className="vip-fact-value">{otherParty.name}</div>
-            </div>
-          )}
-          {isScanning && siteNickname && (
-            <div>
-              <div className="vip-fact-label">Site</div>
-              <div className="vip-fact-value">{siteNickname}</div>
-            </div>
-          )}
-          {resolvedSiteStage && (
-            <div>
-              <div className="vip-fact-label">Site stage</div>
-              <div className="vip-fact-value">{resolvedSiteStage}</div>
-            </div>
-          )}
-          {isLixilHandoff && callNotes.trim() && (
-            <div>
-              <div className="vip-fact-label">Call notes</div>
-              <div className="vip-fact-value">Saved — {forExec?.name ?? 'the exec'} will see this and be notified.</div>
-            </div>
-          )}
-          {isBdmUser && (
-            <div>
-              <div className="vip-fact-label">Joinery received</div>
-              <div className="vip-fact-value">
-                {createdLead.current_stage === 'joinery_follow_up' ? 'Yes — started at Joinery follow-up' : 'No'}
-              </div>
-            </div>
-          )}
-          {isBdmUser && bdmRemark.trim() && (
-            <div>
-              <div className="vip-fact-label">Remark</div>
-              <div className="vip-fact-value">{bdmRemark.trim()}</div>
-            </div>
-          )}
+          {warnings.map((w) => (
+            <p key={w} className="vip-error" role="alert">
+              {w}
+            </p>
+          ))}
+          <div className="vip-nl-done-btns">
+            <Link className="vip-btn vip-nl-btn-tint" to={`/leads/${createdLead.id}`}>
+              <LaIcon name="chev" size={15} />
+              Open the lead
+            </Link>
+            <button type="button" className="vip-btn vip-nl-btn-quiet" onClick={resetForm}>
+              <LaIcon name="plus" size={15} />
+              Add another
+            </button>
+          </div>
         </div>
-        {warnings.map((w) => (
-          <p key={w} className="vip-error" role="alert">
-            {w}
-          </p>
-        ))}
-        <button type="button" className="vip-btn vip-btn-secondary vip-btn-sm" onClick={resetForm}>
-          Capture another lead
-        </button>
       </div>
     )
   }
@@ -601,7 +591,7 @@ function LeadQuickCapture() {
     <PartySearchOrCreate
       key={architectParty.id ?? architectParty.name}
       label="Firm"
-      hint={`optional, saved against ${architectParty.name}`}
+      hint={`optional · saved against ${architectParty.name}`}
       defaultPartyType="firm"
       typeOptions={['firm']}
       deferCreate
@@ -611,339 +601,330 @@ function LeadQuickCapture() {
     />
   )
 
+  const dupNote = 'Duplicate check runs on the name and mobile you type. Pick the existing record if it shows up.'
+
+  // Choice buttons: plain text, a wrapping row, the picked one in tint
+  // (screen 8's boards). aria-pressed rather than a radio group so the existing
+  // tap behaviour is untouched.
+  const choice = (opt, picked, onPick) => (
+    <button
+      key={opt.value}
+      type="button"
+      className={picked ? 'vip-nl-opt vip-nl-opt-on' : 'vip-nl-opt'}
+      aria-pressed={picked}
+      onClick={onPick}
+    >
+      {opt.label}
+    </button>
+  )
+
   return (
-    <form className="vip-form vip-narrow vip-pad-sticky-footer" onSubmit={handleSubmit}>
+    <form className="vip-nl vip-pad-sticky-footer" onSubmit={handleSubmit}>
+      {titleBlock}
+
       {isCoordinator && (
-        <label className="vip-field">
-          Who is this for? *
-          {teamExecsLoaded && teamExecs.length === 0 ? (
-            <p className="vip-form-note">You have no sales executives assigned to you yet.</p>
-          ) : (
-            <select
-              className="vip-select"
-              value={forExec?.id ?? ''}
-              onChange={(e) => setForExec(teamExecs.find((ex) => String(ex.id) === e.target.value) ?? null)}
-            >
-              <option value="">{teamExecsLoaded ? '— Select an exec —' : 'Loading your team…'}</option>
-              {teamExecs.map((ex) => (
-                <option key={ex.id} value={ex.id}>
-                  {ex.name}
-                </option>
-              ))}
-            </select>
-          )}
-        </label>
-      )}
-
-      {/* Source first — the only required field, see the mobile handoff's
-          reordering rationale (README's New Lead section). */}
-      <div className="vip-stack-s">
-        <div className="vip-field-label">Where from *</div>
-        {/* .vip-choice-grid-5, NOT .vip-choice-grid — five options don't
-            divide the latter's 2- and 4-column tracks, so the fifth would sit
-            as an orphan half (phone) or quarter (desktop) button. Applied
-            alone, like every grid in this family: pairing two of them puts two
-            `display` declarations on one element at equal specificity. */}
-        <div className="vip-choice-grid-5" role="group" aria-label="Where from">
-          {SOURCE_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              className={sourceType === opt.value ? 'vip-choice vip-active' : 'vip-choice'}
-              onClick={() => selectSource(opt.value)}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Coordinator + Lixil only: the call already happened on the
-          external Excel CRM before this lead is ever created here, so this
-          is capturing what was said, not planning what to say. Optional —
-          a coordinator with nothing worth passing on just leaves it blank.
-          Becomes this lead's first LeadRemarks row on save, and is what the
-          exec sees alongside the "new Lixil lead" notification. */}
-      {isLixilHandoff && (
-        <label className="vip-field">
-          Call notes <span className="vip-field-hint">optional — what came up on the call, for {forExec?.name ?? 'the exec'}</span>
-          <textarea
-            className="vip-textarea"
-            rows={3}
-            value={callNotes}
-            onChange={(e) => setCallNotes(e.target.value)}
-            placeholder="e.g. Spoke to Mr. Sharma, interested in casement windows for a new build, budget ~4L, prefers evening calls"
-          />
-        </label>
-      )}
-
-      {/* Territory is asked for every source, not just scanning — a lead has
-          both a source and an office, and they're independent facts. Its own
-          row rather than folded into "Where from" for that reason.
-
-          .vip-choice-grid-5, NOT .vip-choice-grid — TERRITORY_OPTIONS grew a
-          fifth value ('others') alongside the four named offices, the same
-          5-option case the source tap-select above already needed its own
-          class for. Applied alone, same cascade-trap reasoning as always. */}
-      <div className="vip-stack-s">
-        <div className="vip-field-label">Office territory *</div>
-        <div className="vip-choice-grid-5" role="group" aria-label="Office territory">
-          {TERRITORY_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              className={officeTerritory === opt.value ? 'vip-choice vip-active' : 'vip-choice'}
-              onClick={() => setOfficeTerritory(opt.value)}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Required only on a walk-in, where it's the lead's one anchor. The
-          marker is a marker: canSubmit above does the enforcing. */}
-      <PartySearchOrCreate
-        label="Client name"
-        required={isWalkIn}
-        defaultPartyType="client"
-        typeOptions={['client']}
-        deferCreate
-        onSelect={setClientParty}
-        createdByEmployeeId={creatorEmployeeId}
-      />
-
-      {asksAddress && (
-        <label className="vip-field">
-          Address <span className="vip-field-hint">optional, saved as this site's address</span>
-          <input
-            className="vip-input"
-            value={siteAddress}
-            onChange={(e) => setSiteAddress(e.target.value)}
-            placeholder="e.g. H.No 42, Sarabha Nagar"
-          />
-        </label>
-      )}
-
-      {/* Both referral sources ask who sent the lead. On an architect
-          referral there's no real choice to make — the referrer is always
-          an outside architect — so it renders PartySearchOrCreate directly,
-          exactly as it always has, own internal label and all.
-
-          A general referral asks the TYPE first: a plain <select> right
-          under the field's own label, offering the same client/builder/
-          pmc/other REFERRER_TYPES as before plus one more value, Employee
-          — before any name is typed, not after. Whatever's chosen decides
-          which picker renders below it: Employee swaps in
-          EmployeeSearchSelect (search-only, no create, no mobile number
-          asked); anything else renders PartySearchOrCreate locked to that
-          one type (typeOptions has a single value, so its own internal
-          Type field never shows) — the familiar name-then-mobile
-          search-or-create flow, unchanged. handleSubmit routes an Employee
-          pick to referred_by_employee_id instead of referred_by_party_id. */}
-      {isReferral && isArchReferral && (
-        <PartySearchOrCreate
-          key={sourceType}
-          label="Referral from"
-          required
-          defaultPartyType="architect"
-          typeOptions={REFERRER_TYPES_ARCHITECT}
-          deferCreate
-          onSelect={setReferralFrom}
-          createdByEmployeeId={creatorEmployeeId}
-        />
-      )}
-      {isReferral && !isArchReferral && (
-        <div className="vip-stack-s">
+        <div className="vip-card vip-nl-card">
           <label className="vip-field">
-            Referral from *
-            <select
-              className="vip-select"
-              value={referrerType}
-              onChange={(e) => selectReferrerType(e.target.value)}
-            >
-              {REFERRER_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {partyTypeLabel(type)}
-                </option>
-              ))}
-              <option value="employee">Employee</option>
-            </select>
+            Who is this for? *
+            {teamExecsLoaded && teamExecs.length === 0 ? (
+              <p className="vip-form-note">You have no sales executives assigned to you yet.</p>
+            ) : (
+              <select
+                className="vip-select"
+                value={forExec?.id ?? ''}
+                onChange={(e) => setForExec(teamExecs.find((ex) => String(ex.id) === e.target.value) ?? null)}
+              >
+                <option value="">{teamExecsLoaded ? '— Select an exec —' : 'Loading your team…'}</option>
+                {teamExecs.map((ex) => (
+                  <option key={ex.id} value={ex.id}>
+                    {ex.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </label>
-          {/* key={referrerType} remounts whichever picker is showing when
-              the type changes: a party or employee already selected under
-              one type isn't valid under another. selectReferrerType()
-              clears the parent's own copy for the same reason. */}
-          {referrerType === 'employee' ? (
-            <EmployeeSearchSelect key={referrerType} onSelect={setReferralFrom} />
-          ) : (
-            <PartySearchOrCreate
-              key={referrerType}
-              label=""
-              srOnlyLabel="Referrer name"
-              defaultPartyType={referrerType}
-              typeOptions={[referrerType]}
-              deferCreate
-              onSelect={setReferralFrom}
-              createdByEmployeeId={creatorEmployeeId}
-            />
-          )}
         </div>
       )}
 
-      {/* The firm sits directly under whichever field produced the architect
-          — the referrer here, "Other's name" further down. Only one of those
-          two can be an architect at a time (see architectParty), so exactly
-          one of these renders. */}
-      {isArchReferral && firmField}
+      {/* The two choices that decide the rest of the form sit together in the
+          first card — source first (the only field every lead needs), then the
+          office. Territory is asked for every source, not just scanning: a lead
+          has both a source and an office, and they're independent facts. */}
+      <div className="vip-card vip-nl-card">
+        <div className="vip-nl-grp">
+          <div className="vip-field-label">Where from *</div>
+          <div className="vip-nl-opts" role="group" aria-label="Where from">
+            {SOURCE_OPTIONS.map((opt) => choice(opt, sourceType === opt.value, () => selectSource(opt.value)))}
+          </div>
+        </div>
+        <div className="vip-nl-grp">
+          <div className="vip-field-label">Office territory *</div>
+          <div className="vip-nl-opts" role="group" aria-label="Office territory">
+            {TERRITORY_OPTIONS.map((opt) =>
+              choice(opt, officeTerritory === opt.value, () => setOfficeTerritory(opt.value))
+            )}
+          </div>
+        </div>
+      </div>
 
-      {/* Scanning-only: a rep who walked past a site can describe it, while a
-          Lixil or referral lead arrives as a phone call about a site nobody
-          has seen. The site row itself is still created for every lead (see
-          handleSubmit) — it's just unnamed until Lead Detail fills it in. */}
-      {isScanning && (
-        <label className="vip-field">
-          Site nickname
-          <input
-            className="vip-input"
-            value={siteNickname}
-            onChange={(e) => setSiteNickname(e.target.value)}
-            placeholder="e.g. site in front of Verka factory in Sarabha Nagar"
-          />
-        </label>
-      )}
+      <div className="vip-card vip-nl-card">
+        {/* Coordinator + Lixil only: the call already happened on the
+            external Excel CRM before this lead is ever created here, so this
+            is capturing what was said, not planning what to say. Optional —
+            a coordinator with nothing worth passing on just leaves it blank.
+            Becomes this lead's first LeadRemarks row on save, and is what the
+            exec sees alongside the "new Lixil lead" notification. */}
+        {isLixilHandoff && (
+          <label className="vip-field">
+            Call notes <span className="vip-field-hint">optional · what came up on the call, for {forExec?.name ?? 'the exec'}</span>
+            <textarea
+              className="vip-textarea"
+              rows={3}
+              value={callNotes}
+              onChange={(e) => setCallNotes(e.target.value)}
+              placeholder="e.g. Spoke to Mr. Sharma, interested in casement windows for a new build, budget ~4L, prefers evening calls"
+            />
+          </label>
+        )}
 
-      {/* Scanning-only and required: a rep standing at a site they just
-          scanned can see what stage it's at, which is the whole point of
-          asking here rather than waiting for the first Site Visit. A CLOSED
-          list off the one shared SITE_STAGE_OPTIONS — the "Other…" option and
-          its free-text "Describe stage" box were removed 2026-09-09 (the
-          owner's ruling: it "only brings ambiguity"; a rep must pick one of
-          the five). Do NOT restore them here: one free-typed stage is enough
-          to re-fragment Dashboard's "Leads by site stage" card and to put a
-          value in the column that All Leads' Site stage filter cannot offer.
-          Lead Detail's Site details and Log Activity's Site Visit still have
-          their own hatches — that was left as a separate decision, not an
-          oversight. */}
-      {isScanning && (
-        <label className="vip-field">
-          Site stage *
-          <select className="vip-select" value={siteStage} onChange={(e) => setSiteStage(e.target.value)}>
-            <option value="">— Select a stage —</option>
-            {SITE_STAGE_OPTIONS.map((stage) => (
-              <option key={stage} value={stage}>
-                {stage}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-
-      {/* On an architect referral the label drops "architect" along with the
-          type — the architect is the referrer above, and a field still
-          offering them here would read as a second place to put the same
-          person. PartySearchOrCreate clamps defaultPartyType into whatever
-          list is offered, so 'architect' falling out of range is handled. */}
-      {!isWalkIn && (
+        {/* Required only on a walk-in, where it's the lead's one anchor. The
+            marker is a marker: canSubmit above does the enforcing. */}
         <PartySearchOrCreate
-          label={
-            isArchReferral
-              ? "Other's name (builder / PMC / anyone else)"
-              : "Other's name (architect / PMC / anyone else)"
-          }
-          defaultPartyType="architect"
-          typeOptions={
-            isScanning
-              ? OTHER_PARTY_TYPES_SCANNING
-              : isArchReferral
-                ? OTHER_PARTY_TYPES_ARCH_REFERRAL
-                : OTHER_PARTY_TYPES
-          }
+          label="Client name"
+          srOnlyLabel="Client"
+          required={isWalkIn}
+          labelWhenSelected
+          defaultPartyType="client"
+          typeOptions={['client']}
           deferCreate
-          onSelect={setOtherParty}
+          onSelect={setClientParty}
           createdByEmployeeId={creatorEmployeeId}
         />
-      )}
 
-      {/* firmField is already null on a walk-in (it needs an architect, and
-          neither field that can produce one renders), so this needs no gate. */}
-      {!isArchReferral && firmField}
+        {asksAddress && (
+          <label className="vip-field">
+            Address <span className="vip-field-hint">optional · saved as this site&apos;s address</span>
+            <input
+              className="vip-input"
+              value={siteAddress}
+              onChange={(e) => setSiteAddress(e.target.value)}
+              placeholder="e.g. H.No 42, Sarabha Nagar"
+            />
+          </label>
+        )}
 
-      {/* BDM only, last on the form: the two things the BDM brings from the
-          architect meeting that nobody else captures. Joinery is required and
-          pre-selects nothing (see joineryReceived). .vip-choice-row, not
-          .vip-choice-grid — two options split evenly. */}
-      {isBdmUser && (
-        <div className="vip-stack-s">
-          <div className="vip-field-label" id="vip-joinery-label">
-            Joinery received? *
-          </div>
-          <div className="vip-choice-row" role="group" aria-labelledby="vip-joinery-label">
-            {[
-              [true, 'Yes'],
-              [false, 'No'],
-            ].map(([value, label]) => (
-              <button
-                key={label}
-                type="button"
-                className={joineryReceived === value ? 'vip-choice vip-active' : 'vip-choice'}
-                aria-pressed={joineryReceived === value}
-                onClick={() => setJoineryReceived(value)}
+        {/* Both referral sources ask who sent the lead. On an architect
+            referral there's no real choice to make — the referrer is always
+            an outside architect — so it renders PartySearchOrCreate directly.
+
+            A general referral asks the TYPE first: a plain <select> right
+            under the field's own label, offering the same client/builder/
+            pmc/other REFERRER_TYPES as before plus one more value, Employee
+            — before any name is typed, not after. Whatever's chosen decides
+            which picker renders below it: Employee swaps in
+            EmployeeSearchSelect (search-only, no create, no mobile number
+            asked); anything else renders PartySearchOrCreate locked to that
+            one type (typeOptions has a single value, so its own internal
+            Type field never shows) — the familiar name-then-mobile
+            search-or-create flow, unchanged. saveLead routes an Employee
+            pick to referred_by_employee_id instead of referred_by_party_id. */}
+        {isReferral && isArchReferral && (
+          <PartySearchOrCreate
+            key={sourceType}
+            label="Referral from"
+            hint="an architect"
+            required
+            labelWhenSelected
+            defaultPartyType="architect"
+            typeOptions={REFERRER_TYPES_ARCHITECT}
+            deferCreate
+            onSelect={setReferralFrom}
+            createdByEmployeeId={creatorEmployeeId}
+          />
+        )}
+        {isReferral && !isArchReferral && (
+          <div className="vip-stack-s">
+            <label className="vip-field">
+              Referral from *
+              <select
+                className="vip-select"
+                value={referrerType}
+                onChange={(e) => selectReferrerType(e.target.value)}
               >
-                {label}
-              </button>
-            ))}
+                {REFERRER_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {partyTypeLabel(type)}
+                  </option>
+                ))}
+                <option value="employee">Employee</option>
+              </select>
+            </label>
+            {/* key={referrerType} remounts whichever picker is showing when
+                the type changes: a party or employee already selected under
+                one type isn't valid under another. selectReferrerType()
+                clears the parent's own copy for the same reason. */}
+            {referrerType === 'employee' ? (
+              <EmployeeSearchSelect key={referrerType} onSelect={setReferralFrom} />
+            ) : (
+              <PartySearchOrCreate
+                key={referrerType}
+                label="Referrer's name"
+                srOnlyLabel="Referrer name"
+                labelWhenSelected
+                defaultPartyType={referrerType}
+                typeOptions={[referrerType]}
+                deferCreate
+                onSelect={setReferralFrom}
+                createdByEmployeeId={creatorEmployeeId}
+              />
+            )}
           </div>
-          {joineryReceived === true && (
-            <p className="vip-form-note" style={{ margin: 0 }}>
-              The lead will start at Joinery follow-up.
-            </p>
+        )}
+
+        {/* The firm sits directly under whichever field produced the architect
+            — the referrer here, "Other's name" further down. Only one of those
+            two can be an architect at a time (see architectParty), so exactly
+            one of these renders. */}
+        {isArchReferral && firmField}
+
+        {/* Scanning-only: a rep who walked past a site can describe it, while a
+            Lixil or referral lead arrives as a phone call about a site nobody
+            has seen. The site row itself is still created for every lead (see
+            saveLead) — it's just unnamed until Lead Detail fills it in.
+
+            Site stage is scanning-only and required too: a rep standing at a
+            site they just scanned can see what stage it's at. A CLOSED list
+            off the one shared SITE_STAGE_OPTIONS — the "Other…" option and its
+            free-text "Describe stage" box were removed 2026-09-09 (the owner's
+            ruling: it "only brings ambiguity"; a rep must pick one of the
+            five). Do NOT restore them here: one free-typed stage is enough to
+            re-fragment Dashboard's "Leads by site stage" card and to put a
+            value in the column that All Leads' Site stage filter cannot offer.
+            Lead Detail's Site details and Log Activity's Site Visit still have
+            their own hatches — that was left as a separate decision, not an
+            oversight. The two sit side by side on desktop (.vip-nl-pair). */}
+        {isScanning && (
+          <div className="vip-nl-pair">
+            <label className="vip-field">
+              Site nickname
+              <input
+                className="vip-input"
+                value={siteNickname}
+                onChange={(e) => setSiteNickname(e.target.value)}
+                placeholder="e.g. site in front of Verka factory in Sarabha Nagar"
+              />
+            </label>
+            <label className="vip-field">
+              Site stage *
+              <select className="vip-select" value={siteStage} onChange={(e) => setSiteStage(e.target.value)}>
+                <option value="">— Select a stage —</option>
+                {SITE_STAGE_OPTIONS.map((stage) => (
+                  <option key={stage} value={stage}>
+                    {stage}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        )}
+
+        {/* On an architect referral the label drops "architect" along with the
+            type — the architect is the referrer above, and a field still
+            offering them here would read as a second place to put the same
+            person. PartySearchOrCreate clamps defaultPartyType into whatever
+            list is offered, so 'architect' falling out of range is handled. */}
+        {!isWalkIn && (
+          <PartySearchOrCreate
+            label={
+              isArchReferral
+                ? "Other's name (builder / PMC / anyone else)"
+                : "Other's name (architect / PMC / anyone else)"
+            }
+            labelWhenSelected
+            defaultPartyType="architect"
+            typeOptions={
+              isScanning
+                ? OTHER_PARTY_TYPES_SCANNING
+                : isArchReferral
+                  ? OTHER_PARTY_TYPES_ARCH_REFERRAL
+                  : OTHER_PARTY_TYPES
+            }
+            deferCreate
+            onSelect={setOtherParty}
+            createdByEmployeeId={creatorEmployeeId}
+          />
+        )}
+
+        {/* firmField is already null on a walk-in (it needs an architect, and
+            neither field that can produce one renders), so this needs no gate. */}
+        {!isArchReferral && firmField}
+
+        {/* BDM only, last on the form: the two things the BDM brings from the
+            architect meeting that nobody else captures. Joinery is required and
+            pre-selects nothing (see joineryReceived). */}
+        {isBdmUser && (
+          <div className="vip-nl-grp">
+            <div className="vip-field-label" id="vip-joinery-label">
+              Joinery received? *
+            </div>
+            <div className="vip-nl-opts vip-nl-yn" role="group" aria-labelledby="vip-joinery-label">
+              {[
+                [true, 'Yes'],
+                [false, 'No'],
+              ].map(([value, label]) =>
+                choice({ value, label }, joineryReceived === value, () => setJoineryReceived(value))
+              )}
+            </div>
+            {joineryReceived === true && <p className="vip-nl-hint">The lead will start at Joinery follow-up.</p>}
+          </div>
+        )}
+        {isBdmUser && (
+          <label className="vip-field">
+            Remark <span className="vip-field-hint">optional · what came up with the architect, for the owner and the exec</span>
+            <textarea
+              className="vip-textarea"
+              rows={3}
+              value={bdmRemark}
+              onChange={(e) => setBdmRemark(e.target.value)}
+              placeholder="e.g. Ar. Mehta's client, 3-storey house in Model Town, drawings shared, wants a quote this month"
+            />
+          </label>
+        )}
+
+        {submitError && <p className="vip-error" role="alert">{submitError}</p>}
+
+        {/* The note sits under the card on a phone and inside it on desktop —
+            as drawn — so it is rendered once for each. */}
+        <div className="vip-form-note vip-only-desktop">{dupNote}</div>
+
+        {/* A BDM's footer asks the last question itself (owner's ruling): the
+            button pressed decides who works the lead, so there's no separate
+            field to forget. Both are type="button" — see handleSubmit. Pinned
+            above the bottom of the screen on a phone; closes the card on
+            desktop. */}
+        <div className="vip-sticky-footer vip-nl-foot">
+          {isBdmUser ? (
+            <div className="vip-btn-row">
+              <button
+                className="vip-btn vip-btn-secondary"
+                type="button"
+                disabled={!canSubmit}
+                onClick={() => saveLead('self')}
+              >
+                {submitting && submitMode === 'self' ? 'Saving…' : 'Work it myself'}
+              </button>
+              <button className="vip-btn" type="button" disabled={!canSubmit} onClick={() => saveLead('pool')}>
+                {submitting && submitMode === 'pool' ? 'Sending…' : 'Send to owner'}
+              </button>
+            </div>
+          ) : (
+            <button className="vip-btn" type="submit" disabled={!canSubmit}>
+              {submitting ? 'Saving…' : 'Save lead'}
+            </button>
           )}
         </div>
-      )}
-      {isBdmUser && (
-        <label className="vip-field">
-          Remark <span className="vip-field-hint">optional — what came up with the architect, for the owner and the exec</span>
-          <textarea
-            className="vip-textarea"
-            rows={3}
-            value={bdmRemark}
-            onChange={(e) => setBdmRemark(e.target.value)}
-            placeholder="e.g. Ar. Mehta's client, 3-storey house in Model Town, drawings shared, wants a quote this month"
-          />
-        </label>
-      )}
-
-      {submitError && <p className="vip-error" role="alert">{submitError}</p>}
-
-      <div className="vip-form-note">
-        Duplicate check runs on the name and mobile you type. Pick the existing record if it shows up.
       </div>
-
-      {/* A BDM's footer asks the last question itself (owner's ruling): the
-          button pressed decides who works the lead, so there's no separate
-          field to forget. Both are type="button" — see handleSubmit. */}
-      <div className="vip-sticky-footer">
-        {isBdmUser ? (
-          <div className="vip-btn-row">
-            <button
-              className="vip-btn vip-btn-secondary"
-              type="button"
-              disabled={!canSubmit}
-              onClick={() => saveLead('self')}
-            >
-              {submitting && submitMode === 'self' ? 'Saving…' : 'Work it myself'}
-            </button>
-            <button className="vip-btn" type="button" disabled={!canSubmit} onClick={() => saveLead('pool')}>
-              {submitting && submitMode === 'pool' ? 'Sending…' : 'Send to owner'}
-            </button>
-          </div>
-        ) : (
-          <button className="vip-btn" type="submit" disabled={!canSubmit}>
-            {submitting ? 'Saving…' : 'Save lead'}
-          </button>
-        )}
-      </div>
+      <div className="vip-form-note vip-nl-dup vip-only-mobile">{dupNote}</div>
     </form>
   )
 }

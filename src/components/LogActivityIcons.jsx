@@ -66,6 +66,7 @@ const ICONS = {
     </>
   ),
   back: <path d="M15 5l-7 7 7 7" />,
+  chev: <path d="M9 6l6 6-6 6" />,
   plus: <path d="M12 5v14M5 12h14" />,
   check: <path d="M5 12.5 10 17 19 7" />,
 }

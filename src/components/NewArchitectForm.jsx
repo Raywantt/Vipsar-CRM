@@ -7,6 +7,8 @@ import NumPadInput from './NumPadInput'
 import { PARTY_COLUMNS, attachFirms, materializePartyDraft } from '../lib/partyQueries'
 import { partyTypeLabel } from '../lib/partyTypeOptions'
 import { errorMessage } from '../lib/errorMessage'
+import { useBrandV2Page } from '../hooks/useBrandV2Page'
+import { LaIcon } from './LogActivityIcons'
 
 // The Architect half of a business development manager's "+ New" (BDM.md §3
 // Architects). Owner's rulings:
@@ -32,6 +34,7 @@ function portfolioLabel(party, viewerId) {
 }
 
 function NewArchitectForm() {
+  useBrandV2Page()
   const { employee } = useAuth()
 
   const [name, setName] = useState('')
@@ -142,126 +145,138 @@ function NewArchitectForm() {
   }
 
   if (created) {
+    const facts = [
+      ['Name', created.name],
+      ['Mobile', created.mobile],
+      ['Firm', created.firm?.name ?? '—'],
+    ]
     return (
-      <div className="vip-card">
-        <p className="vip-success" role="status" aria-live="polite" style={{ fontSize: 15, fontWeight: 600 }}>
-          {created.bdm_employee_id === employee?.id ? 'Architect added to your portfolio.' : 'Architect added.'}
-        </p>
-        <div className="vip-facts" style={{ borderTop: 'none', paddingTop: 0 }}>
-          <div>
-            <div className="vip-fact-label">Name</div>
-            <div className="vip-fact-value">{created.name}</div>
+      <div className="vip-nl">
+        <div className="vip-card vip-nl-done">
+          <div className="vip-nl-done-top" role="status" aria-live="polite">
+            <span className="vip-nl-done-ic">
+              <LaIcon name="check" size={26} strokeWidth={2.4} />
+            </span>
+            <div className="vip-nl-done-t">
+              {created.bdm_employee_id === employee?.id ? 'Architect added to your portfolio' : 'Architect added'}
+            </div>
           </div>
           <div>
-            <div className="vip-fact-label">Mobile</div>
-            <div className="vip-fact-value vip-mono">{created.mobile}</div>
+            {facts.map(([k, v]) => (
+              <div key={k} className="vip-nl-fact">
+                <span className="vip-nl-fact-k">{k}</span>
+                <span className="vip-nl-fact-v">{v}</span>
+              </div>
+            ))}
           </div>
-          <div>
-            <div className="vip-fact-label">Firm</div>
-            <div className="vip-fact-value">{created.firm?.name ?? '—'}</div>
+          <div className="vip-nl-done-btns">
+            <button type="button" className="vip-btn vip-nl-btn-quiet" onClick={resetForm}>
+              <LaIcon name="plus" size={15} />
+              Add another architect
+            </button>
           </div>
         </div>
-        <button type="button" className="vip-btn vip-btn-secondary vip-btn-sm" onClick={resetForm}>
-          Add another architect
-        </button>
       </div>
     )
   }
 
   return (
-    <form className="vip-form vip-pad-sticky-footer" onSubmit={handleSave}>
-      <label className="vip-field">
-        Architect name *
-        <input
-          className="vip-input"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          autoComplete="off"
-          placeholder="e.g. Ar. Rohit Mehta"
-        />
-      </label>
-
-      <label className="vip-field">
-        Mobile *
-        <NumPadInput
-          variant="integer"
-          label="Mobile"
-          type="text"
-          maxLength={10}
-          value={mobile}
-          onChange={(e) => setMobile(e.target.value)}
-        />
-      </label>
-      {mobile && !mobileComplete && <p className="vip-form-note vip-arch-note">A mobile number is 10 digits.</p>}
-      {mobileComplete && !checkDone && !checkError && <p className="vip-form-note vip-arch-note">Checking this number…</p>}
-      {checkError && (
-        <p className="vip-error" role="alert">
-          Couldn't check this number: {checkError}
-        </p>
-      )}
-
-      {architectMatches.length > 0 && (
-        <div className="vip-arch-exists" role="alert">
-          <div className="vip-arch-exists-title">This architect is already in the CRM</div>
-          {architectMatches.map((p) => (
-            <div key={p.id} className="vip-arch-exists-row">
-              <span className="vip-arch-exists-name">{p.name}</span>
-              <span className="vip-arch-exists-meta">
-                {[firmLabel(p), p.mobile, portfolioLabel(p, employee?.id)].filter(Boolean).join(' · ')}
-              </span>
-            </div>
-          ))}
-          <p className="vip-form-note" style={{ margin: 0 }}>
-            Use this record when you enter their leads — the same number can't be added twice.
-          </p>
-        </div>
-      )}
-      {architectMatches.length === 0 && otherMatches.length > 0 && (
-        <p className="vip-form-note vip-arch-note">
-          This number is also saved for{' '}
-          {otherMatches.map((p) => `${p.name} (${partyTypeLabel(p.party_type)})`).join(', ')}. You can still add the
-          architect.
-        </p>
-      )}
-
-      <PartySearchOrCreate
-        key={firmPickerKey}
-        label="Firm"
-        hint="optional — the practice they work under"
-        defaultPartyType="firm"
-        typeOptions={['firm']}
-        deferCreate
-        onSelect={(party) => {
-          setFirm(party)
-          if (!party?._isNewPartyDraft) setFirmAddress('')
-        }}
-        createdByEmployeeId={employee?.id}
-      />
-
-      {/* Only for a firm being created here. An existing firm's address is
-          that firm's own record, usually someone else's to edit. */}
-      {firmIsNew && (
+    <form className="vip-nl vip-pad-sticky-footer" onSubmit={handleSave}>
+      <div className="vip-card vip-nl-card">
         <label className="vip-field">
-          Firm address <span className="vip-field-hint">optional</span>
+          Architect name *
           <input
             className="vip-input"
-            value={firmAddress}
-            onChange={(e) => setFirmAddress(e.target.value)}
-            placeholder="e.g. SCO 12, Feroze Gandhi Market, Ludhiana"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoComplete="off"
+            placeholder="e.g. Ar. Rohit Mehta"
           />
         </label>
-      )}
 
-      {saveError && (
-        <p className="vip-error" role="alert">
-          {saveError}
-        </p>
-      )}
+        <label className="vip-field">
+          Mobile *
+          <NumPadInput
+            variant="integer"
+            label="Mobile"
+            type="text"
+            maxLength={10}
+            value={mobile}
+            onChange={(e) => setMobile(e.target.value)}
+          />
+        </label>
+        {mobile && !mobileComplete && <p className="vip-form-note vip-arch-note">A mobile number is 10 digits.</p>}
+        {mobileComplete && !checkDone && !checkError && <p className="vip-form-note vip-arch-note">Checking this number…</p>}
+        {checkError && (
+          <p className="vip-error" role="alert">
+            Couldn't check this number: {checkError}
+          </p>
+        )}
 
-      <div className="vip-sticky-footer">
-        <button className="vip-btn" type="submit" disabled={!canSave}>
-          {saving ? 'Saving…' : 'Save architect'}
-        </button>
+        {architectMatches.length > 0 && (
+          <div className="vip-arch-exists" role="alert">
+            <div className="vip-arch-exists-title">This architect is already in the CRM</div>
+            {architectMatches.map((p) => (
+              <div key={p.id} className="vip-arch-exists-row">
+                <span className="vip-arch-exists-name">{p.name}</span>
+                <span className="vip-arch-exists-meta">
+                  {[firmLabel(p), p.mobile, portfolioLabel(p, employee?.id)].filter(Boolean).join(' · ')}
+                </span>
+              </div>
+            ))}
+            <p className="vip-form-note" style={{ margin: 0 }}>
+              Use this record when you enter their leads — the same number can't be added twice.
+            </p>
+          </div>
+        )}
+        {architectMatches.length === 0 && otherMatches.length > 0 && (
+          <p className="vip-form-note vip-arch-note">
+            This number is also saved for{' '}
+            {otherMatches.map((p) => `${p.name} (${partyTypeLabel(p.party_type)})`).join(', ')}. You can still add the
+            architect.
+          </p>
+        )}
+
+        <PartySearchOrCreate
+          key={firmPickerKey}
+          label="Firm"
+          hint="optional · the practice they work under"
+          labelWhenSelected
+          defaultPartyType="firm"
+          typeOptions={['firm']}
+          deferCreate
+          onSelect={(party) => {
+            setFirm(party)
+            if (!party?._isNewPartyDraft) setFirmAddress('')
+          }}
+          createdByEmployeeId={employee?.id}
+        />
+
+        {/* Only for a firm being created here. An existing firm's address is
+            that firm's own record, usually someone else's to edit. */}
+        {firmIsNew && (
+          <label className="vip-field">
+            Firm address <span className="vip-field-hint">optional</span>
+            <input
+              className="vip-input"
+              value={firmAddress}
+              onChange={(e) => setFirmAddress(e.target.value)}
+              placeholder="e.g. SCO 12, Feroze Gandhi Market, Ludhiana"
+            />
+          </label>
+        )}
+
+        {saveError && (
+          <p className="vip-error" role="alert">
+            {saveError}
+          </p>
+        )}
+
+        <div className="vip-sticky-footer vip-nl-foot">
+          <button className="vip-btn" type="submit" disabled={!canSave}>
+            {saving ? 'Saving…' : 'Save architect'}
+          </button>
+        </div>
       </div>
     </form>
   )

@@ -5901,3 +5901,177 @@ a.vip-fu-quick-btn:hover { text-decoration: none; }
   :root.vip-v2:not([data-theme="light"]) .vip-la-seg > button.vip-la-seg-on { background: var(--vip-surface-soft); box-shadow: none; }
   :root.vip-v2:not([data-theme="light"]) .vip-la-chip-bad { background: rgb(226 115 90 / .16); }
 }
+
+/* ===========================================================================
+   40. Brand v2 — New lead, 2026-12 (LeadQuickCapture.jsx, BdmNew.jsx,
+   NewArchitectForm.jsx; wrapper .vip-nl)
+   Canvas: "New lead · phone" 1 & 2 and "New lead · desktop". Soft cards, as
+   Log activity (section 39): the two choices that decide the rest of the form
+   (Where from, Office territory) are plain buttons in the first card, and
+   everything the source asks for is in the second. Phone: Save pinned above
+   the bottom of the screen (this is a drilled route, so there is no tab bar).
+   Desktop: ONE centred 640px column — there is no lead yet to show beside it —
+   with Save closing the card, right-aligned under a hairline. A BDM's version
+   adds a Lead / Architect switch and a second Save button.
+   Labels sit at 12px with their hint inline; fields are filled stone with an
+   inset line. Inputs stay 16px on a phone (iOS zooms on focus below that),
+   14px from 1024px as drawn.
+   Rules that set `display` on an element that is also .vip-only-desktop /
+   .vip-only-mobile live inside the matching media query.
+   =========================================================================== */
+.vip-nl { display: flex; flex-direction: column; gap: 14px; width: 100%; margin: 0 auto; }
+.vip-nl .vip-card {
+  border: 1px solid var(--vip-v2-card-edge, var(--vip-line));
+  box-shadow: var(--vip-v2-shadow, none);
+}
+
+/* Title */
+.vip-nl-titleblock { display: flex; flex-direction: column; gap: 4px; }
+.vip-nl-title { margin: 0; padding: 0 2px; font: 700 22px var(--vip-display); letter-spacing: -.01em; color: var(--vip-ink); }
+.vip-nl-sub { padding: 0 2px; font-size: 12.5px; color: var(--vip-muted); }
+
+/* Cards */
+.vip-nl-card { padding: 16px; gap: 14px; display: flex; flex-direction: column; }
+.vip-nl-grp { display: flex; flex-direction: column; gap: 8px; }
+.vip-nl-pair { display: flex; flex-direction: column; gap: 14px; }
+.vip-nl-hint { margin: 0; font-size: 12px; font-weight: 500; color: var(--vip-faint); }
+.vip-nl-dup { padding: 0 2px; font-size: 12.5px; margin: 0; }
+
+/* Fields: label text with its hint inline, the control under it. */
+.vip-nl .vip-field { display: block; font-size: 12px; font-weight: 600; color: var(--vip-body); }
+.vip-nl .vip-field > .vip-input,
+.vip-nl .vip-field > .vip-select,
+.vip-nl .vip-field > .vip-textarea,
+.vip-nl .vip-field > div,
+.vip-nl .vip-field > p { display: block; margin-top: 5px; }
+.vip-nl .vip-field-label { font-size: 12px; font-weight: 600; color: var(--vip-body); }
+.vip-nl .vip-field-hint { font-size: 12px; font-weight: 500; color: var(--vip-faint); }
+.vip-nl .vip-input, .vip-nl .vip-select, .vip-nl .vip-textarea {
+  min-height: 40px; padding: 8px 12px; border: 0; border-radius: 12px;
+  background: var(--vip-surface-soft); box-shadow: inset 0 0 0 1px var(--vip-line);
+  font-weight: 500; color: var(--vip-ink);
+}
+.vip-nl .vip-select {
+  appearance: none; -webkit-appearance: none; padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a857d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+.vip-nl .vip-textarea { min-height: 76px; padding: 11px 12px; line-height: 1.45; }
+.vip-nl .vip-input::placeholder, .vip-nl .vip-textarea::placeholder { color: var(--vip-faint); opacity: 1; }
+.vip-nl .vip-btn:disabled { opacity: .45; }
+/* The search pickers (client, referrer, other, firm) carry the magnifier. */
+.vip-nl .vip-input[placeholder="Search or create"] {
+  padding-left: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2376726b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4 4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 12px center;
+}
+.vip-nl .vip-form-note { margin: 0; font-size: 12.5px; color: var(--vip-muted); line-height: 1.45; }
+.vip-nl .vip-arch-note { margin: 0; }
+
+/* Plain choice buttons (Where from, Office territory, Joinery received) */
+.vip-nl-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.vip-nl-opt {
+  flex: 1 1 auto; display: flex; align-items: center; justify-content: center; height: 38px; padding: 0 14px;
+  border: 0; border-radius: 12px; cursor: pointer; white-space: nowrap;
+  background: var(--vip-track); color: var(--vip-body); font: 600 14px var(--vip-sans);
+}
+.vip-nl-opt.vip-nl-opt-on { background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal)); font-weight: 700; }
+.vip-nl-yn .vip-nl-opt { flex: 1 1 0; }
+
+/* A picked party: a filled card with Change, the label above it. */
+.vip-nl .vip-row {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0;
+  border-radius: 12px; background: var(--vip-surface-soft); box-shadow: inset 0 0 0 1px var(--vip-line);
+}
+.vip-nl .vip-row:last-child { padding-bottom: 10px; }
+.vip-nl .vip-row-main { flex: 1; }
+.vip-nl .vip-row-title { font-size: 14px; font-weight: 700; color: var(--vip-ink); }
+.vip-nl .vip-row-sub { font-size: 12.5px; color: var(--vip-muted); }
+/* party_type is stored and labelled in lowercase app-wide (partyTypeOptions.js);
+   the boards draw its first letter capitalised. */
+.vip-nl .vip-row-sub::first-letter { text-transform: uppercase; }
+.vip-nl .vip-btn-link, .vip-nl .vip-btn-link:visited {
+  color: var(--vip-v2-link, var(--vip-teal)); font-size: 13px; font-weight: 600; min-height: 32px; padding: 0 2px; text-decoration: none;
+}
+/* "+ Add new …" sits at the left under the search box, as drawn. */
+.vip-nl .vip-stack-s > .vip-btn-link { align-self: flex-start; }
+/* …and the matches under a search box: a white list with hairlines. */
+.vip-nl .vip-stack-s > .vip-card {
+  padding: 0; overflow: hidden; border: 0; border-radius: 12px; background: var(--vip-surface);
+  box-shadow: 0 1px 2px rgba(27, 29, 34, .06), 0 2px 8px rgba(27, 29, 34, .04);
+}
+.vip-nl .vip-stack-s > .vip-card .vip-row {
+  width: 100%; text-align: left; border-radius: 0; background: none; box-shadow: none; cursor: pointer;
+  padding: 10px 12px; border-top: 1px solid var(--vip-line-soft);
+}
+.vip-nl .vip-stack-s > .vip-card .vip-row:first-child { border-top: 0; }
+.vip-nl .vip-section-split { border-top: 1px solid var(--vip-line-soft); padding-top: 14px; }
+.vip-nl .vip-section-split .vip-btn-secondary, .vip-nl-foot .vip-btn-secondary {
+  background: var(--vip-track); color: var(--vip-body); border: 0; box-shadow: none;
+}
+
+/* The "already in the CRM" box (the Architect side of a BDM's New) */
+.vip-nl .vip-arch-exists { gap: 4px; border: 0; border-radius: 12px; background: rgb(168 64 42 / .1); padding: 11px 12px; }
+.vip-nl .vip-arch-exists-title { font: 700 14px var(--vip-sans); color: var(--vip-v2-pace-ink, #943522); }
+.vip-nl .vip-arch-exists-name { font-weight: 700; }
+
+/* Two-way switch (Lead / Architect) */
+.vip-nl-seg { display: flex; gap: 4px; padding: 3px; background: var(--vip-track); border-radius: 12px; }
+.vip-nl-seg-btn {
+  flex: 1; height: 34px; border: 0; border-radius: 9px; background: none; cursor: pointer;
+  font: 600 14px var(--vip-sans); color: var(--vip-body);
+}
+.vip-nl-seg-btn.vip-nl-seg-on { background: var(--vip-surface); color: var(--vip-v2-tint-ink, var(--vip-teal)); box-shadow: 0 1px 2px rgba(27, 29, 34, .12); }
+
+/* Save bar (phone): white, a 46px blue button — two for a BDM's lead. */
+.vip-nl-foot .vip-btn { min-height: 46px; height: 46px; border-radius: 12px; font-size: 15px; font-weight: 700; }
+@media (max-width: 1023.98px) {
+  .vip-nl-foot.vip-sticky-footer { padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); border-top: 0; box-shadow: 0 -1px 0 var(--vip-line-soft); }
+}
+
+/* Success */
+.vip-nl-done { padding: 22px 18px 18px; gap: 14px; display: flex; flex-direction: column; }
+.vip-nl-done-top { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding-bottom: 4px; }
+.vip-nl-done-ic {
+  width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal));
+}
+.vip-nl-done-t { font: 700 19px var(--vip-display); color: var(--vip-ink); }
+.vip-nl-done-s { font-size: 13px; color: var(--vip-muted); }
+.vip-nl-done-note { margin: 0; font-size: 13px; color: var(--vip-muted); }
+.vip-nl-fact { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--vip-line-soft); }
+.vip-nl-fact-k { width: 108px; flex: 0 0 108px; font-size: 13px; color: var(--vip-muted); }
+.vip-nl-fact-v { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--vip-ink); overflow-wrap: anywhere; }
+.vip-nl-fact-v a, .vip-nl-fact-v a:visited { color: var(--vip-v2-link, var(--vip-teal)); text-decoration: none; }
+.vip-nl-done-btns { display: flex; gap: 8px; }
+.vip-nl-done-btns .vip-btn {
+  flex: 1; min-height: 42px; height: 42px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 12px; font-size: 14px; font-weight: 600; text-decoration: none;
+}
+.vip-nl-btn-tint, .vip-nl-btn-tint:visited { background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal)); }
+.vip-nl-btn-quiet { background: var(--vip-track); color: var(--vip-body); }
+
+@media (min-width: 1024px) {
+  .vip-nl { gap: 16px; max-width: 640px; }
+  .vip-nl .vip-nl { max-width: none; }
+  .vip-nl .vip-input, .vip-nl .vip-select, .vip-nl .vip-textarea { font-size: 14px; }
+  .vip-nl-card { padding: 22px; }
+  .vip-nl-pair { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  .vip-nl-yn { max-width: 240px; }
+  .vip-nl-foot.vip-sticky-footer { flex-direction: row; justify-content: flex-end; margin-top: 2px; padding-top: 16px; border-top: 1px solid var(--vip-line-soft); }
+  .vip-nl-foot .vip-btn { width: auto; min-height: 36px; height: 36px; padding: 0 13px; font-size: 14px; font-weight: 600; }
+  .vip-nl-foot .vip-btn-row { justify-content: flex-end; }
+  .vip-nl-foot .vip-btn-row .vip-btn { flex: 0 0 auto; }
+  .vip-nl-done { padding: 26px 24px 22px; }
+}
+
+/* Dark: the choice buttons and the switch read off the same tokens; the white
+   list of matches becomes the card edge, like the cards. */
+:root.vip-v2[data-theme="dark"] .vip-nl-seg-btn.vip-nl-seg-on { background: var(--vip-surface-soft); box-shadow: none; }
+:root.vip-v2[data-theme="dark"] .vip-nl .vip-stack-s > .vip-card { box-shadow: inset 0 0 0 1px var(--vip-v2-card-edge); }
+:root.vip-v2[data-theme="dark"] .vip-nl .vip-arch-exists { background: rgb(226 115 90 / .16); }
+@media (prefers-color-scheme: dark) {
+  :root.vip-v2:not([data-theme="light"]) .vip-nl-seg-btn.vip-nl-seg-on { background: var(--vip-surface-soft); box-shadow: none; }
+  :root.vip-v2:not([data-theme="light"]) .vip-nl .vip-stack-s > .vip-card { box-shadow: inset 0 0 0 1px var(--vip-v2-card-edge); }
+  :root.vip-v2:not([data-theme="light"]) .vip-nl .vip-arch-exists { background: rgb(226 115 90 / .16); }
+}

@@ -35,7 +35,9 @@ const SEARCH_DEBOUNCE_MS = 350
 // as a typo: the create form's "New {label}" heading and the
 // "+ Add new {label.toLowerCase()} …" button.
 //
-// srOnlyLabel: pass this (and label="") when a visible question above this
+// srOnlyLabel: also the name the "+ Add new …" button and "New …" heading use when
+// it is given, so a visible label that reads badly there can differ from it.
+// Pass it with label="" when a visible question above this
 // field already asks it — LeadQuickCapture's general-referral picker sits
 // right under a "Referral from" type dropdown, so a second visible label
 // here would repeat it. The input still needs a real accessible name for a
@@ -45,6 +47,9 @@ const SEARCH_DEBOUNCE_MS = 350
 // `display: none`, which would remove it from that tree too) and also
 // backstops the "New {label}" heading / "+ Add new …" button text below, so
 // those don't go blank either.
+//
+// labelWhenSelected: keep the visible label above the picked row instead of
+// the row standing alone (New lead's boards draw it that way).
 //
 // initialSelected seeds the picker with a party already chosen, for the case
 // one screen's field is derived from another's — Log Activity and New Lead
@@ -83,6 +88,7 @@ const SEARCH_DEBOUNCE_MS = 350
 function PartySearchOrCreate({
   label = 'Party',
   srOnlyLabel = null,
+  labelWhenSelected = false,
   defaultPartyType = 'client',
   allowCreate = true,
   required = false,
@@ -96,9 +102,10 @@ function PartySearchOrCreate({
   const { employee } = useAuth()
   const effectiveCreatedBy = createdByEmployeeId ?? employee?.id ?? null
 
-  // What "New {…}" / "+ Add new {…}" should call this party when there's no
-  // visible label to borrow text from.
-  const displayLabel = label || srOnlyLabel || 'Party'
+  // What "New {…}" / "+ Add new {…}" should call this party. srOnlyLabel wins
+  // when it is given, so a screen can show a visible label ("Referrer's name")
+  // that doesn't read well inside "+ Add new …".
+  const displayLabel = srOnlyLabel || label || 'Party'
 
   const [name, setName] = useState('')
   const [mobile, setMobile] = useState('')
@@ -290,7 +297,7 @@ function PartySearchOrCreate({
   }
 
   if (selected) {
-    return (
+    const pickedRow = (
       <div className="vip-row">
         <div className="vip-row-main">
           <div className="vip-row-title">
@@ -308,6 +315,16 @@ function PartySearchOrCreate({
         <button type="button" className="vip-btn-link" onClick={changeSelection}>
           Change
         </button>
+      </div>
+    )
+    // labelWhenSelected keeps the field's label above the picked row (New
+    // lead's boards), so the card still says what was picked. Off, the row
+    // stands alone as it always has.
+    if (!labelWhenSelected || !label) return pickedRow
+    return (
+      <div className="vip-stack-s">
+        <div className="vip-field-label">{required ? `${label} *` : label}</div>
+        {pickedRow}
       </div>
     )
   }
@@ -380,7 +397,7 @@ function PartySearchOrCreate({
       {name.trim().length > 0 && (
         <label className="vip-field">
           Mobile number <span className="vip-field-hint">optional, helps confirm the right match</span>
-          <NumPadInput variant="integer" label="Mobile number" type="text" maxLength={10} value={mobile} onChange={(e) => setMobile(e.target.value)} />
+          <NumPadInput variant="integer" label="Mobile number" type="text" maxLength={10} placeholder="10 digits" value={mobile} onChange={(e) => setMobile(e.target.value)} />
         </label>
       )}
 

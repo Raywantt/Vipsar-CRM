@@ -1097,6 +1097,33 @@ the hook.
   Inputs stay 16px on a phone (iOS zoom), 14px on desktop as drawn. The
   phone has no bottom nav on this route (drilled, as before) — the board
   drew one; the Log bar sits at the very bottom instead.
+* **Screen 8 — New lead, `LeadQuickCapture.jsx` / `BdmNew.jsx` /
+  `NewArchitectForm.jsx`, section 40 (`.vip-nl`):** canvas boards "New lead ·
+  phone 1 / 2" and "New lead · desktop". Title "New lead" (22px) + "Required
+  fields are marked *"; a BDM's "+ New" draws "New" and a Lead / Architect
+  switch instead (`LeadQuickCapture` takes `embedded`, so it skips its own
+  title there). **Two cards**: the first holds the two choices that decide the
+  rest — Where from and Office territory — as **plain wrapping buttons**
+  (`.vip-nl-opt`, picked = tint), the second holds what the source asks for in
+  the same order as before (coordinator's Call notes first on Lixil; Site
+  nickname + Site stage share a row on desktop only). A coordinator's "Who is
+  this for?" is its own card above. The picked client / referrer / other / firm
+  shows as a filled card with Change **and the field's label above it**
+  (`PartySearchOrCreate`'s new `labelWhenSelected`); matches are a white list.
+  Save is pinned at the bottom on a phone (greyed until valid, label never
+  changes; a BDM's two buttons "Work it myself" / "Send to owner" split the bar)
+  and on desktop closes the details card, right-aligned under a hairline.
+  **Desktop is ONE centred 640px column** — no lead exists yet to show beside
+  it. The duplicate-check note is rendered twice (under the card on a phone,
+  inside it on desktop). **Success** is a card: check circle, "Lead captured" /
+  "Lead sent to the owner" / "Lead captured — it's yours to work", "<client> ·
+  today, <time>", fact rows (Lead ID in blue), the BDM pool note, then "Open the
+  lead" (tint) + "Add another" (stone). The Architect side's success uses the
+  same card with one button, "Add another architect"; its "already in the CRM"
+  box is the rust-tinted `.vip-arch-exists`. Inputs stay 16px on a phone, 14px
+  on desktop. No bottom nav (drilled route). Not changed: every rule in the
+  LeadQuickCapture section below (what each source asks, what is required, what
+  is written).
 * **Follow-ups numbers on v2 Todays:** the Follow-ups tile shows ONE number
   (done), with "N still open" in the line under it, like every other tile
   (owner's pick, option D; exec, BDM, owner, manager, coordinator). Home and
@@ -1300,18 +1327,20 @@ deliberately: an owner can personally log leads.
 **Validation is exactly `lead_needs_an_anchor`**: at least one of client /
 site nickname / other party filled. Walk-in is the exception — see below.
 
-**Field order:** Where from → (coordinator's "Who is this for?") → Client
-name → Address → Site nickname → Site stage → Other's name. Source first,
-because it decides what the rest of the form shows. A sticky Save footer at
-mobile widths.
+**Field order:** (coordinator's "Who is this for?" card) → Where from +
+Office territory (one card) → [Lixil handoff: Call notes] → Client name →
+Address → Referral from → Site nickname + Site stage → Other's name → Firm →
+(BDM: Joinery, Remark). Source first, because it decides what the rest of the
+form shows. Layout and styling are Brand v2 screen 8 (see the rollout list):
+a sticky Save bar at mobile widths, Save inside the card on desktop.
 
 * **Where from** (required) — a 5-button tap-select over
   `sourceTypeOptions.js` filtered through `CAPTURE_SOURCES`: Scanning, Lixil,
-  Referral, Architect referral, Walk-in. Renders via `.vip-choice-grid-5`.
+  Referral, Architect referral, Walk-in. Renders as `.vip-nl-opts` buttons.
 * **Office territory** (required, every source, all roles) —
   `territoryOptions.js`: Ludhiana / Amritsar / Jalandhar / Patiala / Others.
   A lead has both a source and an office; they're independent facts.
-  `.vip-choice-grid-5`. Nullable at the DB layer, required only in the UI:
+  `.vip-nl-opts`. Nullable at the DB layer, required only in the UI:
   leads predating the column have no honest value, and a territory guessed
   from the owner's `office_location` would be a fabricated fact sitting in
   the same column as real ones.
