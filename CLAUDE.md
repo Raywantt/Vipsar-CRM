@@ -1124,6 +1124,26 @@ the hook.
   on desktop. No bottom nav (drilled route). Not changed: every rule in the
   LeadQuickCapture section below (what each source asks, what is required, what
   is written).
+* **Screen 9 — Search, `Search.jsx`, section 41 (`.vip-sr`):** canvas boards
+  "Search · phone 1 / 2" and "Search · desktop". In-page title "Search / Leads,
+  parties, sites" (also in the top bar, as on screens 7 and 8), a white box with
+  a clear (x), then three lists as cards: **Leads · N** (initials avatar, title +
+  BDM tag, "site · owner", a tint stage pill — one colour for every stage, no
+  more per-stage chips), **Parties** (avatar, name + Yours / With tag,
+  "Type · mobile", owner names muted on the right) and **Sites · N** (pin
+  avatar). **Phone** stacks them and four scope chips (All · Leads · Parties ·
+  Sites) narrow to one; the chips carry counts only once every list has
+  answered; an empty list is left out of 'All' (`.vip-sr-none-all`). The
+  `scope` key replaced the old `mobileTab` in the persisted filters. **Desktop**
+  is three columns side by side, no chips; nothing typed shows a hint card in
+  the Leads and Sites columns, and nothing found is one card across. The
+  **type chips are always showing** under the Parties heading (no Filters
+  button) and are capitalised ("Architect firm", "PMC") from a local
+  `PARTY_TYPES` list. Lead rows now carry the owner (`searchAll` selects
+  `owner_employee_id, employees!owner_employee_id(name)`). The phone keeps its
+  bottom nav with no tab lit. Inputs 16px on a phone, 14px on desktop. Not
+  changed: what each role sees, the BDM pool rule, architects opening their
+  profile (not for the RFQ desk), the 50-party cap and its note.
 * **Follow-ups numbers on v2 Todays:** the Follow-ups tile shows ONE number
   (done), with "N still open" in the line under it, like every other tile
   (owner's pick, option D; exec, BDM, owner, manager, coordinator). Home and
@@ -1291,15 +1311,14 @@ Deliberately **not** built on `PartySearchOrCreate`/`SiteSearchOrCreate`:
 this searches three entities at once and creates nothing. It's a lookup
 screen, not an intake screen.
 
-Below 1024px a `.vip-seg` Parties/Leads/Sites switch shows one section at a
-time (`.vip-search-hide-mobile`); desktop stacks all three.
+Below 1024px four scope chips (All / Leads / Parties / Sites, `.vip-sr-sc`)
+narrow the stacked lists to one (`.vip-sr-off`); desktop lays the three out
+side by side. See "Screen 9" above.
 
 * **Parties** — `fetchAllParties`/`fetchLeadsForPartyDirectory` load on
-  mount, independent of the search box. The search box and Type filter (a
-  Filters toggle revealing `vip-chip-select` pills discovered from the data,
-  plus the `vip-filter-chip`/"Clear all" language) both apply **client-side
-  and instantly** — no minimum length, no debounce, since it's an array
-  filter over already-loaded data.
+  mount, independent of the search box. (Older text: the list is now
+  fetched server-side — `fetchPartiesDirectory`, 50 most recent or 50
+  matching — and the Type filter is the always-visible `.vip-sr-tc` chips.)
   - **`fetchLeadsForPartyDirectory` is one query replacing two** full `leads`
     scans that differed only in selected columns; both `employeeMap` and
     `partyLeadMap` derive from it.

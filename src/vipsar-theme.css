@@ -6075,3 +6075,114 @@ a.vip-fu-quick-btn:hover { text-decoration: none; }
   :root.vip-v2:not([data-theme="light"]) .vip-nl .vip-stack-s > .vip-card { box-shadow: inset 0 0 0 1px var(--vip-v2-card-edge); }
   :root.vip-v2:not([data-theme="light"]) .vip-nl .vip-arch-exists { background: rgb(226 115 90 / .16); }
 }
+
+/* =========================================================================
+   41. Brand v2 — Search (screen 9). `.vip-sr`, the "Search · phone" and
+   "Search · desktop" boards. One box over three lists (Leads, Parties,
+   Sites). A phone stacks them and the four scope chips (All · Leads · Parties
+   · Sites, with counts once everything has answered) narrow to one; desktop
+   lays the three side by side and has no chips. Tokens only, so dark follows.
+   ========================================================================= */
+.vip-sr { display: flex; flex-direction: column; gap: 14px; }
+
+/* Title */
+.vip-sr-titleblock { display: flex; flex-direction: column; gap: 4px; }
+.vip-sr-title { margin: 0; padding: 0 2px; font: 700 22px var(--vip-display); letter-spacing: -.01em; color: var(--vip-ink); }
+.vip-sr-sub { padding: 0 2px; font-size: 12.5px; color: var(--vip-muted); }
+
+/* The search box */
+.vip-sr-box {
+  display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px;
+  border-radius: 12px; background: var(--vip-surface);
+  box-shadow: var(--vip-v2-shadow, none); border: 1px solid var(--vip-v2-card-edge, var(--vip-line));
+}
+.vip-sr-box:focus-within { outline: 2px solid var(--vip-v2-link, var(--vip-teal)); outline-offset: 1px; }
+.vip-sr-box-ic { display: flex; color: var(--vip-muted); }
+.vip-sr-input {
+  flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; outline: 0;
+  font: 500 16px var(--vip-sans); color: var(--vip-ink);
+}
+.vip-sr-input::placeholder { color: var(--vip-faint); }
+.vip-sr-input::-webkit-search-cancel-button { display: none; }
+.vip-sr-clear {
+  display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-right: -6px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--vip-faint); cursor: pointer;
+}
+
+/* Scope chips — phone only */
+.vip-sr-scope { display: none; flex-wrap: wrap; gap: 8px; }
+.vip-sr-sc {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; border: 0; border-radius: 12px; cursor: pointer;
+  background: var(--vip-surface); color: var(--vip-body); font: 600 13.5px var(--vip-sans); white-space: nowrap;
+  box-shadow: var(--vip-v2-shadow, none); border: 1px solid var(--vip-v2-card-edge, var(--vip-line));
+}
+.vip-sr-sc b { font-weight: 600; color: var(--vip-muted); }
+.vip-sr-sc[aria-pressed='true'] {
+  background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal));
+  font-weight: 700; box-shadow: none; border-color: transparent;
+}
+.vip-sr-sc[aria-pressed='true'] b { color: var(--vip-v2-tint-ink, var(--vip-teal)); font-weight: 700; }
+
+/* The lists */
+.vip-sr-lists { display: flex; flex-direction: column; gap: 14px; }
+.vip-sr-group { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.vip-sr-card {
+  background: var(--vip-surface); border-radius: var(--vip-r-card); overflow: hidden;
+  box-shadow: var(--vip-v2-shadow, none); border: 1px solid var(--vip-v2-card-edge, var(--vip-line));
+}
+.vip-sr-head { margin: 0; padding: 14px 14px 10px; font: 700 15px var(--vip-display); letter-spacing: 0; text-transform: none; color: var(--vip-ink); }
+.vip-sr-note { margin: -4px 0 0; padding: 0 14px 10px; font-size: 12.5px; color: var(--vip-muted); }
+.vip-sr-pad { padding: 0 14px 10px; margin: 0; }
+.vip-sr-empty { margin: 0; padding: 22px 16px; text-align: center; font-size: 13.5px; color: var(--vip-muted); }
+.vip-sr-empty span { display: block; margin-top: 2px; font-size: 12.5px; }
+.vip-sr-cap { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--vip-v2-tile, var(--vip-surface-soft)); font-size: 12.5px; color: var(--vip-muted); }
+
+/* Type chips — always showing under the Parties heading */
+.vip-sr-types { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 12px; }
+.vip-sr-tc {
+  display: inline-flex; align-items: center; height: 30px; padding: 0 11px; border: 0; border-radius: 8px; cursor: pointer;
+  background: var(--vip-track); color: var(--vip-body); font: 600 13px var(--vip-sans); white-space: nowrap;
+}
+.vip-sr-tc[aria-pressed='true'] { background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal)); font-weight: 700; }
+
+/* Rows: avatar · name and sub-line · what's on the right */
+.vip-sr-row, .vip-sr-row:visited {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--vip-line-soft);
+  color: inherit; text-decoration: none;
+}
+.vip-sr-row:hover { text-decoration: none; background: var(--vip-v2-tile, var(--vip-surface-soft)); }
+.vip-sr-row-plain:hover { background: transparent; }
+.vip-sr-av {
+  width: 40px; height: 40px; flex: 0 0 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  background: var(--vip-track); color: var(--vip-body); font: 700 14px var(--vip-sans);
+}
+.vip-sr-av-t { background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal)); }
+.vip-sr-main { flex: 1; min-width: 0; }
+.vip-sr-rt { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font: 700 14.5px var(--vip-sans); color: var(--vip-ink); }
+.vip-sr-rt .vip-role-tag { margin-left: 0; padding: 0 7px; height: 20px; display: inline-flex; align-items: center; border-radius: 6px; font-size: 10.5px; }
+.vip-sr-rs { margin-top: 1px; font-size: 12.5px; color: var(--vip-muted); }
+.vip-sr-tag {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; white-space: nowrap;
+  background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal)); font: 700 11px var(--vip-sans);
+}
+.vip-sr-owner { flex: 0 1 auto; max-width: 104px; text-align: right; font-size: 12.5px; color: var(--vip-muted); }
+.vip-sr-owner a { color: inherit; text-decoration: none; }
+.vip-sr-stg {
+  flex: 0 0 auto; display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 8px; white-space: nowrap;
+  background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal)); font: 700 12px var(--vip-sans);
+}
+
+/* Phone: scope chips show; a list narrowed away hides; an empty list is left
+   out of 'All'; the "type something" hints only show once narrowed to them. */
+@media (max-width: 1023.98px) {
+  .vip-sr-scope { display: flex; }
+  .vip-sr-off, .vip-sr-none-all, .vip-sr-hint-wide { display: none; }
+}
+
+@media (min-width: 1024px) {
+  .vip-sr { gap: 16px; }
+  .vip-sr-input { font-size: 14px; }
+  .vip-sr-box { height: 48px; }
+  .vip-sr-lists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
+  .vip-sr-owner { max-width: 120px; }
+}

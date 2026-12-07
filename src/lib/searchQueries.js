@@ -47,7 +47,9 @@ export async function searchAll(term, { includePool = false } = {}) {
     const { data } = await applyPoolExclusion(
       supabase
         .from('leads')
-        .select('id, current_stage, bdm_employee_id, parties!party_id(name), sites(nickname, locality, house_no)')
+        .select(
+          'id, current_stage, bdm_employee_id, owner_employee_id, parties!party_id(name), sites(nickname, locality, house_no), employees!owner_employee_id(name)'
+        )
         .or(orParts.join(','))
         .limit(20),
       includePool
