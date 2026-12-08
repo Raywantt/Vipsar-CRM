@@ -13,6 +13,7 @@ import ClosureForecastCard from '../components/ClosureForecastCard'
 import PipelineByStageCard from '../components/PipelineByStageCard'
 import TargetsVsActualsCard, { computeOrderValueActuals, mergeTargetRow } from '../components/TargetsVsActualsCard'
 import LeadsListCard from '../components/LeadsListCard'
+import { useBrandV2Page } from '../hooks/useBrandV2Page'
 import FollowUpsCard from '../components/FollowUpsCard'
 import LeadsByCategoryCard from '../components/LeadsByCategoryCard'
 import SalesFunnelCard from '../components/SalesFunnelCard'
@@ -177,6 +178,9 @@ function Dashboard() {
   // so switching back and forth doesn't refetch. Read off searchParams, not
   // activeTab, which is still 'reports' on the first render.
   const tabParam = searchParams.get('tab')
+  // The Leads tab is on the new look (screen 10); Reports and Follow-ups are
+  // not redesigned yet, so they must not inherit it.
+  useBrandV2Page(tabParam === 'leads')
   const onReportsTab = tabParam !== 'leads' && tabParam !== 'followups'
   const [wantsReports, setWantsReports] = useState(onReportsTab)
   // The Leads tab's header sub also reads breakdownLeads.
@@ -1001,7 +1005,7 @@ function Dashboard() {
   ) : null
 
   return (
-    <div className="vip-wide vip-pad-fab-overhang">
+    <div className={tabParam === 'leads' ? 'vip-wide vip-wide-leads vip-pad-fab-overhang' : 'vip-wide vip-pad-fab-overhang'}>
       <DrilldownPanel panel={bookedPanel ?? sourcesPanel ?? panel} onClose={closePanel} onCancelTarget={handleCancelTarget} />
 
       {activeTab === 'reports' && (

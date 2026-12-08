@@ -307,7 +307,7 @@ function applyBdmFacet(query, value) {
 // from the screen it was downloaded from. A query that filters on Site stage
 // must embed sites through leadsListSitesEmbed(), or that filter does nothing.
 export function applyLeadsListFilters(query, filters = {}) {
-  const { employeeId, employeeIds, stage, siteStage, source, office, bdm, status, minValue, maxValue, searchOr, includePool = false } = filters
+  const { employeeId, employeeIds, stage, siteStage, product, source, office, bdm, status, minValue, maxValue, searchOr, includePool = false } = filters
 
   // employeeId (exact) wins over employeeIds (a scope, e.g. a sales
   // manager's team) whenever both are supplied — a specific pick inside a
@@ -321,6 +321,10 @@ export function applyLeadsListFilters(query, filters = {}) {
   else if (employeeIds) query = employeeIds.length ? query.in('owner_employee_id', employeeIds) : query.eq('id', -1)
   query = applyFacet(query, 'current_stage', stage)
   query = applySiteStageFacet(query, siteStage)
+  // Product: a lead carries a LIST of products (product_ids), so "any of the ticked
+  // products" is an array overlap, not an eq/in on a column.
+  const productIds = facetList(product).map(Number).filter(Number.isInteger)
+  if (productIds.length) query = query.overlaps('product_ids', productIds)
   query = applyFacet(query, 'source_type', source)
   query = applyOfficeFacet(query, office)
   query = applyBdmFacet(query, bdm)
@@ -343,7 +347,7 @@ export function fetchLeadsList(filters = {}) {
     supabase
       .from('leads')
       .select(
-        `id, external_reference_id, current_stage, source_type, office_territory, order_value, quote_value, created_at, owner_employee_id, bdm_employee_id, parties!party_id(name), ${sitesEmbed}, employees!owner_employee_id(name)`,
+        `id, external_reference_id, current_stage, source_type, office_territory, order_value, quote_value, created_at, owner_employee_id, bdm_employee_id, product_ids, parties!party_id(name), ${sitesEmbed}, employees!owner_employee_id(name)`,
         { count: 'exact' }
       ),
     filters

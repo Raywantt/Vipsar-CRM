@@ -1144,6 +1144,32 @@ the hook.
   bottom nav with no tab lit. Inputs 16px on a phone, 14px on desktop. Not
   changed: what each role sees, the BDM pool rule, architects opening their
   profile (not for the RFQ desk), the 50-party cap and its note.
+* **Screen 10 — All leads, `LeadsListCard.jsx` (the Leads tab of Dashboard,
+  `/dashboard?tab=leads`), section 42 (`.vip-ll`):** canvas boards "All leads ·
+  phone 1 / 2" and "All leads · desktop". Title "All leads" (owner), "Team
+  leads" (coordinator, manager on team) or "My leads" (exec, BDM, manager on
+  mine); Excel sits top right. `Dashboard.jsx` turns the v2 look on only while
+  `?tab=leads` (`useBrandV2Page(tabParam === 'leads')`), and the page is 1320px
+  wide on that tab only (`.vip-wide-leads`). **Phone:** a search box, a chips row
+  (Stage + Owner; exec and BDM get Source as the second chip) and a "More
+  filters" sheet (every facet incl. Product, "Show N leads" just closes it;
+  filters apply live). Rows are two lines, no avatar: name (+ "AB" BDM tag,
+  Imported tag) and a per-stage chip; then "site · owner" (pool leads: site +
+  "Awaiting assignment") with value and recency on the right. The site-stage,
+  office and source tags and the product are NOT on the phone row. **Desktop:** a
+  labelled dropdown filter bar (Owner, Stage, Site stage, Product, Source, BDM,
+  Office; wraps to two rows at 1024-1279) over a 10-column table with a sticky
+  header (below 1280px the table scrolls sideways and the header is not sticky).
+  Product column = first product + "+N". **No pages: infinite scroll** (50 at a
+  time, IntersectionObserver sentinel, "Loading more…", retry on error, "That's
+  all N leads"); the persisted `page` filter is gone, so Back returns to the
+  first page. The Product filter is `product_ids && ids` (`query.overlaps`) in
+  `applyLeadsListFilters`, shared with the Excel export (About sheet has a
+  "Product" row); `fetchLeadsList` now selects `product_ids`. Not changed: the
+  Excel panel (`LeadExportPanel`), `useCanExportLeads`, the desktop dropdown
+  panels (`MultiSelectFilter`), what each role sees. The old `.vip-lead-row*`,
+  `.vip-leadrow*`, `.vip-leads-*`, `.vip-filter-chip`, `.vip-awaiting-tag` CSS is
+  now dead and left in place.
 * **Follow-ups numbers on v2 Todays:** the Follow-ups tile shows ONE number
   (done), with "N still open" in the line under it, like every other tile
   (owner's pick, option D; exec, BDM, owner, manager, coordinator). Home and

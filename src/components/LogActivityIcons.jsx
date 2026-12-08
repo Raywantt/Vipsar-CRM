@@ -70,6 +70,16 @@ const ICONS = {
   plus: <path d="M12 5v14M5 12h14" />,
   x: <path d="M6 6l12 12M18 6 6 18" />,
   check: <path d="M5 12.5 10 17 19 7" />,
+  down: <path d="M6 9l6 6 6-6" />,
+  tune: (
+    <>
+      <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="8" cy="17" r="2" />
+    </>
+  ),
+  download: <path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" />,
+  spin: <path d="M12 3a9 9 0 1 0 9 9" />,
 }
 
 // Which icon each activity type's tile wears, in LOGGABLE_ACTIVITY_TYPES order.

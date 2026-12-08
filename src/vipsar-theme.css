@@ -6186,3 +6186,268 @@ a.vip-fu-quick-btn:hover { text-decoration: none; }
   .vip-sr-lists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
   .vip-sr-owner { max-width: 120px; }
 }
+
+/* =========================================================================
+   42. Brand v2 — All leads (screen 10). `.vip-ll`, the "All leads · phone" and
+   "All leads · desktop" boards (the Leads tab of the Dashboard: "All leads",
+   "Team leads" or "My leads"). A phone shows a two-line row per lead, two
+   filter chips and a "More filters" sheet; desktop shows ten table columns
+   under one row of labelled dropdowns. No pages — the list loads as you
+   scroll. Tokens only, so dark follows; the per-stage chip colours are the
+   exception (they carry meaning), so they have their own dark steps.
+   ========================================================================= */
+.vip-ll { display: flex; flex-direction: column; gap: 14px; }
+
+/* Title block, Excel, whose-leads switch */
+.vip-ll-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.vip-ll-titleblock { display: flex; flex-direction: column; gap: 4px; padding: 0 2px; min-width: 0; }
+.vip-ll-title { margin: 0; font: 700 22px var(--vip-display); letter-spacing: -.01em; color: var(--vip-ink); }
+.vip-ll-sub { font-size: 12.5px; color: var(--vip-muted); }
+.vip-ll-head-right { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; }
+.vip-ll-xl {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px;
+  border: 0; border-radius: 12px; cursor: pointer; background: var(--vip-track); color: var(--vip-body);
+  font: 600 13px var(--vip-sans); white-space: nowrap;
+}
+.vip-ll-xl-long { display: none; }
+.vip-ll-link {
+  border: 0; background: transparent; padding: 0 4px; cursor: pointer; white-space: nowrap;
+  font: 600 13px var(--vip-sans); color: var(--vip-v2-link, var(--vip-teal));
+}
+
+/* Segmented switches (All / Active / Closed, My leads / Team leads) */
+.vip-ll-seg { display: flex; gap: 3px; padding: 3px; border-radius: 12px; background: var(--vip-track); }
+.vip-ll-seg-btn {
+  flex: 1; display: flex; align-items: center; justify-content: center; height: 34px; padding: 0 10px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--vip-muted); font: 600 13.5px var(--vip-sans); cursor: pointer; white-space: nowrap;
+}
+.vip-ll-seg-on {
+  background: var(--vip-surface); color: var(--vip-ink); font-weight: 700;
+  box-shadow: 0 1px 2px rgba(27, 29, 34, .08), 0 2px 6px rgba(27, 29, 34, .05);
+}
+
+/* Search */
+.vip-ll-toolbar { display: flex; flex-direction: column; gap: 14px; }
+.vip-ll-box {
+  display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; min-width: 0;
+  border-radius: 12px; background: var(--vip-surface);
+  box-shadow: var(--vip-v2-shadow, none); border: 1px solid var(--vip-v2-card-edge, var(--vip-line));
+}
+.vip-ll-box:focus-within { outline: 2px solid var(--vip-v2-link, var(--vip-teal)); outline-offset: 1px; }
+.vip-ll-box-ic { display: flex; color: var(--vip-muted); }
+.vip-ll-input {
+  flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; outline: 0;
+  font: 500 16px var(--vip-sans); color: var(--vip-ink);
+}
+.vip-ll-input::placeholder { color: var(--vip-faint); }
+.vip-ll-input::-webkit-search-cancel-button { display: none; }
+.vip-ll-clear {
+  display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-right: -6px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--vip-faint); cursor: pointer;
+}
+
+/* Filter fields: the labelled dropdowns (desktop row, phone sheet) */
+.vip-ll-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.vip-ll-label { font: 600 11.5px var(--vip-sans); color: var(--vip-muted); }
+.vip-ll-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; }
+.vip-ll .vip-multi-btn, .vip-ll-dd {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 42px; min-height: 42px; padding: 0 13px;
+  border-radius: 12px; background: var(--vip-surface); color: var(--vip-ink); text-align: left; cursor: pointer;
+  font: 500 14px var(--vip-sans);
+  box-shadow: var(--vip-v2-shadow, none); border: 1px solid var(--vip-v2-card-edge, var(--vip-line));
+}
+.vip-ll .vip-multi-on, .vip-ll-dd.vip-ll-on {
+  background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal)); font-weight: 700; box-shadow: none; border-color: transparent;
+}
+.vip-ll .vip-multi-caret, .vip-ll-dd svg { color: var(--vip-faint); }
+.vip-ll .vip-multi-on .vip-multi-caret, .vip-ll-dd.vip-ll-on svg { color: var(--vip-v2-tint-ink, var(--vip-teal)); }
+.vip-ll-dd-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.vip-ll .vip-multi-panel { border-radius: 12px; border-color: var(--vip-line); background: var(--vip-surface); }
+.vip-ll .vip-input {
+  height: 42px; min-height: 42px; padding: 0 13px; border: 1px solid var(--vip-v2-card-edge, var(--vip-line)); border-radius: 12px;
+  background: var(--vip-surface); box-shadow: var(--vip-v2-shadow, none); font: 500 16px var(--vip-sans); color: var(--vip-ink);
+}
+.vip-ll .vip-input::placeholder { color: var(--vip-faint); }
+
+/* Phone: two chips and "More filters" */
+.vip-ll-chips { flex-wrap: wrap; gap: 8px; align-items: center; }
+.vip-ll-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 12px; cursor: pointer;
+  background: var(--vip-surface); color: var(--vip-body); font: 600 13.5px var(--vip-sans); white-space: nowrap;
+  box-shadow: var(--vip-v2-shadow, none); border: 1px solid var(--vip-v2-card-edge, var(--vip-line));
+}
+.vip-ll-chip svg { opacity: .7; }
+.vip-ll-chip.vip-ll-on {
+  background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal)); font-weight: 700; box-shadow: none; border-color: transparent;
+}
+.vip-ll-cap { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--vip-v2-tile, var(--vip-surface-soft)); font-size: 12.5px; color: var(--vip-muted); }
+
+/* The card the rows sit in */
+.vip-ll-card {
+  background: var(--vip-surface); border-radius: var(--vip-r-card); overflow: hidden; overflow: clip;
+  box-shadow: var(--vip-v2-shadow, none); border: 1px solid var(--vip-v2-card-edge, var(--vip-line));
+}
+.vip-ll-empty { margin: 0; padding: 26px 16px; text-align: center; font-size: 13.5px; color: var(--vip-muted); }
+
+/* Stage chips, the app's per-stage colours (blues for the calling-to-joinery
+   run, amber for the quote run, greens, grey, red) at the boards' size. */
+.vip-ll .vip-chip { height: 22px; padding: 0 8px; border-radius: 8px; font: 700 11.5px var(--vip-sans); }
+.vip-ll .vip-chip-calling            { background: #e9eef8; color: #3a56a5; }
+.vip-ll .vip-chip-presentation       { background: #dbe4f5; color: #2a4a9e; }
+.vip-ll .vip-chip-joinery_follow_up  { background: #c8d6f0; color: #1f3a85; }
+.vip-ll .vip-chip-rfq                { background: #fbe9c4; color: #7a5209; }
+.vip-ll .vip-chip-quote_submission   { background: #f6d98a; color: #634006; }
+.vip-ll .vip-chip-negotiation        { background: #d9efdf; color: #1f6f3a; }
+.vip-ll .vip-chip-on_hold            { background: #ece8df; color: #67645f; }
+.vip-ll .vip-chip-won                { background: #bfe3c9; color: #0f5c2a; }
+.vip-ll .vip-chip-lost               { background: #f7e0da; color: #a8402a; }
+
+/* Tags */
+.vip-ll-tag {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 8px; max-width: 100%;
+  background: var(--vip-track); color: var(--vip-muted); font: 600 11.5px var(--vip-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.vip-ll-awt {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; white-space: nowrap; flex: 0 0 auto;
+  background: #f7e8e3; color: #943522; font: 700 11px var(--vip-sans); font-style: normal;
+}
+.vip-ll .vip-role-tag {
+  margin-left: 0; height: 20px; padding: 0 7px; display: inline-flex; align-items: center; border-radius: 6px;
+  font: 600 10.5px var(--vip-sans); letter-spacing: 0; color: var(--vip-muted); border-color: var(--vip-line);
+}
+
+/* Phone row: name and stage; site · owner and value with last touch */
+.vip-ll-row, .vip-ll-row:visited {
+  display: flex; flex-direction: column; gap: 4px; padding: 10px 14px 11px; border-top: 1px solid var(--vip-line-soft);
+  color: inherit; text-decoration: none;
+}
+.vip-ll-row:first-child { border-top: 0; }
+.vip-ll-row:hover { text-decoration: none; background: var(--vip-v2-tile, var(--vip-surface-soft)); }
+.vip-ll-r1, .vip-ll-r2 { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.vip-ll-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font: 700 15px var(--vip-sans); color: var(--vip-ink); }
+.vip-ll-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.vip-ll-r1 > .vip-chip { flex: 0 0 auto; }
+.vip-ll-rsub { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--vip-muted); }
+.vip-ll-rsub-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.vip-ll-rr { display: flex; align-items: baseline; gap: 7px; flex: 0 0 auto; }
+.vip-ll-val { font: 700 13.5px var(--vip-sans); color: var(--vip-ink); font-variant-numeric: tabular-nums; text-align: right; }
+.vip-ll-rec { font-size: 12px; color: var(--vip-faint); white-space: nowrap; }
+.vip-ll-rec.vip-stale { color: var(--vip-v2-pace, #a8402a); font-weight: 600; }
+
+/* End of the list */
+.vip-ll-tail { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 0 8px; font-size: 13px; color: var(--vip-faint); }
+.vip-ll-card .vip-ll-tail { padding: 14px 0; }
+.vip-ll-spin { display: flex; animation: vip-ll-turn .9s linear infinite; }
+@keyframes vip-ll-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .vip-ll-spin { animation: none; } }
+
+/* Phone sheets: More filters, and one filter's checklist */
+.vip-ll-backdrop { position: fixed; inset: 0; background: rgba(27, 29, 34, .42); z-index: 50; }
+.vip-ll-sheet {
+  position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; max-width: var(--vip-app-max); z-index: 51; max-height: 90vh;
+  display: flex; flex-direction: column; gap: 12px; padding: 10px 18px calc(22px + env(safe-area-inset-bottom));
+  background: var(--vip-surface); border-radius: 24px 24px 0 0; box-shadow: 0 -10px 30px rgba(27, 29, 34, .18);
+}
+.vip-ll-sheet-handle { align-self: center; width: 38px; height: 4px; border-radius: 2px; background: var(--vip-line); flex: 0 0 auto; }
+.vip-ll-sheet-head { display: flex; align-items: center; justify-content: space-between; flex: 0 0 auto; }
+.vip-ll-sheet-title { margin: 0; font: 700 17px var(--vip-display); color: var(--vip-ink); }
+.vip-ll-sheet-body { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; min-height: 0; }
+.vip-ll-sheet-foot { display: grid; gap: 10px; flex: 0 0 auto; }
+.vip-ll-sheet-foot-2 { grid-template-columns: 1fr 2fr; }
+.vip-ll-sheet .vip-btn { min-height: 46px; height: 46px; border-radius: 12px; font: 700 15px var(--vip-sans); justify-content: center; }
+.vip-ll-sheet .vip-btn-secondary { border: 0; background: var(--vip-track); color: var(--vip-body); box-shadow: none; }
+.vip-ll-sheet .vip-btn:disabled { opacity: .55; cursor: default; }
+.vip-ll-opt { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-top: 1px solid var(--vip-line-soft); cursor: pointer; font: 500 15px var(--vip-sans); color: var(--vip-ink); }
+.vip-ll-opt:first-child { border-top: 0; }
+.vip-ll-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.vip-ll-ck {
+  width: 22px; height: 22px; flex: 0 0 22px; border-radius: 7px; display: flex; align-items: center; justify-content: center; color: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--vip-field-line);
+}
+.vip-ll-opt input:checked + .vip-ll-ck { background: var(--vip-v2-link, var(--vip-teal)); color: #fff; box-shadow: none; }
+.vip-ll-opt input:focus-visible + .vip-ll-ck { outline: 2px solid var(--vip-v2-link, var(--vip-teal)); outline-offset: 2px; }
+.vip-ll-opt-text { flex: 1; min-width: 0; }
+
+/* Phone: the manager's switch sits under the title; the sheets exist only here. */
+@media (max-width: 1023.98px) {
+  .vip-ll-chips { display: flex; }
+}
+
+@media (min-width: 1024px) {
+  .vip-ll { gap: 16px; }
+  .vip-wide.vip-wide-leads { max-width: 1320px; }
+  .vip-ll-backdrop, .vip-ll-sheet { display: none; }
+  .vip-ll-toolbar { flex-direction: row; align-items: center; gap: 12px; }
+  .vip-ll-box { flex: 1; height: 48px; }
+  .vip-ll-input { font-size: 14px; }
+  .vip-ll-status { flex: 0 0 280px; }
+  .vip-ll-scope-d { width: 260px; }
+  .vip-ll-xl { height: 38px; padding: 0 14px; gap: 7px; font-size: 13.5px; }
+  .vip-ll-xl-short { display: none; }
+  .vip-ll-xl-long { display: inline; }
+  .vip-ll .vip-input { font-size: 14px; }
+
+  .vip-ll-filterbar { display: flex; gap: 12px; align-items: flex-end; }
+  .vip-ll-filterbar > .vip-ll-field { flex: 1 1 0; }
+  .vip-ll-filterbar > .vip-ll-field-wide { flex: 1.3 1 0; }
+  .vip-ll-clearall { flex: 0 0 auto; margin-bottom: 12px; }
+  .vip-ll .vip-multi-panel { border-color: var(--vip-line); }
+
+  /* The table: the header row stays at the top (under the fixed bar) while the
+     page scrolls. Below 1280px there isn't room for ten columns, so the table
+     scrolls sideways instead — and a sideways scroller can't hold a sticky
+     header, which then just scrolls with it. */
+  .vip-ll-table { --vip-ll-cols: minmax(0, 1.75fr) minmax(0, 1.3fr) minmax(0, 1.15fr) minmax(0, 1.45fr) minmax(0, .85fr) minmax(0, 1.05fr) minmax(0, 1.15fr) minmax(0, .85fr) minmax(0, .75fr) minmax(0, .95fr); }
+  .vip-ll-thead, .vip-ll-trow { display: grid; grid-template-columns: var(--vip-ll-cols); align-items: center; column-gap: 14px; padding: 0 18px; }
+  .vip-ll-thead {
+    position: sticky; top: var(--vip-header-h); z-index: 5; height: 40px; background: var(--vip-surface);
+    border-bottom: 1px solid var(--vip-line-soft); font: 700 11.5px var(--vip-sans); letter-spacing: .02em; color: var(--vip-faint);
+  }
+  .vip-ll-trow, .vip-ll-trow:visited {
+    min-height: 54px; border-bottom: 1px solid var(--vip-line-soft); font-size: 13.5px; color: var(--vip-body); text-decoration: none; cursor: pointer;
+  }
+  .vip-ll-trow:hover { text-decoration: none; background: var(--vip-v2-tile, var(--vip-surface-soft)); }
+  .vip-ll-trow > span, .vip-ll-thead > span { min-width: 0; }
+  .vip-ll-party { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font: 700 14.5px var(--vip-sans); color: var(--vip-ink); }
+  .vip-ll-cell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vip-ll-num { text-align: right; }
+  .vip-ll-trow > .vip-ll-rec { overflow: hidden; text-overflow: ellipsis; }
+  .vip-ll-card .vip-ll-tail { border-top: 0; }
+}
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .vip-ll-filterbar { flex-wrap: wrap; }
+  .vip-ll-filterbar > .vip-ll-field { flex: 1 1 150px; }
+  .vip-ll-filterbar > .vip-ll-field-wide { flex: 1 1 220px; }
+  .vip-ll-tablewrap { overflow-x: auto; }
+  .vip-ll-table { min-width: 1080px; }
+  .vip-ll-thead { position: static; }
+}
+
+/* Dark: the card edge and the quiet fills read off the tokens; the stage chips
+   and the awaiting tag need steps of their own. */
+:root.vip-v2[data-theme="dark"] .vip-ll-seg-on { background: var(--vip-surface-soft); box-shadow: none; }
+:root.vip-v2[data-theme="dark"] .vip-ll-card { box-shadow: inset 0 0 0 1px var(--vip-v2-card-edge); }
+:root.vip-v2[data-theme="dark"] .vip-ll .vip-chip-calling            { background: #1b2640; color: #8fa8e8; }
+:root.vip-v2[data-theme="dark"] .vip-ll .vip-chip-presentation       { background: #1f2e52; color: #9db5ef; }
+:root.vip-v2[data-theme="dark"] .vip-ll .vip-chip-joinery_follow_up  { background: #1a2849; color: #7f9ae0; }
+:root.vip-v2[data-theme="dark"] .vip-ll .vip-chip-rfq                { background: #3a2c10; color: #e0ab3f; }
+:root.vip-v2[data-theme="dark"] .vip-ll .vip-chip-quote_submission   { background: #3d2c0a; color: #dba52c; }
+:root.vip-v2[data-theme="dark"] .vip-ll .vip-chip-negotiation        { background: #16321f; color: #6fce8c; }
+:root.vip-v2[data-theme="dark"] .vip-ll .vip-chip-on_hold            { background: #262d30; color: #9aa4a5; }
+:root.vip-v2[data-theme="dark"] .vip-ll .vip-chip-won                { background: #123821; color: #57d187; }
+:root.vip-v2[data-theme="dark"] .vip-ll .vip-chip-lost               { background: #3a1f1a; color: #e28268; }
+:root.vip-v2[data-theme="dark"] .vip-ll-awt { background: rgb(226 115 90 / .16); color: #e8a090; }
+@media (prefers-color-scheme: dark) {
+  :root.vip-v2:not([data-theme="light"]) .vip-ll-seg-on { background: var(--vip-surface-soft); box-shadow: none; }
+  :root.vip-v2:not([data-theme="light"]) .vip-ll-card { box-shadow: inset 0 0 0 1px var(--vip-v2-card-edge); }
+  :root.vip-v2:not([data-theme="light"]) .vip-ll .vip-chip-calling            { background: #1b2640; color: #8fa8e8; }
+  :root.vip-v2:not([data-theme="light"]) .vip-ll .vip-chip-presentation       { background: #1f2e52; color: #9db5ef; }
+  :root.vip-v2:not([data-theme="light"]) .vip-ll .vip-chip-joinery_follow_up  { background: #1a2849; color: #7f9ae0; }
+  :root.vip-v2:not([data-theme="light"]) .vip-ll .vip-chip-rfq                { background: #3a2c10; color: #e0ab3f; }
+  :root.vip-v2:not([data-theme="light"]) .vip-ll .vip-chip-quote_submission   { background: #3d2c0a; color: #dba52c; }
+  :root.vip-v2:not([data-theme="light"]) .vip-ll .vip-chip-negotiation        { background: #16321f; color: #6fce8c; }
+  :root.vip-v2:not([data-theme="light"]) .vip-ll .vip-chip-on_hold            { background: #262d30; color: #9aa4a5; }
+  :root.vip-v2:not([data-theme="light"]) .vip-ll .vip-chip-won                { background: #123821; color: #57d187; }
+  :root.vip-v2:not([data-theme="light"]) .vip-ll .vip-chip-lost               { background: #3a1f1a; color: #e28268; }
+  :root.vip-v2:not([data-theme="light"]) .vip-ll-awt { background: rgb(226 115 90 / .16); color: #e8a090; }
+}

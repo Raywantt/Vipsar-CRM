@@ -377,6 +377,20 @@ describe('applyLeadsListFilters', () => {
     expect(none.calls).toEqual([])
   })
 
+  it('filters by product with an overlap on product_ids, ignoring non-numeric picks', () => {
+    const many = recorder()
+    applyLeadsListFilters(many.q, { product: ['3', '5'], includePool: true })
+    expect(many.calls).toEqual([['overlaps', 'product_ids', [3, 5]]])
+
+    const junk = recorder()
+    applyLeadsListFilters(junk.q, { product: ['x', ''], includePool: true })
+    expect(junk.calls).toEqual([])
+
+    const none = recorder()
+    applyLeadsListFilters(none.q, { product: [], includePool: true })
+    expect(none.calls).toEqual([])
+  })
+
   it('lets a manager\'s team scope apply only while no owner is picked', () => {
     const picked = recorder()
     applyLeadsListFilters(picked.q, { employeeId: ['7'], employeeIds: [1, 2, 3], includePool: true })

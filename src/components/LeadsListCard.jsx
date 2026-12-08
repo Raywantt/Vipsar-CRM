@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { usePersistedFilterState } from '../hooks/usePersistedFilterState'
 import { useCachedQuery } from '../hooks/useCachedQuery'
 import { BDM_NONE, fetchLastActivityPerLead, LEADS_PAGE_SIZE, OFFICE_UNSET, SITE_STAGE_UNSET } from '../lib/dashboardQueries'
 import { fetchActiveBdms } from '../lib/bdmQueries'
 import { fetchLeadsListPage } from '../lib/screenQueries'
+import { fetchProducts } from '../lib/lookupQueries'
+import { leadProductIds, productsById, productsOf } from '../lib/productShares'
 import { stageChipClass } from '../lib/statusColors'
 import { STALE_DAYS, staleGateDays } from '../lib/attention'
 import { LEAD_STAGE_OPTIONS, stageLabel } from '../lib/leadStageOptions'
@@ -26,6 +29,7 @@ import { useCanExportLeads } from '../hooks/useCanExportLeads'
 import { useAuth } from '../contexts/AuthContext'
 import LeadExportPanel from './LeadExportPanel'
 import MultiSelectFilter from './MultiSelectFilter'
+import { LaIcon } from './LogActivityIcons'
 
 // "touched today" / "Nd ago", turning "Nd silent" + red past STALE_DAYS —
 // same threshold attention.js already uses elsewhere, not a second
@@ -129,6 +133,8 @@ const NO_LEADS = []
 // "No BDM filter", shared for the same reason — a fresh [] each render would
 // change filtersKey's inputs and listParams' memo on every pass.
 const NO_BDM_FILTER = []
+// "No later pages fetched yet" for the scroll-loaded part of the list.
+const EMPTY_MORE = { key: null, leads: [], nextPage: 1, loading: false, error: null, done: false }
 
 // includePoolLeads: only a BDM's My Leads passes true — a lead they sent to
 // the owner is still theirs to see, while for everyone else a lead waiting in
@@ -138,6 +144,7 @@ function LeadsListCard({ showOwnerFilter, employees, title, ownerScopeIds, manag
   const [stageFilterRaw, setStageFilter] = usePersistedFilterState(FILTERS_STORAGE_KEY, 'stageFilter', [])
   const [siteStageFilterRaw, setSiteStageFilter] = usePersistedFilterState(FILTERS_STORAGE_KEY, 'siteStageFilter', [])
   const [sourceFilterRaw, setSourceFilter] = usePersistedFilterState(FILTERS_STORAGE_KEY, 'sourceFilter', [])
+  const [productFilterRaw, setProductFilter] = usePersistedFilterState(FILTERS_STORAGE_KEY, 'productFilter', [])
   const [officeFilterRaw, setOfficeFilter] = usePersistedFilterState(FILTERS_STORAGE_KEY, 'officeFilter', [])
   const [bdmFilterRaw, setBdmFilter] = usePersistedFilterState(FILTERS_STORAGE_KEY, 'bdmFilter', [])
   const [statusFilter, setStatusFilter] = usePersistedFilterState(FILTERS_STORAGE_KEY, 'statusFilter', '')
@@ -145,13 +152,12 @@ function LeadsListCard({ showOwnerFilter, employees, title, ownerScopeIds, manag
   const [maxValueInput, setMaxValueInput] = usePersistedFilterState(FILTERS_STORAGE_KEY, 'maxValueInput', '')
   const [minValue, setMinValue] = usePersistedFilterState(FILTERS_STORAGE_KEY, 'minValue', '')
   const [maxValue, setMaxValue] = usePersistedFilterState(FILTERS_STORAGE_KEY, 'maxValue', '')
-  const [filtersOpen, setFiltersOpen] = usePersistedFilterState(FILTERS_STORAGE_KEY, 'filtersOpen', false)
   const [search, setSearch] = usePersistedFilterState(FILTERS_STORAGE_KEY, 'search', '')
-  const [page, setPage] = usePersistedFilterState(FILTERS_STORAGE_KEY, 'page', 0)
   const employeeFilter = useMemo(() => asList(employeeFilterRaw), [employeeFilterRaw])
   const stageFilter = useMemo(() => asList(stageFilterRaw), [stageFilterRaw])
   const siteStageFilter = useMemo(() => asList(siteStageFilterRaw), [siteStageFilterRaw])
   const sourceFilter = useMemo(() => asList(sourceFilterRaw), [sourceFilterRaw])
+  const productFilter = useMemo(() => asList(productFilterRaw), [productFilterRaw])
   const officeFilter = useMemo(() => asList(officeFilterRaw), [officeFilterRaw])
 
   // The BDM facet. `canFilterBdm` is the ONE flag for it (roles.js): the field
@@ -179,6 +185,18 @@ function LeadsListCard({ showOwnerFilter, employees, title, ownerScopeIds, manag
     [bdmFilter, bdmOptions]
   )
 
+  // The product facet and the Product column both read the shared products
+  // lookup (one remembered request for the whole app). A lead's product_ids
+  // are ids; a name that can't be resolved simply isn't shown.
+  const productsQuery = useCachedQuery(['lookup', 'products'], fetchProducts)
+  const productList = productsQuery.result && !productsQuery.result.error ? productsQuery.result.data : NO_LEADS
+  const productMap = useMemo(() => productsById(productList), [productList])
+  const productOptions = useMemo(() => productList.map((p) => ({ value: String(p.id), label: p.name })), [productList])
+  const pickedProductNames = useMemo(
+    () => productFilter.map((id) => productOptions.find((o) => o.value === id)?.label).filter(Boolean),
+    [productFilter, productOptions]
+  )
+
   // Not persisted — derived from `search` (which is) via the debounce effect
   // below. Seeded from search's own restored value so a POP-navigation
   // round trip doesn't wait out a debounce delay before showing the right
@@ -204,23 +222,6 @@ function LeadsListCard({ showOwnerFilter, employees, title, ownerScopeIds, manag
     return () => clearTimeout(timeout)
   }, [search])
 
-  // Any real change to a filter or the search term invalidates whatever page
-  // we were on — a page number that made sense against the old result set
-  // can easily be past the end of (or just wrong for) the new one. This is
-  // computed and used INLINE in the same effect that fetches, not as a
-  // separate effect that calls setPage(0) — two effects both reacting to a
-  // filter change is a real race: the fetch effect could still run once with
-  // the OLD page number against the NEW (smaller) filtered set, requesting a
-  // .range() past the end and getting a PostgREST 416 (reproduced live while
-  // building this — going to page 2, then applying a filter, occasionally
-  // sent `range=50-99` against an 11-row result). Comparing a `filtersKey`
-  // inside this one effect means the corrected page is used for the very
-  // fetch that detects the change, not a follow-up one. `null` on the first
-  // run (not "the empty-string combination") is what makes a POP-restored
-  // page survive a Back navigation instead of being reset to 0 the instant
-  // this mounts.
-  const lastFiltersKeyRef = useRef(null)
-
   // ownerScopeIds (a sales manager's My-leads/Team-leads toggle, see
   // Dashboard.jsx) restricts the query to a SET of owners rather than the
   // single one `employeeFilter`'s dropdown picks — RLS alone can't express
@@ -238,17 +239,15 @@ function LeadsListCard({ showOwnerFilter, employees, title, ownerScopeIds, manag
   )
   const effectiveEmployeeIds = !singleOwnerScope && ownerScopeIds && !employeeFilter.length ? ownerScopeIds : null
 
-  // The filter combination the page number belongs to. Computed while
-  // rendering, so the SAME render that sees a filter change also asks for page
-  // 0 — never the old page number against the new (smaller) result set, which
-  // requested a .range() past the end and got a PostgREST 416 (reproduced live
-  // when this was an effect). The ref starts null, not "the empty-string
-  // combination", so a page restored by a Back navigation survives mounting.
+  // The filter combination the list on screen belongs to. The first page is
+  // fetched (and remembered) under it; the pages that follow as you scroll are
+  // kept against it, so changing any filter or the search starts the list over.
   const filtersKey = JSON.stringify([
     effectiveEmployeeId,
     effectiveEmployeeIds,
     stageFilter,
     siteStageFilter,
+    productFilter,
     sourceFilter,
     officeFilter,
     bdmFilter,
@@ -258,15 +257,6 @@ function LeadsListCard({ showOwnerFilter, employees, title, ownerScopeIds, manag
     debouncedSearch,
     includePoolLeads,
   ])
-  const filtersChanged = lastFiltersKeyRef.current !== null && lastFiltersKeyRef.current !== filtersKey
-  const effectivePage = filtersChanged ? 0 : page
-  useEffect(() => {
-    const changed = lastFiltersKeyRef.current !== null && lastFiltersKeyRef.current !== filtersKey
-    lastFiltersKeyRef.current = filtersKey
-    if (changed && page !== 0) setPage(0)
-    // setPage comes from usePersistedFilterState, which wraps useState —
-    // stable across renders, listed for the linter only.
-  }, [filtersKey, page, setPage])
 
   const listParams = useMemo(
     () => ({
@@ -274,6 +264,7 @@ function LeadsListCard({ showOwnerFilter, employees, title, ownerScopeIds, manag
       employeeIds: effectiveEmployeeIds,
       stage: stageFilter,
       siteStage: siteStageFilter,
+      product: productFilter,
       source: sourceFilter,
       office: officeFilter,
       bdm: bdmFilter,
@@ -282,26 +273,67 @@ function LeadsListCard({ showOwnerFilter, employees, title, ownerScopeIds, manag
       maxValue: maxValue !== '' ? Number(maxValue) : null,
       search: debouncedSearch,
       includePool: includePoolLeads,
-      page: effectivePage,
+      page: 0,
     }),
-    [effectiveEmployeeId, effectiveEmployeeIds, stageFilter, siteStageFilter, sourceFilter, officeFilter, bdmFilter, statusFilter, minValue, maxValue, debouncedSearch, includePoolLeads, effectivePage]
+    [effectiveEmployeeId, effectiveEmployeeIds, stageFilter, siteStageFilter, productFilter, sourceFilter, officeFilter, bdmFilter, statusFilter, minValue, maxValue, debouncedSearch, includePoolLeads]
   )
   // Remembered on the device (instant open): reopening All Leads with the same
-  // filters paints the last page at once and refreshes it. A typed search is
+  // filters paints the first page at once and refreshes it. A typed search is
   // not stored — every distinct term would become its own saved copy.
-  const listQuery = useCachedQuery(['leads-list', filtersKey, effectivePage], () => fetchLeadsListPage(listParams), {
+  const listQuery = useCachedQuery(['leads-list', filtersKey, 0], () => fetchLeadsListPage(listParams), {
     persist: debouncedSearch.trim() === '',
   })
   const listResult = listQuery.result
   const loading = listResult === undefined
   const error = listResult?.error ? errorMessage(listResult.error) : null
-  const leads = listResult?.data?.leads ?? NO_LEADS
+  const firstLeads = listResult?.data?.leads ?? NO_LEADS
   const totalCount = listResult?.data?.count ?? 0
   // True when the search term matched more parties/sites/employees than
   // resolveLeadsSearchFilter's per-table cap (50) — the results are then only
   // a subset of everything that matches, and saying so beats letting a
   // partial list look like the complete answer.
   const searchCapped = listResult?.data?.searchCapped ?? false
+
+  // No pages: the list keeps loading as you scroll. The first page is the
+  // remembered query above; every later page is fetched here and appended,
+  // against the filters it was asked under (`key`) — a filter change in the
+  // middle of a fetch drops the answer instead of mixing two lists.
+  const [more, setMore] = useState(EMPTY_MORE)
+  const moreHere = more.key === filtersKey ? more : EMPTY_MORE
+  const filtersKeyRef = useRef(filtersKey)
+  filtersKeyRef.current = filtersKey
+  const paramsRef = useRef(listParams)
+  paramsRef.current = listParams
+  const moreBusyRef = useRef(false)
+  const nextPage = moreHere.nextPage
+  const loadMore = useCallback(async () => {
+    if (moreBusyRef.current) return
+    moreBusyRef.current = true
+    const key = filtersKeyRef.current
+    setMore((prev) => ({ ...(prev.key === key ? prev : { ...EMPTY_MORE, key }), loading: true, error: null }))
+    const res = await fetchLeadsListPage({ ...paramsRef.current, page: nextPage })
+    moreBusyRef.current = false
+    setMore((prev) => {
+      if (prev.key !== key || filtersKeyRef.current !== key) return prev
+      if (res.error) return { ...prev, loading: false, error: errorMessage(res.error) }
+      const got = res.data.leads
+      const seen = new Set(prev.leads.map((l) => l.id))
+      return {
+        ...prev,
+        leads: [...prev.leads, ...got.filter((l) => !seen.has(l.id))],
+        nextPage: prev.nextPage + 1,
+        loading: false,
+        done: got.length < LEADS_PAGE_SIZE,
+      }
+    })
+  }, [nextPage])
+  const leads = useMemo(() => {
+    if (!moreHere.leads.length) return firstLeads
+    const seen = new Set(firstLeads.map((l) => l.id))
+    return [...firstLeads, ...moreHere.leads.filter((l) => !seen.has(l.id))]
+  }, [firstLeads, moreHere.leads])
+  const hasMore = !loading && !error && !moreHere.done && leads.length < totalCount
+
 
   // "Download Excel" — the owner, plus anyone the owner has switched it on for
   // (roles.js's canExportLeads, read through useCanExportLeads), at both
@@ -351,6 +383,12 @@ function LeadsListCard({ showOwnerFilter, employees, title, ownerScopeIds, manag
       active: siteStages.length > 0,
       fileLabel: `Site stage ${listWords(siteStages)}`,
     })
+    summary.push({
+      label: 'Product',
+      value: pickedProductNames.length ? pickedProductNames.join(', ') : productFilter.length ? 'Selected' : 'All products',
+      active: productFilter.length > 0,
+      fileLabel: `Product ${listWords(pickedProductNames)}`,
+    })
     const sources = sourceFilter.map((s) => SOURCE_TYPE_LABELS[s] ?? s)
     summary.push({
       label: 'Source',
@@ -392,6 +430,8 @@ function LeadsListCard({ showOwnerFilter, employees, title, ownerScopeIds, manag
     employees,
     stageFilter,
     siteStageFilter,
+    productFilter,
+    pickedProductNames,
     sourceFilter,
     officeFilter,
     canFilterBdm,
@@ -429,6 +469,7 @@ function LeadsListCard({ showOwnerFilter, employees, title, ownerScopeIds, manag
     setEmployeeFilter([])
     setStageFilter([])
     setSiteStageFilter([])
+    setProductFilter([])
     setSourceFilter([])
     setOfficeFilter([])
     setBdmFilter([])
@@ -436,249 +477,227 @@ function LeadsListCard({ showOwnerFilter, employees, title, ownerScopeIds, manag
     setMaxValueInput('')
   }
 
-  // Status is deliberately NOT one of these — it's a permanently visible
-  // segmented control in the toolbar at both widths, so a chip restating it
-  // would be duplicate chrome. These chips only ever summarise facets that
-  // are hidden behind the mobile disclosure.
-  const activeChips = useMemo(() => {
-    const chips = []
-    // One chip per facet, however many values it holds; tapping it clears the
-    // whole facet.
-    if (showOwnerFilter && employeeFilter.length) {
-      const names = employeeFilter
-        .map((id) => employees.find((e) => String(e.id) === id)?.name.split(' ')[0])
-        .filter(Boolean)
-      if (names.length) chips.push({ key: 'owner', label: `Owner: ${listWords(names)}`, onRemove: () => setEmployeeFilter([]) })
-    }
-    if (stageFilter.length) {
-      chips.push({ key: 'stage', label: `Stage: ${listWords(stageFilter.map(stageLabel))}`, onRemove: () => setStageFilter([]) })
-    }
-    if (siteStageFilter.length) {
-      chips.push({
-        key: 'siteStage',
-        label: `Site: ${listWords(siteStageFilter.map((s) => (s === SITE_STAGE_UNSET ? 'Not set' : s)))}`,
-        onRemove: () => setSiteStageFilter([]),
-      })
-    }
-    if (sourceFilter.length) {
-      chips.push({
-        key: 'source',
-        label: `Source: ${listWords(sourceFilter.map((s) => SOURCE_TYPE_LABELS[s] ?? s))}`,
-        onRemove: () => setSourceFilter([]),
-      })
-    }
-    if (officeFilter.length) {
-      chips.push({
-        key: 'office',
-        label: `Office: ${listWords(officeFilter.map(officeWord))}`,
-        onRemove: () => setOfficeFilter([]),
-      })
-    }
-    if (bdmFilter.length) {
-      // First names, as the Owner chip does — but "No BDM" stays whole.
-      const words = bdmNames.map((n) => (n === 'No BDM' ? n : n.split(' ')[0]))
-      const label = words.length === 1 && words[0] === 'No BDM' ? 'No BDM' : `BDM: ${words.length ? listWords(words) : 'selected'}`
-      chips.push({ key: 'bdm', label, onRemove: () => setBdmFilter([]) })
-    }
-    const valueLabel = formatValueChip(minValueInput, maxValueInput)
-    if (valueLabel) {
-      chips.push({
-        key: 'value',
-        label: `Quote ${valueLabel}`,
-        onRemove: () => {
-          setMinValueInput('')
-          setMaxValueInput('')
-        },
-      })
-    }
-    return chips
-    // The setters come from usePersistedFilterState (wraps useState) — stable
-    // across renders same as any useState setter, listed only for the linter.
-  }, [
-    showOwnerFilter,
-    employeeFilter,
-    employees,
-    stageFilter,
-    siteStageFilter,
-    sourceFilter,
-    officeFilter,
-    bdmFilter,
-    bdmNames,
-    minValueInput,
-    maxValueInput,
-    setEmployeeFilter,
-    setStageFilter,
-    setSiteStageFilter,
-    setSourceFilter,
-    setOfficeFilter,
-    setBdmFilter,
-    setMinValueInput,
-    setMaxValueInput,
-  ])
-
-  // Each facet is defined ONCE here and composed into two arrangements
-  // below — a permanently-visible horizontal toolbar at >=1024px, and a
-  // disclosure panel on a phone (where six controls in a row is not a
-  // layout). Same "one definition, two placements" rule the previous
-  // rail/panel split already followed, just per-field instead of one
-  // monolithic block, so a field can move between the two arrangements
-  // without being duplicated.
-  //
-  // managerScope/onManagerScopeChange are only ever passed for a sales
-  // manager — RLS alone can't say "just my own" vs "just my team's" for
-  // that role, since both are legitimately visible to them (see
-  // ownerScopeIds above).
   const isTeamScope = managerScope === 'team'
 
   // Ids as strings: they're compared with, and persisted as, the strings the
   // checkboxes report.
   const ownerOptions = useMemo(() => employees.map((e) => ({ value: String(e.id), label: e.name })), [employees])
 
-  const scopeField = onManagerScopeChange && (
-    <div className="vip-filter-field">
-      <span className="vip-fact-label">Whose leads</span>
-      <div className="vip-seg vip-seg-outline" role="group" aria-label="Whose leads">
+  // Each facet is defined ONCE and composed into two arrangements — a row of
+  // labelled dropdowns at >=1024px, and on a phone two chips plus a "More
+  // filters" sheet (where a row of eight is not a layout).
+  //   Owner: only for a viewer who oversees more than one person (an owner, or
+  //   a coordinator whose `employees` Dashboard has narrowed to their team).
+  //   BDM: hidden while the company has no BDM to pick (then "No BDM" would be
+  //   every lead), unless a saved pick is still applied, which must stay
+  //   reachable to clear.
+  const facets = [
+    showOwnerFilter && employees.length > 0 && {
+      key: 'owner', label: 'Owner', short: 'Owner', allLabel: 'All owners', firstNames: true,
+      options: ownerOptions, selected: employeeFilter, onChange: setEmployeeFilter,
+    },
+    {
+      key: 'stage', label: 'Lead stage', short: 'Stage', allLabel: 'All stages',
+      options: STAGE_FILTER_OPTIONS, selected: stageFilter, onChange: setStageFilter,
+    },
+    {
+      key: 'siteStage', label: 'Site stage', short: 'Site', allLabel: 'All site stages',
+      options: SITE_STAGE_FILTER_OPTIONS, selected: siteStageFilter, onChange: setSiteStageFilter,
+    },
+    (productOptions.length > 0 || productFilter.length > 0) && {
+      key: 'product', label: 'Product', short: 'Product', allLabel: 'All products',
+      options: productOptions, selected: productFilter, onChange: setProductFilter,
+    },
+    {
+      key: 'source', label: 'Source', short: 'Source', allLabel: 'All sources',
+      options: SOURCE_FILTER_OPTIONS, selected: sourceFilter, onChange: setSourceFilter,
+    },
+    canFilterBdm && (bdmOptions.length > 1 || bdmFilter.length > 0) && {
+      key: 'bdm', label: 'BDM', short: 'BDM', allLabel: 'All leads', firstNames: true,
+      options: bdmOptions, selected: bdmFilter, onChange: setBdmFilter,
+    },
+    {
+      key: 'office', label: 'Office', short: 'Office', allLabel: 'All offices',
+      options: OFFICE_FILTER_OPTIONS, selected: officeFilter, onChange: setOfficeFilter,
+    },
+  ].filter(Boolean)
+
+  const chosenOf = (f) => f.options.filter((o) => f.selected.includes(o.value))
+  // What a dropdown reads: "All stages", the one pick, or "3 selected".
+  const summaryOf = (f) => {
+    const c = chosenOf(f)
+    if (c.length === 0) return f.selected.length ? 'Selected' : f.allLabel
+    return c.length === 1 ? c[0].label : `${c.length} selected`
+  }
+  // What a chip reads once something is picked: "Stage: Negotiation".
+  const chipLabel = (f) => {
+    const c = chosenOf(f)
+    if (!f.selected.length) return f.short
+    if (!c.length) return `${f.short}: selected`
+    const words = c.map((o) => (f.firstNames && o.label !== 'No BDM' ? o.label.split(' ')[0] : o.label))
+    return `${f.short}: ${listWords(words)}`
+  }
+  const togglePick = (f, value) => {
+    const next = new Set(f.selected)
+    if (next.has(value)) next.delete(value)
+    else next.add(value)
+    f.onChange(f.options.filter((o) => next.has(o.value)).map((o) => o.value))
+  }
+
+  // A phone shows two chips: Stage, and Owner — or Source for anyone without an
+  // Owner filter (a sales exec, a BDM). Everything else lives in the sheet.
+  const chipFacets = [facets.find((f) => f.key === 'stage'), facets.find((f) => f.key === 'owner') ?? facets.find((f) => f.key === 'source')]
+  const valueLabel = formatValueChip(minValueInput, maxValueInput)
+  const moreActive = facets.filter((f) => !chipFacets.includes(f) && f.selected.length > 0).length + (valueLabel ? 1 : 0)
+  const anyFilter = facets.some((f) => f.selected.length > 0) || !!valueLabel
+
+  // The phone's sheets: 'more' is the list of every filter; 'pick' is one
+  // filter's checklist (opened from a chip, or from a field in 'more' — and
+  // then Done goes back to 'more').
+  const [sheet, setSheet] = useState(null)
+  useEffect(() => {
+    if (!sheet) return undefined
+    const onKey = (e) => {
+      if (e.key === 'Escape') setSheet(null)
+    }
+    document.addEventListener('keydown', onKey)
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prevOverflow
+    }
+  }, [sheet])
+  const pickFacet = sheet?.type === 'pick' ? facets.find((f) => f.key === sheet.key) : null
+  const closeSheet = () => setSheet(null)
+  const doneSheet = () => setSheet(sheet?.from === 'more' ? { type: 'more' } : null)
+
+  const sheetField = (f) => (
+    <div key={f.key} className="vip-ll-field">
+      <span className="vip-ll-label">{f.label}</span>
+      <button
+        type="button"
+        className={f.selected.length ? 'vip-ll-dd vip-ll-on' : 'vip-ll-dd'}
+        aria-label={f.label}
+        onClick={() => setSheet({ type: 'pick', key: f.key, from: 'more' })}
+      >
+        <span className="vip-ll-dd-text">{summaryOf(f)}</span>
+        <LaIcon name="down" size={15} />
+      </button>
+    </div>
+  )
+
+  const quoteInputs = (
+    <div className="vip-ll-pair">
+      <NumPadInput
+        variant="decimal"
+        label="Min quote value"
+        type="number"
+        min="0"
+        placeholder="Min"
+        value={minValueInput}
+        onChange={(e) => setMinValueInput(e.target.value)}
+      />
+      <NumPadInput
+        variant="decimal"
+        label="Max quote value"
+        type="number"
+        min="0"
+        placeholder="Max"
+        value={maxValueInput}
+        onChange={(e) => setMaxValueInput(e.target.value)}
+      />
+    </div>
+  )
+
+  const sheetNode = !sheet
+    ? null
+    : createPortal(
+        <>
+          <div className="vip-ll-backdrop" onClick={closeSheet} />
+          <div className="vip-ll-sheet" role="dialog" aria-modal="true" aria-label={pickFacet ? pickFacet.label : 'Filters'}>
+            <div className="vip-ll-sheet-handle" aria-hidden="true" />
+            {pickFacet ? (
+              <>
+                <div className="vip-ll-sheet-head">
+                  <h3 className="vip-ll-sheet-title">{pickFacet.label}</h3>
+                </div>
+                <div className="vip-ll-sheet-body">
+                  {pickFacet.options.map((o) => (
+                    <label key={o.value} className="vip-ll-opt">
+                      <input type="checkbox" checked={pickFacet.selected.includes(o.value)} onChange={() => togglePick(pickFacet, o.value)} />
+                      <span className="vip-ll-ck" aria-hidden="true">
+                        <LaIcon name="check" size={14} strokeWidth={3} />
+                      </span>
+                      <span className="vip-ll-opt-text">
+                        {pickFacet.key === 'stage' ? <span className={stageChipClass(o.value)}>{o.label}</span> : o.label}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <div className="vip-ll-sheet-foot vip-ll-sheet-foot-2">
+                  <button type="button" className="vip-btn vip-btn-secondary" disabled={!pickFacet.selected.length} onClick={() => pickFacet.onChange([])}>
+                    Clear
+                  </button>
+                  <button type="button" className="vip-btn" onClick={doneSheet}>
+                    Done
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="vip-ll-sheet-head">
+                  <h3 className="vip-ll-sheet-title">Filters</h3>
+                  <button type="button" className="vip-ll-link" onClick={clearAllFilters}>
+                    Reset
+                  </button>
+                </div>
+                <div className="vip-ll-sheet-body">
+                  {facets.filter((f) => f.key !== 'bdm' && f.key !== 'office').map(sheetField)}
+                  <div className="vip-ll-pair">{facets.filter((f) => f.key === 'bdm' || f.key === 'office').map(sheetField)}</div>
+                  <div className="vip-ll-field">
+                    <span className="vip-ll-label">Quote value (₹)</span>
+                    {quoteInputs}
+                  </div>
+                </div>
+                <div className="vip-ll-sheet-foot">
+                  <button type="button" className="vip-btn" onClick={closeSheet}>
+                    {loading ? 'Show leads' : `Show ${totalCount.toLocaleString('en-IN')} lead${totalCount === 1 ? '' : 's'}`}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </>,
+        document.body
+      )
+
+  // "Whose leads", for a sales manager only — RLS alone can't say "just my own"
+  // vs "just my team's" for that role, since both are legitimately visible to
+  // them. Under the title on a phone; beside Download Excel on desktop.
+  const scopeSeg = onManagerScopeChange && (
+    <div className="vip-ll-seg" role="group" aria-label="Whose leads">
+      {[
+        ['my', 'My leads'],
+        ['team', 'Team leads'],
+      ].map(([value, label]) => (
         <button
+          key={value}
           type="button"
-          className={managerScope === 'my' ? 'vip-seg-btn vip-active' : 'vip-seg-btn'}
-          onClick={() => onManagerScopeChange('my')}
+          className={(value === 'team') === isTeamScope ? 'vip-ll-seg-btn vip-ll-seg-on' : 'vip-ll-seg-btn'}
+          aria-pressed={(value === 'team') === isTeamScope}
+          onClick={() => onManagerScopeChange(value)}
         >
-          Mine
+          {label}
         </button>
-        <button
-          type="button"
-          className={isTeamScope ? 'vip-seg-btn vip-active' : 'vip-seg-btn'}
-          onClick={() => onManagerScopeChange('team')}
-        >
-          Team
-        </button>
-      </div>
+      ))}
     </div>
   )
 
-  // Owner is a plain dropdown at every team size now. It used to switch to
-  // segmented buttons for a team of <=4, which read as a different KIND of
-  // control sitting among five dropdowns; one shape for one job is what
-  // makes a filter row scannable.
-  const ownerField = showOwnerFilter && employees.length > 0 && (
-    <div className="vip-filter-field">
-      <span className="vip-fact-label">Owner</span>
-      <MultiSelectFilter
-        label="Owner"
-        allLabel="All owners"
-        options={ownerOptions}
-        selected={employeeFilter}
-        onChange={setEmployeeFilter}
-      />
-    </div>
-  )
-
-  // Was a wrap of nine tappable stage chips — the tallest thing in the old
-  // filter rail by a wide margin, and the specific complaint that started
-  // this redesign. One dropdown, same nine options.
-  const stageField = (
-    <div className="vip-filter-field">
-      <span className="vip-fact-label">Lead stage</span>
-      <MultiSelectFilter
-        label="Lead stage"
-        allLabel="All stages"
-        options={STAGE_FILTER_OPTIONS}
-        selected={stageFilter}
-        onChange={setStageFilter}
-      />
-    </div>
-  )
-
-  const siteStageField = (
-    <div className="vip-filter-field">
-      <span className="vip-fact-label">Site stage</span>
-      <MultiSelectFilter
-        label="Site stage"
-        allLabel="All site stages"
-        options={SITE_STAGE_FILTER_OPTIONS}
-        selected={siteStageFilter}
-        onChange={setSiteStageFilter}
-      />
-    </div>
-  )
-
-  const sourceField = (
-    <div className="vip-filter-field">
-      <span className="vip-fact-label">Source</span>
-      <MultiSelectFilter
-        label="Source"
-        allLabel="All sources"
-        options={SOURCE_FILTER_OPTIONS}
-        selected={sourceFilter}
-        onChange={setSourceFilter}
-      />
-    </div>
-  )
-
-  // Which business development manager brought the lead in — the BdmChip's
-  // question, asked as a filter. Hidden while the company has no BDM to pick
-  // (then "No BDM" would be every lead), unless a saved pick is still applied,
-  // which must stay reachable to clear.
-  const bdmField = canFilterBdm && (bdmOptions.length > 1 || bdmFilter.length > 0) && (
-    <div className="vip-filter-field">
-      <span className="vip-fact-label">BDM</span>
-      <MultiSelectFilter
-        label="BDM"
-        allLabel="All leads"
-        options={bdmOptions}
-        selected={bdmFilter}
-        onChange={setBdmFilter}
-      />
-    </div>
-  )
-
-  const officeField = (
-    <div className="vip-filter-field">
-      <span className="vip-fact-label">Office</span>
-      <MultiSelectFilter
-        label="Office"
-        allLabel="All offices"
-        options={OFFICE_FILTER_OPTIONS}
-        selected={officeFilter}
-        onChange={setOfficeFilter}
-      />
-    </div>
-  )
-
-  const valueField = (
-    <div className="vip-filter-field vip-filter-field-wide">
-      <span className="vip-fact-label">Quote value (₹)</span>
-      <div className="vip-grid-2">
-        <NumPadInput
-          variant="decimal"
-          label="Min quote value"
-          type="number"
-          min="0"
-          placeholder="Min"
-          value={minValueInput}
-          onChange={(e) => setMinValueInput(e.target.value)}
-        />
-        <NumPadInput
-          variant="decimal"
-          label="Max quote value"
-          type="number"
-          min="0"
-          placeholder="Max"
-          value={maxValueInput}
-          onChange={(e) => setMaxValueInput(e.target.value)}
-        />
-      </div>
-    </div>
-  )
-
-  // "Which slice of the pipeline am I looking at" is the one question asked
-  // on nearly every visit, so it sits in the toolbar's top row at BOTH
-  // widths rather than behind the mobile disclosure with the rest.
-  // "Inactive" was renamed "Closed" — it always meant won-or-lost, and
-  // "inactive" reads like a dormant lead, which is what the Stale label
-  // elsewhere in this app actually means.
-  const statusField = (
-    <div className="vip-seg vip-seg-outline vip-leads-status" role="group" aria-label="Status">
+  // "Active / Closed" — the one question asked on nearly every visit, so it
+  // sits beside the search at both widths.
+  const statusSeg = (
+    <div className="vip-ll-seg vip-ll-status" role="group" aria-label="Status">
       {[
         ['', 'All'],
         ['active', 'Active'],
@@ -687,7 +706,8 @@ function LeadsListCard({ showOwnerFilter, employees, title, ownerScopeIds, manag
         <button
           key={label}
           type="button"
-          className={statusFilter === value ? 'vip-seg-btn vip-active' : 'vip-seg-btn'}
+          className={statusFilter === value ? 'vip-ll-seg-btn vip-ll-seg-on' : 'vip-ll-seg-btn'}
+          aria-pressed={statusFilter === value}
           onClick={() => setStatusFilter(value)}
         >
           {label}
@@ -696,58 +716,138 @@ function LeadsListCard({ showOwnerFilter, employees, title, ownerScopeIds, manag
     </div>
   )
 
-  const hiddenFacets = (
-    <>
-      {scopeField}
-      {ownerField}
-      {stageField}
-      {siteStageField}
-      {sourceField}
-      {bdmField}
-      {officeField}
-      {valueField}
-    </>
-  )
-
   // True total from the server (`count: 'exact'`, computed after every
-  // filter/search but before .range()) — not leads.length, which is only
-  // ever at most one page's worth. This is the fix for the old "X of 100"
-  // readout that could never say how many leads actually existed.
-  const rangeStart = totalCount === 0 ? 0 : page * LEADS_PAGE_SIZE + 1
-  const rangeEnd = page * LEADS_PAGE_SIZE + leads.length
-  const totalPages = Math.max(1, Math.ceil(totalCount / LEADS_PAGE_SIZE))
-
+  // filter/search but before .range()) — not leads.length, which is only what
+  // has loaded so far.
+  const countText = totalCount === 0 ? 'No leads' : `${totalCount.toLocaleString('en-IN')} lead${totalCount === 1 ? '' : 's'}`
   const showExport = canExport && !loading && !error && totalCount > 0
   const exportNote = exportDone?.filtersKey === filtersKey ? exportDone : null
 
-  const listStatus = (
-    <>
-      {!loading && !error && (
-        <div className="vip-leads-countline">
-          <p className="vip-card-note">
-            {totalCount === 0
-              ? 'No leads'
-              : `${rangeStart}–${rangeEnd} of ${totalCount} lead${totalCount === 1 ? '' : 's'}`}
-          </p>
+  const emptyOrLoading = loading ? (
+    <p className="vip-ll-empty">Loading…</p>
+  ) : error ? null : leads.length === 0 ? (
+    <p className="vip-ll-empty">No leads match these filters.</p>
+  ) : null
+
+  const tail = (
+    <ListTail
+      hasMore={hasMore}
+      loading={moreHere.loading}
+      error={moreHere.error}
+      onMore={loadMore}
+      total={totalCount}
+    />
+  )
+
+  // A lead's products, first one by name, the rest as "+N".
+  function productCell(lead) {
+    const names = productsOf(leadProductIds(lead), productMap).map((p) => p.name)
+    if (names.length === 0) return '—'
+    return <span className="vip-ll-tag">{names.length > 1 ? `${names[0]} +${names.length - 1}` : names[0]}</span>
+  }
+
+  return (
+    <div className="vip-ll">
+      <div className="vip-ll-head">
+        <div className="vip-ll-titleblock">
+          <h2 className="vip-ll-title">{title}</h2>
+          <div className="vip-ll-sub">
+            {loading ? ' ' : countText}
+            {exportNote && (
+              <span role="status">
+                {' '}
+                · Downloaded {exportNote.count.toLocaleString('en-IN')} lead{exportNote.count === 1 ? '' : 's'}
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="vip-ll-head-right">
+          {scopeSeg && <div className="vip-only-desktop vip-ll-scope-d">{scopeSeg}</div>}
           {/* One button for both widths — one flag, read once (see the
               canExport note above). */}
           {showExport && (
-            <div className="vip-export-trigger">
-              {exportNote && (
-                <span className="vip-card-note" role="status">
-                  Downloaded {exportNote.count.toLocaleString('en-IN')} lead{exportNote.count === 1 ? '' : 's'}
-                </span>
-              )}
-              <button type="button" className="vip-export-btn" onClick={() => setExportOpen(true)}>
-                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                  <path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M2.5 13.5h11" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                Download Excel ({totalCount.toLocaleString('en-IN')})
-              </button>
-            </div>
+            <button type="button" className="vip-ll-xl" onClick={() => setExportOpen(true)}>
+              <LaIcon name="download" size={15} />
+              <span className="vip-ll-xl-short">Excel</span>
+              <span className="vip-ll-xl-long">Download Excel ({totalCount.toLocaleString('en-IN')})</span>
+            </button>
           )}
         </div>
+      </div>
+
+      {scopeSeg && <div className="vip-only-mobile vip-ll-scope-m">{scopeSeg}</div>}
+
+      <div className="vip-ll-toolbar">
+        <div className="vip-ll-box">
+          <span className="vip-ll-box-ic">
+            <LaIcon name="search" size={18} />
+          </span>
+          <input
+            className="vip-ll-input"
+            type="search"
+            name="leads-search"
+            autoComplete="off"
+            aria-label="Search leads by party, site, or owner"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by party, site, or owner…"
+          />
+          {search && (
+            <button type="button" className="vip-ll-clear" aria-label="Clear search" onClick={() => setSearch('')}>
+              <LaIcon name="x" size={16} />
+            </button>
+          )}
+        </div>
+        {statusSeg}
+      </div>
+
+      {/* Desktop: every facet, permanently visible, one labelled row. */}
+      <div className="vip-only-desktop vip-ll-filterbar">
+        {facets.map((f) => (
+          <div key={f.key} className="vip-ll-field">
+            <span className="vip-ll-label">{f.label}</span>
+            <MultiSelectFilter label={f.label} allLabel={f.allLabel} options={f.options} selected={f.selected} onChange={f.onChange} />
+          </div>
+        ))}
+        <div className="vip-ll-field vip-ll-field-wide">
+          <span className="vip-ll-label">Quote value (₹)</span>
+          {quoteInputs}
+        </div>
+        {anyFilter && (
+          <button type="button" className="vip-ll-link vip-ll-clearall" onClick={clearAllFilters}>
+            Clear filters
+          </button>
+        )}
+      </div>
+
+      {/* Phone: two chips and the rest in a sheet. */}
+      <div className="vip-only-mobile vip-ll-chips">
+        {chipFacets.filter(Boolean).map((f) => (
+          <button
+            key={f.key}
+            type="button"
+            className={f.selected.length ? 'vip-ll-chip vip-ll-on' : 'vip-ll-chip'}
+            onClick={() => setSheet({ type: 'pick', key: f.key, from: null })}
+          >
+            {chipLabel(f)}
+            <LaIcon name="down" size={13} />
+          </button>
+        ))}
+        <button type="button" className={moreActive ? 'vip-ll-chip vip-ll-on' : 'vip-ll-chip'} onClick={() => setSheet({ type: 'more' })}>
+          <LaIcon name="tune" size={15} />
+          {moreActive ? `More filters · ${moreActive}` : 'More filters'}
+        </button>
+        {anyFilter && (
+          <button type="button" className="vip-ll-link" onClick={clearAllFilters}>
+            Clear
+          </button>
+        )}
+      </div>
+
+      {searchCapped && (
+        <p className="vip-ll-cap">Showing the first 50 matches per category — refine your search for a complete list.</p>
       )}
+
       {error && <p className="vip-error" role="alert">{error}</p>}
       {exportOpen && showExport && (
         <LeadExportPanel
@@ -762,240 +862,151 @@ function LeadsListCard({ showOwnerFilter, employees, title, ownerScopeIds, manag
           }}
         />
       )}
-    </>
-  )
 
-  // Plainest functional pagination — Prev/Next + a page count, existing
-  // vip-btn classes only. Only shown once there's a second page to go to.
-  const paginationBar = totalPages > 1 && (
-    <div className="vip-btn-row" style={{ marginTop: 10 }}>
-      <button
-        type="button"
-        className="vip-btn vip-btn-secondary vip-btn-sm"
-        disabled={page <= 0}
-        onClick={() => setPage(page - 1)}
-      >
-        ‹ Prev
-      </button>
-      <span className="vip-card-note" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        Page {page + 1} of {totalPages}
-      </span>
-      <button
-        type="button"
-        className="vip-btn vip-btn-secondary vip-btn-sm"
-        disabled={page + 1 >= totalPages}
-        onClick={() => setPage(page + 1)}
-      >
-        Next ›
-      </button>
-    </div>
-  )
-
-  const emptyOrLoading = loading ? (
-    <p className="vip-empty">Loading…</p>
-  ) : error ? (
-    <></>
-  ) : leads.length === 0 ? (
-    <p className="vip-empty">No leads match these filters.</p>
-  ) : null
-
-  return (
-    <div className="vip-card">
-      <h2 className="vip-card-title">{title}</h2>
-
-      {/* One toolbar, both widths: search + status always visible, the
-          remaining facets laid out beneath it (desktop) or folded behind a
-          Filters toggle (mobile). This replaced a 240px sticky left rail —
-          eight columns need the width far more than six permanently
-          on-screen dropdowns do. */}
-      <div className="vip-leads-toolbar">
-        <div className="vip-leads-toolbar-top">
-          <input
-            className="vip-input vip-leads-search"
-            type="search"
-            name="leads-search"
-            autoComplete="off"
-            aria-label="Search leads by party, site, or owner"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by party, site, or owner…"
-          />
-          {statusField}
-        </div>
-
-        {/* Desktop: every remaining facet, permanently visible in one row. */}
-        <div className="vip-only-desktop vip-leads-filterbar">
-          {hiddenFacets}
-          {activeChips.length > 0 && (
-            <button type="button" className="vip-action-close vip-leads-clear" onClick={clearAllFilters}>
-              Clear filters
-            </button>
-          )}
-        </div>
-
-        {/* Mobile: the same facets behind a toggle, with the active ones
-            summarised as removable chips while it's closed. */}
-        <div className="vip-only-mobile vip-stack-s">
-          <div className="vip-leads-toolbar-mobile">
-            <button
-              type="button"
-              className="vip-btn vip-btn-secondary vip-btn-sm"
-              style={{ width: 'auto' }}
-              onClick={() => setFiltersOpen((o) => !o)}
-            >
-              {filtersOpen ? 'Hide filters' : activeChips.length > 0 ? `Filters (${activeChips.length})` : 'Filters'}
-            </button>
-            {activeChips.length > 0 && (
-              <button type="button" className="vip-action-close" onClick={clearAllFilters}>
-                Clear all
-              </button>
-            )}
-          </div>
-
-          {!filtersOpen && activeChips.length > 0 && (
-            <div className="vip-chip-wrap">
-              {activeChips.map((chip) => (
-                <button key={chip.key} type="button" className="vip-filter-chip" onClick={chip.onRemove}>
-                  {chip.label}
-                  <span className="vip-filter-chip-x" aria-hidden="true">×</span>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {filtersOpen && <div className="vip-leads-filterpanel">{hiddenFacets}</div>}
-        </div>
-      </div>
-
-      {searchCapped && (
-        <p className="vip-form-note">
-          Showing the first 50 matches per category — refine your search for a complete list.
-        </p>
-      )}
-
-      {listStatus}
-
-      {/* Mobile: one flat row per lead. The stage rides along as a chip on
-          the row rather than as a section header above a group of them. */}
+      {/* Phone: a two-line row per lead — name and stage, then site · owner and
+          the value with how long since the last touch. */}
       <div className="vip-only-mobile">
-        {emptyOrLoading ?? (
+        {emptyOrLoading ? (
+          <div className="vip-ll-card">{emptyOrLoading}</div>
+        ) : error ? null : (
           <>
-            <div className="vip-lead-list">
+            <div className="vip-ll-card">
               {leads.map((lead) => {
                 const recency = recencyInfo(lead, lastActivityByLead)
                 const stage = lead.current_stage ?? 'calling'
+                const site = leadSiteLabel(lead)
                 return (
-                  <Link key={lead.id} to={`/leads/${lead.id}`} className="vip-lead-row">
-                    <div className="vip-lead-row-main">
-                      <div className="vip-lead-row-party">
-                        {partyLabel(lead)}
+                  <Link key={lead.id} to={`/leads/${lead.id}`} className="vip-ll-row">
+                    <div className="vip-ll-r1">
+                      <span className="vip-ll-name">
+                        <span className="vip-ll-name-text">{partyLabel(lead)}</span>
                         <BdmChip bdmEmployeeId={lead.bdm_employee_id} />
                         {isWonImportLead(lead) && <span className="vip-role-tag">Imported won lead</span>}
-                      </div>
-                      {/* Both stages ride as tags, matching the two stage
-                          columns on desktop — the site stage was originally
-                          folded into the text line below, where a long site
-                          name (a full address, routinely 300px+) truncated
-                          it away on exactly the rows it was added for. A tag
-                          can't be truncated out by its neighbour's length. */}
-                      <div className="vip-lead-row-meta">
-                        <span className={stageChipClass(stage)}>{stageLabel(stage)}</span>
-                        {lead.sites?.site_stage && (
-                          <span className="vip-sitestage-tag">{lead.sites.site_stage}</span>
-                        )}
-                        {lead.office_territory && (
-                          <span className="vip-sitestage-tag" title="Office">{territoryLabel(lead.office_territory)}</span>
-                        )}
-                        <span className="vip-lead-row-sub">
-                          {[
-                            isPoolLead(lead) ? 'Awaiting assignment' : null,
-                            leadSiteLabel(lead),
-                            SOURCE_TYPE_LABELS[lead.source_type] ?? lead.source_type,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </span>
-                      </div>
+                      </span>
+                      <span className={stageChipClass(stage)}>{stageLabel(stage)}</span>
                     </div>
-                    <div className="vip-lead-row-side">
-                      <div className="vip-lead-row-value">{formatLeadValue(lead)}</div>
-                      <div className={recency.isStale ? 'vip-lead-row-recency vip-stale' : 'vip-lead-row-recency'}>
-                        {recency.label}
-                      </div>
+                    <div className="vip-ll-r2">
+                      <span className="vip-ll-rsub">
+                        {/* A pool lead only reaches this list on a BDM's My
+                            Leads (includePoolLeads) — say where it is, not
+                            "Unassigned". */}
+                        <span className="vip-ll-rsub-text">{isPoolLead(lead) ? site : [site, lead.employees?.name].filter(Boolean).join(' · ')}</span>
+                        {isPoolLead(lead) && <span className="vip-ll-awt">Awaiting assignment</span>}
+                      </span>
+                      <span className="vip-ll-rr">
+                        <span className="vip-ll-val">{formatLeadValue(lead)}</span>
+                        <span className={recency.isStale ? 'vip-ll-rec vip-stale' : 'vip-ll-rec'}>{recency.label}</span>
+                      </span>
                     </div>
                   </Link>
                 )
               })}
             </div>
-            {paginationBar}
+            {leads.length > 0 && tail}
           </>
         )}
       </div>
 
-      {/* Desktop: eight real columns across the card's full width. */}
-      <div className="vip-only-desktop vip-leads-main">
-        {emptyOrLoading ?? (
-          <>
-            <div className="vip-leadrow-head">
-              <span>Party</span>
-              <span>Site</span>
-              <span>Owner</span>
-              <span>Stage</span>
-              <span>Site stage</span>
-              <span>Source</span>
-              <span>Office</span>
-              <span className="vip-leadrow-num">Value</span>
-              <span className="vip-leadrow-num">Last touch</span>
+      {/* Desktop: ten real columns across the card's full width; the header row
+          stays at the top while you scroll. */}
+      <div className="vip-only-desktop">
+        {emptyOrLoading ? (
+          <div className="vip-ll-card">{emptyOrLoading}</div>
+        ) : error ? null : (
+          <div className="vip-ll-card">
+            <div className="vip-ll-tablewrap">
+              <div className="vip-ll-table">
+                <div className="vip-ll-thead">
+                  <span>Party</span>
+                  <span>Site</span>
+                  <span>Owner</span>
+                  <span>Stage</span>
+                  <span>Site stage</span>
+                  <span>Product</span>
+                  <span>Source</span>
+                  <span>Office</span>
+                  <span className="vip-ll-num">Value</span>
+                  <span className="vip-ll-num">Last touch</span>
+                </div>
+                {leads.map((lead) => {
+                  const recency = recencyInfo(lead, lastActivityByLead)
+                  const siteStage = lead.sites?.site_stage
+                  return (
+                    <Link key={lead.id} to={`/leads/${lead.id}`} className="vip-ll-trow">
+                      <span className="vip-ll-party">
+                        <span className="vip-ll-name-text">{partyLabel(lead)}</span>
+                        <BdmChip bdmEmployeeId={lead.bdm_employee_id} />
+                        {isWonImportLead(lead) && <span className="vip-role-tag">Imported won lead</span>}
+                      </span>
+                      <span className="vip-ll-cell">{siteLabel(lead)}</span>
+                      <span className="vip-ll-cell">
+                        {isPoolLead(lead) ? (
+                          <span className="vip-ll-awt">Awaiting assignment</span>
+                        ) : (
+                          <EmployeeLink id={lead.owner_employee_id} name={lead.employees?.name} style={{ color: 'inherit' }} />
+                        )}
+                      </span>
+                      <span>
+                        <span className={stageChipClass(lead.current_stage ?? 'calling')}>{stageLabel(lead.current_stage ?? 'calling')}</span>
+                      </span>
+                      <span className="vip-ll-cell">{siteStage ? <span className="vip-ll-tag">{siteStage}</span> : '—'}</span>
+                      <span className="vip-ll-cell">{productCell(lead)}</span>
+                      <span className="vip-ll-cell">{SOURCE_TYPE_LABELS[lead.source_type] ?? lead.source_type ?? '—'}</span>
+                      <span className="vip-ll-cell">
+                        {lead.office_territory ? <span className="vip-ll-tag">{territoryLabel(lead.office_territory)}</span> : '—'}
+                      </span>
+                      <span className="vip-ll-val vip-ll-num">{formatLeadValue(lead)}</span>
+                      <span className={recency.isStale ? 'vip-ll-rec vip-ll-num vip-stale' : 'vip-ll-rec vip-ll-num'}>{recency.label}</span>
+                    </Link>
+                  )
+                })}
+              </div>
             </div>
-            {leads.map((lead) => {
-              const recency = recencyInfo(lead, lastActivityByLead)
-              const siteStage = lead.sites?.site_stage
-              return (
-                <Link key={lead.id} to={`/leads/${lead.id}`} className="vip-leadrow vip-clickable">
-                  <span className="vip-leadrow-cell vip-leadrow-party">
-                    {partyLabel(lead)}
-                    <BdmChip bdmEmployeeId={lead.bdm_employee_id} />
-                    {isWonImportLead(lead) && <span className="vip-role-tag">Imported won lead</span>}
-                  </span>
-                  <span className="vip-leadrow-cell">{siteLabel(lead)}</span>
-                  <span className="vip-leadrow-cell">
-                    {/* A pool lead only reaches this list on a BDM's My Leads
-                        (includePoolLeads) — say where it is, not "Unassigned". */}
-                    {isPoolLead(lead) ? (
-                      <span className="vip-awaiting-tag">Awaiting assignment</span>
-                    ) : (
-                      <EmployeeLink id={lead.owner_employee_id} name={lead.employees?.name} />
-                    )}
-                  </span>
-                  <span>
-                    <span className={stageChipClass(lead.current_stage ?? 'calling')}>
-                      {stageLabel(lead.current_stage ?? 'calling')}
-                    </span>
-                  </span>
-                  {/* A neutral tag, never a coloured one: the lead stage
-                      beside it is the row's one colour-carrying signal, and
-                      a second tinted pill is exactly the noise this redesign
-                      set out to remove. */}
-                  <span className="vip-leadrow-cell">
-                    {siteStage ? <span className="vip-sitestage-tag">{siteStage}</span> : '—'}
-                  </span>
-                  <span className="vip-leadrow-cell">
-                    {SOURCE_TYPE_LABELS[lead.source_type] ?? lead.source_type ?? '—'}
-                  </span>
-                  <span className="vip-leadrow-cell">
-                    {lead.office_territory ? <span className="vip-sitestage-tag">{territoryLabel(lead.office_territory)}</span> : '—'}
-                  </span>
-                  <span className="vip-leadrow-num">{formatLeadValue(lead)}</span>
-                  <span className={recency.isStale ? 'vip-leadrow-recency vip-stale' : 'vip-leadrow-recency'}>
-                    {recency.label}
-                  </span>
-                </Link>
-              )
-            })}
-            {paginationBar}
-          </>
+            {leads.length > 0 && tail}
+          </div>
         )}
       </div>
+
+      {sheetNode}
+    </div>
+  )
+}
+
+// The end of the list: the sentinel that asks for the next page while it is
+// within reach of the screen, then "Loading more…", a retry if that page
+// failed, or "That's all N leads".
+function ListTail({ hasMore, loading, error, onMore, total }) {
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!hasMore || loading || error) return undefined
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) onMore()
+      },
+      { rootMargin: '600px 0px' }
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [hasMore, loading, error, onMore])
+
+  return (
+    <div className="vip-ll-tail" ref={ref} role="status">
+      {error ? (
+        <button type="button" className="vip-ll-link" onClick={onMore}>
+          Couldn’t load more — tap to try again
+        </button>
+      ) : hasMore || loading ? (
+        <>
+          <span className="vip-ll-spin" aria-hidden="true">
+            <LaIcon name="spin" size={16} />
+          </span>
+          Loading more…
+        </>
+      ) : (
+        `That’s all ${total.toLocaleString('en-IN')} lead${total === 1 ? '' : 's'}`
+      )}
     </div>
   )
 }
