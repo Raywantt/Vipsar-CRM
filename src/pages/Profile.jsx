@@ -10,6 +10,10 @@ import ChangePasswordForm from '../components/ChangePasswordForm'
 import { errorMessage } from '../lib/errorMessage'
 import { getStoredTheme, setTheme, fetchAccountTheme, saveAccountTheme } from '../lib/theme'
 import { fetchShowTestAccounts, saveShowTestAccounts } from '../lib/testAccounts'
+import { useBrandV2Page } from '../hooks/useBrandV2Page'
+import { LaIcon } from '../components/LogActivityIcons'
+import Switch from '../components/Switch'
+import { getInitials } from '../lib/initials'
 
 const THEME_OPTIONS = [
   { value: 'light', label: 'Light' },
@@ -18,6 +22,8 @@ const THEME_OPTIONS = [
 ]
 
 function Profile() {
+  // Brand v2, screen 11 (the "Profile · phone / desktop" boards).
+  useBrandV2Page()
   const { employee, user, signOut } = useAuth()
   const isOwner = employee?.role === 'owner'
 
@@ -175,95 +181,116 @@ function Profile() {
     setPermission(getPushPermissionState())
   }
 
+  const notifUnavailable = permission === 'unsupported' || permission === 'denied'
+
   return (
-    <div className="vip-narrow">
-      <div className="vip-card">
-        <div className="vip-facts" style={{ borderTop: 'none', paddingTop: 0 }}>
-          <div>
-            <div className="vip-fact-label">Name</div>
-            <div className="vip-fact-value">{employee?.name}</div>
+    <div className={isOwner ? 'vip-wide vip-pf vip-pf-owner' : 'vip-narrow vip-pf'}>
+      <div className="vip-pf-me">
+        <div className="vip-card vip-pf-hdr">
+          <div className="vip-pf-hdr-top">
+            <span className="vip-pf-av" aria-hidden="true">{getInitials(employee?.name)}</span>
+            <div className="vip-pf-who">
+              <div className="vip-pf-name">{employee?.name}</div>
+              <span className="vip-pf-role">{roleLabel(employee?.role)}</span>
+            </div>
           </div>
-          <div>
-            <div className="vip-fact-label">Role</div>
-            <div className="vip-fact-value">{roleLabel(employee?.role)}</div>
-          </div>
-          <div>
-            <div className="vip-fact-label">Mobile</div>
-            <div className="vip-fact-value">{employee?.mobile || 'Not set'}</div>
-          </div>
-          <div>
-            <div className="vip-fact-label">Email</div>
-            <div className="vip-fact-value">{user?.email}</div>
-          </div>
+          <dl className="vip-pf-facts">
+            <div>
+              <dt>Mobile</dt>
+              <dd>{employee?.mobile || 'Not set'}</dd>
+            </div>
+            <div>
+              <dt>Email</dt>
+              <dd>{user?.email}</dd>
+            </div>
+          </dl>
         </div>
-      </div>
 
-      <div className="vip-card">
-        <h2 className="vip-card-title">Notifications</h2>
-        {permission === 'unsupported' ? (
-          <p className="vip-form-note">Push notifications aren't supported on this browser or device.</p>
-        ) : permission === 'denied' ? (
-          <p className="vip-form-note">
-            Notifications are blocked for this site. Enable them in your browser's site settings to get follow-up reminders.
-          </p>
-        ) : (
-          <label className="vip-check">
-            <input type="checkbox" checked={subscribed} disabled={notifBusy} onChange={handleToggleNotifications} />
-            {subscribed ? 'Reminders enabled on this device' : 'Get follow-up reminders on this device'}
-          </label>
-        )}
-        {notifError && <p className="vip-error" role="alert">{notifError}</p>}
-      </div>
+        <div className="vip-pf-group">
+          <div className="vip-pf-row">
+            <span className="vip-pf-ico"><LaIcon name="bell" size={19} /></span>
+            <div className="vip-pf-txt">
+              <div className="vip-pf-t1">Notifications</div>
+              {!notifUnavailable && (
+                <div className="vip-pf-t2">
+                  {subscribed ? 'Reminders are on for this device' : 'Get follow-up reminders on this device'}
+                </div>
+              )}
+            </div>
+            <Switch
+              checked={notifUnavailable ? false : subscribed}
+              disabled={notifUnavailable || notifBusy}
+              onChange={handleToggleNotifications}
+              label="Follow-up reminders on this device"
+            />
+            {permission === 'unsupported' && (
+              <p className="vip-pf-note">Push notifications aren't supported on this browser or device.</p>
+            )}
+            {permission === 'denied' && (
+              <p className="vip-pf-note">
+                Notifications are blocked for this site. Enable them in your browser's site settings to get follow-up reminders.
+              </p>
+            )}
+            {notifError && <p className="vip-error vip-pf-full" role="alert">{notifError}</p>}
+          </div>
 
-      <div className="vip-card">
-        <h2 className="vip-card-title">Appearance</h2>
-        <div className="vip-seg vip-seg-outline" role="group" aria-label="Appearance">
-          {THEME_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              className={theme === opt.value ? 'vip-seg-btn vip-active' : 'vip-seg-btn'}
-              onClick={() => handleThemeChange(opt.value)}
-            >
-              {opt.label}
+          <div className="vip-pf-row vip-pf-row-app">
+            <span className="vip-pf-ico"><LaIcon name="sun" size={19} /></span>
+            <div className="vip-pf-txt">
+              <div className="vip-pf-t1">Appearance</div>
+              <div className="vip-pf-t2 vip-only-desktop">System follows your device's own setting</div>
+            </div>
+            <div className="vip-pf-seg" role="group" aria-label="Appearance">
+              {THEME_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className={theme === opt.value ? 'vip-pf-seg-btn vip-pf-seg-on' : 'vip-pf-seg-btn'}
+                  aria-pressed={theme === opt.value}
+                  onClick={() => handleThemeChange(opt.value)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <p className="vip-pf-note vip-only-mobile">System matches your phone or browser's own light or dark setting.</p>
+            {themeSaveWarning && <p className="vip-error vip-pf-full" role="alert">{themeSaveWarning}</p>}
+          </div>
+
+          {changingPassword ? (
+            <div className="vip-pf-row vip-pf-row-open">
+              <span className="vip-pf-ico"><LaIcon name="lock" size={19} /></span>
+              <div className="vip-pf-txt">
+                <div className="vip-pf-t1">Change password</div>
+              </div>
+              <button type="button" className="vip-btn-link" onClick={() => setChangingPassword(false)}>
+                Close
+              </button>
+              <div className="vip-pf-full">
+                <ChangePasswordForm email={user?.email} onCancel={() => setChangingPassword(false)} />
+              </div>
+            </div>
+          ) : (
+            <button type="button" className="vip-pf-row vip-pf-row-btn" onClick={() => setChangingPassword(true)}>
+              <span className="vip-pf-ico"><LaIcon name="lock" size={19} /></span>
+              <div className="vip-pf-txt">
+                <div className="vip-pf-t1">Change password</div>
+              </div>
+              <span className="vip-pf-chev" aria-hidden="true"><LaIcon name="chev" size={18} /></span>
             </button>
-          ))}
+          )}
         </div>
-        <p className="vip-form-note">System matches your phone or browser's own light/dark setting.</p>
-        {themeSaveWarning && <p className="vip-error" role="alert">{themeSaveWarning}</p>}
       </div>
 
       {/* Owner only, both widths. Off (the default) keeps the CRM showing
           real work only; the hiding is a database rule, so this switch is
-          the one control — see Schema/migration_hide_test_accounts.sql. */}
-      {isOwner && (
-        <div className="vip-card">
-          <h2 className="vip-card-title">Test accounts</h2>
-          <label className="vip-check">
-            <input
-              type="checkbox"
-              checked={Boolean(showTest)}
-              disabled={showTest === null || showTestBusy}
-              onChange={(e) => handleShowTestChange(e.target.checked)}
-            />
-            Show test accounts and their data
-          </label>
-          <p className="vip-form-note">
-            Only for you. When off, the test logins and everything they created are hidden from every screen and figure.
-            Turn on only while testing.
-          </p>
-          {showTestError && (
-            <p className="vip-error" role="alert">
-              {showTestError}
-            </p>
-          )}
-        </div>
-      )}
+          the one control — see Schema/migration_hide_test_accounts.sql.
 
-      {/* Owner-only admin tooling. Add employee and Delete a party stay
-          desktop-only (design_handoff_vipsar_mobile: "not shown on mobile") —
-          both are sit-down tasks needing a UUID pasted from the Supabase
-          dashboard, or a deliberate destructive confirm.
+          Owner-only admin tooling lives together under one Admin heading.
+          Add employee and Delete a party stay desktop-only
+          (design_handoff_vipsar_mobile: "not shown on mobile") — both are
+          sit-down tasks needing a UUID pasted from the Supabase dashboard, or
+          a deliberate destructive confirm.
 
           Manage employees is deliberately NOT in that wrapper as of Phase 8:
           it now owns coordinator assignment, which is a normal
@@ -271,30 +298,33 @@ function Profile() {
           phone. Keeping it desktop-only would have meant the only route to it
           was a laptop. */}
       {isOwner && (
-        <>
-          <div className="vip-only-desktop">
-            <div className="vip-stack">
-              <p className="vip-lede">Owner-only tools for managing the team and cleaning up data.</p>
+        <div className="vip-pf-admin">
+          <div className="vip-pf-sec">
+            <span className="vip-pf-sec-t">Admin</span>
+            <span className="vip-pf-sec-s">only you see this</span>
+          </div>
 
-              <div className="vip-card">
-                <div className="vip-card-head">
-                  <h2 className="vip-card-title">Add employee</h2>
-                  {!addingEmployee && (
-                    <button type="button" className="vip-btn-link" onClick={() => setAddingEmployee(true)}>
-                      + Add
-                    </button>
-                  )}
+          <div className="vip-pf-group">
+            <div className="vip-pf-row">
+              <span className="vip-pf-ico"><LaIcon name="flask" size={19} /></span>
+              <div className="vip-pf-txt">
+                <div className="vip-pf-t1">Test accounts</div>
+                <div className="vip-pf-t2">
+                  Only for you. When off, the test logins and everything they created are hidden from every screen and
+                  figure. Turn on only while testing.
                 </div>
-                {addingEmployee && (
-                  <AddEmployeeForm
-                    onCreated={(row) => {
-                      upsertEmployee(row)
-                      setAddingEmployee(false)
-                    }}
-                    onCancel={() => setAddingEmployee(false)}
-                  />
-                )}
               </div>
+              <Switch
+                checked={Boolean(showTest)}
+                disabled={showTest === null || showTestBusy}
+                onChange={(e) => handleShowTestChange(e.target.checked)}
+                label="Show test accounts and their data"
+              />
+              {showTestError && (
+                <p className="vip-error vip-pf-full" role="alert">
+                  {showTestError}
+                </p>
+              )}
             </div>
           </div>
 
@@ -311,24 +341,35 @@ function Profile() {
           )}
 
           <div className="vip-only-desktop">
+            <div className="vip-card">
+              <div className="vip-card-head">
+                <h2 className="vip-card-title">Add employee</h2>
+                {!addingEmployee && (
+                  <button type="button" className="vip-btn-link" onClick={() => setAddingEmployee(true)}>
+                    + Add
+                  </button>
+                )}
+              </div>
+              {addingEmployee && (
+                <AddEmployeeForm
+                  onCreated={(row) => {
+                    upsertEmployee(row)
+                    setAddingEmployee(false)
+                  }}
+                  onCancel={() => setAddingEmployee(false)}
+                />
+              )}
+            </div>
+          </div>
+
+          <div className="vip-only-desktop">
             <DeletePartySection />
           </div>
-        </>
+        </div>
       )}
 
-      <div className="vip-card">
-        <div className="vip-card-head">
-          <h2 className="vip-card-title">Change password</h2>
-          {!changingPassword && (
-            <button type="button" className="vip-btn-link" onClick={() => setChangingPassword(true)}>
-              Change
-            </button>
-          )}
-        </div>
-        {changingPassword && <ChangePasswordForm email={user?.email} onCancel={() => setChangingPassword(false)} />}
-      </div>
-
-      <button type="button" className="vip-btn vip-btn-secondary" onClick={signOut}>
+      <button type="button" className="vip-btn vip-btn-secondary vip-pf-out" onClick={signOut}>
+        <LaIcon name="out" size={18} />
         Log out
       </button>
     </div>

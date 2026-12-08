@@ -1170,6 +1170,28 @@ the hook.
   panels (`MultiSelectFilter`), what each role sees. The old `.vip-lead-row*`,
   `.vip-leadrow*`, `.vip-leads-*`, `.vip-filter-chip`, `.vip-awaiting-tag` CSS is
   now dead and left in place.
+* **Screen 11 — Profile, `Profile.jsx` (`/profile`), section 43 (`.vip-pf`):**
+  canvas boards "Profile · phone 1 / 2" and "Profile · desktop". A header card
+  (initials via `getInitials`, name, role tag, Mobile, Email; all read-only,
+  mobile says "Not set"), then ONE grouped list: Notifications (a switch;
+  blocked / unsupported show the same two notes with the switch greyed),
+  Appearance (Light / Dark / System, under the label on a phone, beside it on
+  desktop) and Change password (opens in place, `ChangePasswordForm` unchanged
+  apart from its look), then Log out. No in-page title (the header card is the
+  heading). The owner also gets an **Admin** block: Test accounts (a switch),
+  Manage employees, and on a desktop Add employee and Delete a party (still
+  desktop-only). Order is Test accounts, Manage employees, Add employee, Delete
+  a party. **Desktop:** the settings are a 480px column; for the owner, from
+  1280px, Admin is a second column beside it, below 1280 it stacks under the
+  settings (640px). A non-owner's page is just the 480px column. `Switch.jsx`
+  is a real checkbox (`role="switch"`) styled as a pill: Notifications, Test
+  accounts and "Can download leads as Excel" now use it instead of a checkbox.
+  `ManageEmployeesSection` rows are the same fields as before; on a desktop they
+  sit in two columns (mobile | role, coordinator | manager) and the search box
+  has a clear (x). The reset-password and role-change panels keep their text
+  (the reset-done message is now two lines). The old `vip-lede` ("Owner-only
+  tools…") line is gone. Not changed: what each role sees, every query, the
+  delete-party confirm, Add employee's form.
 * **Follow-ups numbers on v2 Todays:** the Follow-ups tile shows ONE number
   (done), with "N still open" in the line under it, like every other tile
   (owner's pick, option D; exec, BDM, owner, manager, coordinator). Home and
@@ -3183,7 +3205,7 @@ Pure shaping is `leadExport.js`, fetching `leadExportQueries.js`, the file
     `.vip-only-desktop`; the picker is full-screen on a phone with a 2-column
     grid.
   - **The switch is `employees.can_export_leads`** (`migration_employee_can_export_leads.sql`),
-    set from Profile → Manage employees (a checkbox on every non-owner sales
+    set from Profile → Manage employees (a switch on every non-owner sales
     row — not the RFQ-desk roles, who have no All Leads,
     saved the moment it's ticked). It is a column on `employees`, not
     `employee_preferences`, **because `employees` UPDATE is owner-only with no
@@ -3354,10 +3376,10 @@ screens. No tab or sidebar link — reached only by tapping an avatar.
 Initials come from `getInitials` (`src/lib/initials.js`, first + surname
 letter, falling back to the first two letters of a single-word name).
 
-Top to bottom: **identity facts** (read-only), **Notifications** (this
-device's permission state + push toggle), **Appearance** (Light/Dark/System,
-both roles, every width), the **owner-only settings block**, **Change
-password**, **Log out**.
+Top to bottom (Brand v2, screen 11): a **header card** with the identity facts
+(read-only), one **settings list** (**Notifications** with the push switch,
+**Appearance** Light/Dark/System, **Change password**), the owner's **Admin**
+block, **Log out**.
 
 The owner-only block is `.vip-only-desktop` — mobile Profile stays a lean
 personal screen. **Manage employees is the exception**, deliberately moved

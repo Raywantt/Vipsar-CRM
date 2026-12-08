@@ -80,6 +80,31 @@ const ICONS = {
   ),
   download: <path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" />,
   spin: <path d="M12 3a9 9 0 1 0 9 9" />,
+  bell: (
+    <>
+      <path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z" />
+      <path d="M10 21h4" />
+    </>
+  ),
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </>
+  ),
+  flask: (
+    <>
+      <path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4A1.5 1.5 0 0 0 19.5 19L14 9V3" />
+      <path d="M7.5 15h9" />
+    </>
+  ),
+  out: <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9" />,
 }
 
 // Which icon each activity type's tile wears, in LOGGABLE_ACTIVITY_TYPES order.

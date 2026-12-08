@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import NumPadInput from './NumPadInput'
+import Switch from './Switch'
+import { LaIcon } from './LogActivityIcons'
 import {
   updateEmployeeRole,
   updateEmployeeActive,
@@ -186,13 +188,13 @@ function EmployeeRow({ emp, isSelf, coordinators, managers, onUpdated }) {
   }
 
   return (
-    <div className="vip-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+    <div className="vip-row vip-pf-emp">
+      <div className="vip-pf-e-head">
         <div className="vip-row-title">{emp.name}</div>
         <div className="vip-row-meta">{emp.is_active ? 'Active' : 'Inactive'}</div>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+      <div className="vip-pf-e-line vip-pf-e-mobile">
         <NumPadInput
           variant="integer"
           label={`Mobile number for ${emp.name}`}
@@ -211,7 +213,7 @@ function EmployeeRow({ emp, isSelf, coordinators, managers, onUpdated }) {
         )}
       </div>
 
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+      <div className="vip-pf-e-line vip-pf-e-role">
         <select
           className="vip-select"
           style={{ flex: 1 }}
@@ -243,7 +245,7 @@ function EmployeeRow({ emp, isSelf, coordinators, managers, onUpdated }) {
       </div>
 
       {!isSelf && (
-        <div>
+        <div className="vip-pf-e-reset">
           {!resettingPassword ? (
             <button type="button" className="vip-btn-link" onClick={() => setResettingPassword(true)}>
               Reset password
@@ -253,8 +255,9 @@ function EmployeeRow({ emp, isSelf, coordinators, managers, onUpdated }) {
               {resetDone ? (
                 <>
                   <p className="vip-success" role="status" aria-live="polite" style={{ marginTop: 0 }}>
-                    Password changed for {emp.name}. Share it with them directly — it won't be shown again here.
+                    Password changed for {emp.name}.
                   </p>
+                  <p className="vip-form-note">Share it with them directly — it won't be shown again here.</p>
                   <div className="vip-btn-row">
                     <button type="button" className="vip-btn vip-btn-secondary vip-btn-sm" onClick={closeResetPassword}>
                       Done
@@ -285,7 +288,7 @@ function EmployeeRow({ emp, isSelf, coordinators, managers, onUpdated }) {
                   <div className="vip-btn-row">
                     <button
                       type="button"
-                      className="vip-btn vip-btn-secondary vip-btn-sm"
+                      className="vip-btn vip-btn-dark vip-btn-sm"
                       onClick={handleResetPassword}
                       disabled={resetSaving || !newPasswordValue}
                     >
@@ -312,17 +315,16 @@ function EmployeeRow({ emp, isSelf, coordinators, managers, onUpdated }) {
           reaches All Leads (canSeeSalesDashboard) — the RFQ-desk roles have
           no list to put the button on. */}
       {emp.role !== ROLES.OWNER && canSeeSalesDashboard(emp.role) && (
-        <div>
-          <label className="vip-check">
-            <input
-              type="checkbox"
+        <div className="vip-pf-e-xl">
+          <div className="vip-pf-e-xl-top">
+            <span>Can download leads as Excel</span>
+            <Switch
               checked={emp.can_export_leads === true}
               disabled={saving}
               onChange={(e) => handleToggleExport(e.target.checked)}
-              aria-label={`Can download leads as Excel, for ${emp.name}`}
+              label={`Can download leads as Excel, for ${emp.name}`}
             />
-            Can download leads as Excel
-          </label>
+          </div>
           <p className="vip-form-note">
             Adds Download Excel to their All Leads: the leads they can see there, and a manager's team too.
           </p>
@@ -330,7 +332,7 @@ function EmployeeRow({ emp, isSelf, coordinators, managers, onUpdated }) {
       )}
 
       {showCoordinator && (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div className="vip-pf-e-line vip-pf-e-coord">
           <select
             className="vip-select"
             style={{ flex: 1 }}
@@ -357,7 +359,7 @@ function EmployeeRow({ emp, isSelf, coordinators, managers, onUpdated }) {
       )}
 
       {showManager && (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div className="vip-pf-e-line vip-pf-e-mgr">
           <select
             className="vip-select"
             style={{ flex: 1 }}
@@ -384,7 +386,7 @@ function EmployeeRow({ emp, isSelf, coordinators, managers, onUpdated }) {
       )}
 
       {pendingRoleChange && (
-        <div className="vip-action-panel">
+        <div className="vip-action-panel vip-pf-e-panel">
           <p className="vip-form-note" style={{ marginTop: 0 }}>
             {emp.name} still holds{' '}
             <strong>
@@ -398,7 +400,7 @@ function EmployeeRow({ emp, isSelf, coordinators, managers, onUpdated }) {
             work them. Reassign the leads first if that's not what you want.
           </p>
           <div className="vip-btn-row">
-            <button type="button" className="vip-btn vip-btn-secondary vip-btn-sm" onClick={commitRole} disabled={saving}>
+            <button type="button" className="vip-btn vip-btn-dark vip-btn-sm" onClick={commitRole} disabled={saving}>
               Change anyway
             </button>
             <button
@@ -416,7 +418,7 @@ function EmployeeRow({ emp, isSelf, coordinators, managers, onUpdated }) {
         </div>
       )}
 
-      {error && <p className="vip-error" role="alert">{error}</p>}
+      {error && <p className="vip-error vip-pf-e-err" role="alert">{error}</p>}
     </div>
   )
 }
@@ -434,16 +436,24 @@ function ManageEmployeesSection({ employees, coordinators, managers, currentEmpl
   const matches = allMatches.slice(0, MATCH_CAP)
 
   return (
-    <div className="vip-card">
+    <div className="vip-card vip-pf-manage">
       <h2 className="vip-card-title">Manage employees</h2>
 
-      <input
-        className="vip-input"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search by name…"
-        aria-label="Search employees by name"
-      />
+      <div className="vip-pf-search">
+        <span className="vip-pf-search-ic" aria-hidden="true"><LaIcon name="search" size={18} /></span>
+        <input
+          className="vip-pf-search-in"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by name…"
+          aria-label="Search employees by name"
+        />
+        {search && (
+          <button type="button" className="vip-pf-search-x" aria-label="Clear search" onClick={() => setSearch('')}>
+            <LaIcon name="x" size={16} />
+          </button>
+        )}
+      </div>
 
       {employees.length === 0 ? (
         <p className="vip-empty">No employees yet.</p>

@@ -6451,3 +6451,201 @@ a.vip-fu-quick-btn:hover { text-decoration: none; }
   :root.vip-v2:not([data-theme="light"]) .vip-ll .vip-chip-lost               { background: #3a1f1a; color: #e28268; }
   :root.vip-v2:not([data-theme="light"]) .vip-ll-awt { background: rgb(226 115 90 / .16); color: #e8a090; }
 }
+
+/* =========================================================================
+   43. Brand v2 — Profile (screen 11). `.vip-pf`, the "Profile · phone 1 / 2"
+   and "Profile · desktop" boards. A header card (initials, name, role tag,
+   mobile, email), then ONE grouped list (Notifications switch, Appearance,
+   Change password), Log out last. The owner also gets an Admin column: Test
+   accounts, Manage employees, and on a desktop Add employee / Delete a party.
+   Tokens only, so dark follows; the switch's off colour is the one new value.
+   ========================================================================= */
+.vip-pf { --vip-pf-off: #d8d3c8; gap: 16px; }
+.vip-pf-me, .vip-pf-admin { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+/* Cards on this page (the header, Manage employees, Add employee, Delete a party) */
+.vip-pf .vip-card {
+  padding: 16px; gap: 12px; border-radius: var(--vip-r-card);
+  box-shadow: var(--vip-v2-shadow, none); border: 1px solid var(--vip-v2-card-edge, var(--vip-line));
+}
+.vip-pf .vip-card-title { font: 700 16px var(--vip-display); letter-spacing: 0; text-transform: none; }
+.vip-pf .vip-form-note { font-size: 12.5px; line-height: 1.45; }
+.vip-pf .vip-btn-link { min-height: 0; padding: 0; white-space: nowrap; font: 600 13.5px var(--vip-sans); }
+
+/* Header card */
+.vip-pf .vip-pf-hdr { padding: 18px 18px 6px; gap: 14px; }
+.vip-pf-hdr-top { display: flex; align-items: center; gap: 15px; }
+.vip-pf-av {
+  width: 62px; height: 62px; flex: 0 0 62px; display: flex; align-items: center; justify-content: center; border-radius: 19px;
+  background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal));
+  font: 700 21px var(--vip-sans); letter-spacing: .02em;
+}
+.vip-pf-who { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.vip-pf-name { font: 700 20px var(--vip-display); letter-spacing: -.01em; color: var(--vip-ink); overflow-wrap: anywhere; }
+.vip-pf-role {
+  align-self: flex-start; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 8px;
+  background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal)); font: 700 11.5px var(--vip-sans);
+}
+.vip-pf-facts { margin: 0; }
+.vip-pf-facts > div { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--vip-line-soft); }
+.vip-pf-facts dt { flex: 0 0 64px; width: 64px; font-size: 12.5px; color: var(--vip-muted); }
+.vip-pf-facts dd { margin: 0; min-width: 0; font: 600 14px var(--vip-sans); color: var(--vip-ink); overflow-wrap: anywhere; }
+
+/* The grouped settings list */
+.vip-pf-group {
+  background: var(--vip-surface); border-radius: var(--vip-r-card); overflow: hidden; overflow: clip;
+  box-shadow: var(--vip-v2-shadow, none); border: 1px solid var(--vip-v2-card-edge, var(--vip-line));
+}
+.vip-pf-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 13px; width: 100%; min-height: 64px; padding: 14px 16px;
+  border-top: 1px solid var(--vip-line-soft); box-sizing: border-box; text-align: left;
+}
+.vip-pf-row:first-child { border-top: 0; }
+button.vip-pf-row {
+  appearance: none; -webkit-appearance: none; margin: 0; border-width: 1px 0 0; border-style: solid; border-color: var(--vip-line-soft);
+  background: transparent; font: inherit; color: inherit; cursor: pointer; flex-wrap: nowrap;
+}
+.vip-pf-ico {
+  width: 38px; height: 38px; flex: 0 0 38px; display: flex; align-items: center; justify-content: center; border-radius: 12px;
+  background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal));
+}
+.vip-pf-txt { flex: 1 1 0; min-width: 0; }
+.vip-pf-t1 { font: 600 15px var(--vip-sans); color: var(--vip-ink); }
+.vip-pf-t2 { margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: var(--vip-muted); }
+.vip-pf-note { flex: 1 1 100%; margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--vip-muted); }
+.vip-pf-full { flex: 1 1 100%; min-width: 0; margin: 0; }
+.vip-pf-chev { display: flex; color: var(--vip-faint); }
+
+/* Appearance: the three-way control sits under the label on a phone */
+.vip-pf-seg { flex: 1 1 100%; display: flex; gap: 3px; padding: 3px; border-radius: 12px; background: var(--vip-track); }
+.vip-pf-seg-btn {
+  flex: 1; display: flex; align-items: center; justify-content: center; height: 34px; padding: 0 10px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--vip-muted); font: 600 13.5px var(--vip-sans); cursor: pointer; white-space: nowrap;
+}
+.vip-pf-seg-on {
+  background: var(--vip-surface); color: var(--vip-ink); font-weight: 700;
+  box-shadow: 0 1px 2px rgba(27, 29, 34, .08), 0 2px 6px rgba(27, 29, 34, .05);
+}
+
+/* The on/off switch (a real checkbox underneath) */
+.vip-sw { position: relative; display: inline-block; flex: 0 0 46px; width: 46px; height: 28px; cursor: pointer; }
+.vip-sw input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.vip-sw-track { position: absolute; inset: 0; border-radius: 14px; background: var(--vip-pf-off, #d8d3c8); transition: background .15s; }
+.vip-sw-track::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(27, 29, 34, .25); transition: left .15s;
+}
+.vip-sw input:checked + .vip-sw-track { background: var(--vip-teal); }
+.vip-sw input:checked + .vip-sw-track::after { left: 21px; }
+.vip-sw input:disabled { cursor: default; }
+.vip-sw input:disabled + .vip-sw-track { opacity: .45; }
+.vip-sw input:focus-visible + .vip-sw-track { outline: 2px solid var(--vip-v2-link, var(--vip-teal)); outline-offset: 2px; }
+
+/* Forms on this page: Change password, Add employee, Reset password */
+.vip-pf .vip-form { display: flex; flex-direction: column; gap: 12px; }
+.vip-pf .vip-field { gap: 5px; font: 600 11.5px var(--vip-sans); color: var(--vip-muted); }
+.vip-pf .vip-input, .vip-pf .vip-select {
+  height: 42px; min-height: 42px; padding: 0 13px; border-radius: 12px; background-color: var(--vip-surface); color: var(--vip-ink);
+  border: 1px solid var(--vip-field-line); font: 500 16px var(--vip-sans);
+}
+.vip-pf .vip-select {
+  appearance: none; -webkit-appearance: none; padding-right: 36px; background-repeat: no-repeat; background-position: right 12px center; background-size: 15px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a857d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+.vip-pf .vip-input:focus-visible, .vip-pf .vip-select:focus-visible { outline: 2px solid var(--vip-v2-link, var(--vip-teal)); outline-offset: 1px; }
+.vip-pf .vip-btn-row { gap: 10px; }
+.vip-pf .vip-btn-sm {
+  height: 44px; min-height: 44px; border-radius: 12px; font: 700 14.5px var(--vip-sans);
+  background: var(--vip-track); color: var(--vip-body); border: 0;
+}
+.vip-pf .vip-btn-sm.vip-btn-dark { background: var(--vip-teal); color: #fff; }
+.vip-pf .vip-btn-row .vip-btn-dark { flex: 1.4; }
+.vip-pf .vip-btn-sm.vip-btn-danger { background: #f7e8e3; color: #943522; }
+.vip-pf .vip-btn-sm:disabled { opacity: .45; }
+.vip-pf .vip-error { color: #a8402a; font-weight: 600; }
+.vip-pf .vip-success { display: flex; align-items: center; gap: 6px; color: #1f6f3a; font-weight: 600; }
+.vip-pf .vip-success::before { content: "\2713"; font-weight: 800; }
+
+/* Log out */
+.vip-pf .vip-pf-out {
+  display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; min-height: 46px; border: 0; border-radius: 12px;
+  background: var(--vip-track); color: var(--vip-body); font: 700 15px var(--vip-sans);
+}
+
+/* Admin (owner) */
+.vip-pf-sec { display: flex; align-items: baseline; justify-content: space-between; padding: 0 2px; }
+.vip-pf-sec-t { font: 700 15px var(--vip-display); color: var(--vip-ink); }
+.vip-pf-sec-s { font-size: 12.5px; color: var(--vip-muted); }
+.vip-pf-search {
+  display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; min-width: 0; border-radius: 12px; background: var(--vip-surface);
+  box-shadow: var(--vip-v2-shadow, none); border: 1px solid var(--vip-v2-card-edge, var(--vip-line));
+}
+.vip-pf-search:focus-within { outline: 2px solid var(--vip-v2-link, var(--vip-teal)); outline-offset: 1px; }
+.vip-pf-search-ic { display: flex; color: var(--vip-muted); }
+.vip-pf-search-in { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; outline: 0; font: 500 16px var(--vip-sans); color: var(--vip-ink); }
+.vip-pf-search-in::placeholder { color: var(--vip-faint); }
+.vip-pf-search-x {
+  display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-right: -6px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--vip-faint); cursor: pointer;
+}
+.vip-pf .vip-pf-emp {
+  display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 14px 12px; border-radius: 12px;
+  background: var(--vip-surface-soft); border: 1px solid var(--vip-line-soft);
+}
+.vip-pf-e-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.vip-pf-emp .vip-row-title { font-size: 15px; font-weight: 700; }
+.vip-pf-emp .vip-row-meta { font-size: 12.5px; color: var(--vip-muted); }
+.vip-pf-e-line { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.vip-pf-e-line .vip-btn-sm { height: 36px; min-height: 36px; padding: 0 14px; font: 600 13.5px var(--vip-sans); }
+.vip-pf-e-xl { display: flex; flex-direction: column; gap: 4px; }
+.vip-pf-e-xl-top { display: flex; align-items: center; gap: 12px; }
+.vip-pf-e-xl-top > span { flex: 1; font: 600 14.5px var(--vip-sans); color: var(--vip-ink); }
+.vip-pf .vip-action-panel { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 10px; padding: 12px; border: 0; border-radius: 12px; background: var(--vip-canvas); }
+.vip-pf .vip-action-panel p { margin: 0; }
+.vip-pf-del { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; }
+.vip-pf-del > .vip-btn-row { grid-column: 1 / -1; }
+
+/* Desktop: the settings column is 480 wide; the owner's Admin sits to its right */
+@media (min-width: 1024px) {
+  .vip-pf:not(.vip-pf-owner) { max-width: 480px; margin: 0; }
+  .vip-pf-owner { max-width: 640px; margin: 0; }
+  .vip-pf-seg { flex: 0 0 250px; }
+  .vip-pf .vip-input, .vip-pf .vip-select, .vip-pf-search-in { font-size: 14px; }
+  .vip-pf .vip-pf-emp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); }
+  .vip-pf-e-head, .vip-pf-e-reset, .vip-pf-e-xl, .vip-pf-e-panel, .vip-pf-e-err { grid-column: 1 / -1; }
+  .vip-pf-e-head { order: 0; }
+  .vip-pf-e-mobile { order: 1; }
+  .vip-pf-e-role { order: 2; }
+  .vip-pf-e-coord { order: 3; }
+  .vip-pf-e-mgr { order: 4; }
+  .vip-pf-e-reset { order: 5; }
+  .vip-pf-e-xl { order: 6; }
+  .vip-pf-e-panel { order: 7; }
+  .vip-pf-e-err { order: 8; }
+}
+
+/* From 1280 the owner's Admin gets its own column beside the settings. Narrower
+   than that it stacks under them: the role dropdown and Deactivate need room. */
+@media (min-width: 1280px) {
+  .vip-pf-owner {
+    max-width: var(--vip-wide-max, 1180px); display: grid; grid-template-columns: 480px minmax(0, 1fr); grid-template-rows: auto 1fr;
+    gap: 16px 28px; align-items: start; grid-template-areas: "me admin" "out admin";
+  }
+  .vip-pf-owner .vip-pf-me { grid-area: me; }
+  .vip-pf-owner .vip-pf-admin { grid-area: admin; }
+  .vip-pf-owner .vip-pf-out { grid-area: out; }
+}
+
+/* Dark: the tokens carry most of it; these are the few fixed colours */
+:root.vip-v2[data-theme="dark"] .vip-pf { --vip-pf-off: #4a4743; }
+:root.vip-v2[data-theme="dark"] .vip-pf-seg-on { background: var(--vip-surface-soft); box-shadow: none; }
+:root.vip-v2[data-theme="dark"] .vip-pf .vip-btn-sm.vip-btn-danger { background: rgb(226 115 90 / .16); color: #e8a090; }
+:root.vip-v2[data-theme="dark"] .vip-pf .vip-error { color: #ef8f7f; }
+:root.vip-v2[data-theme="dark"] .vip-pf .vip-success { color: #57d187; }
+@media (prefers-color-scheme: dark) {
+  :root.vip-v2:not([data-theme="light"]) .vip-pf { --vip-pf-off: #4a4743; }
+  :root.vip-v2:not([data-theme="light"]) .vip-pf-seg-on { background: var(--vip-surface-soft); box-shadow: none; }
+  :root.vip-v2:not([data-theme="light"]) .vip-pf .vip-btn-sm.vip-btn-danger { background: rgb(226 115 90 / .16); color: #e8a090; }
+  :root.vip-v2:not([data-theme="light"]) .vip-pf .vip-error { color: #ef8f7f; }
+  :root.vip-v2:not([data-theme="light"]) .vip-pf .vip-success { color: #57d187; }
+}

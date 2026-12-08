@@ -120,7 +120,7 @@ function DeletePartySection() {
             </p>
           )}
           {matches.map((party) => (
-            <div key={party.id} className="vip-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+            <div key={party.id} className="vip-row vip-pf-del">
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                 <div className="vip-row-main">
                   <div className="vip-row-title">{party.name}</div>
@@ -156,7 +156,7 @@ function DeletePartySection() {
                 <button
                   type="button"
                   className="vip-btn vip-btn-danger vip-btn-sm"
-                  style={{ width: 'auto', alignSelf: 'flex-start' }}
+                  style={{ width: 'auto' }}
                   onClick={() => setConfirmingId(party.id)}
                 >
                   Delete
