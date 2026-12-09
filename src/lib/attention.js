@@ -176,7 +176,33 @@ export function staleGateDays(lastActivityAt, createdAt, lead = null) {
   // below without falling into the "unknown date" fallback callers already
   // have for a genuine null.
   if (lead?.current_stage === 'on_hold') return -1
+  // Same for a lead with a follow-up still ahead of it — see
+  // hasFollowUpLinedUp. Without this the label would call it "Nd silent"
+  // while the Stale tile and Needs Attention count it as handled.
+  if (hasFollowUpLinedUp(lead)) return -1
   return queueAge(lastActivityAt ?? createdAt ?? null, isImportedLead(lead))
+}
+
+// A lead with a follow-up lined up is not stale (owner's ruling, 2026-12-09):
+// somebody has already put a date on the next touch, so a quiet stretch is a
+// plan rather than neglect. "Lined up" = an open reminder due TODAY or later.
+// An overdue one does NOT exempt the lead — a reminder nobody acted on is the
+// neglect Needs Attention exists to catch (it also has its own row there).
+//
+// next_followup_date is trigger-derived from the lead's OPEN follow_ups (the
+// earliest one), so this is a free read, not a query. A lead with one overdue
+// and one future reminder carries the overdue date and so is not exempt.
+// DATE column, so compared as a calendar string against todayISO(), never
+// against an instant — see computeAttentionBuckets' note.
+//
+// Applies to the stale rule only (Needs Attention's 14d row, the Stale leads
+// tile and popup, the "Nd silent" labels, the health pill). Silent quotes,
+// overdue follow-ups, slipped close dates and RFQs back are different
+// questions and are untouched. The SQL twin is f_stale / f_stale_7d in
+// leads_needing_attention() (migration_stale_skips_followup_lined_up.sql).
+export function hasFollowUpLinedUp(lead, today = todayISO()) {
+  const d = lead?.next_followup_date
+  return typeof d === 'string' && d !== '' && d >= today
 }
 
 function isOpen(lead) {
@@ -342,7 +368,8 @@ export function computeAttentionBuckets(breakdownLeads, lastActivityByLead, last
     // change away from on_hold — see staleSinceTouch above), it re-enters
     // this bucket's normal ATTENTION_DAYS clock starting from that day, not
     // from wherever the clock stood before the pause.
-    if (lead.current_stage !== 'on_hold') {
+    // A lead with a follow-up lined up is excluded the same way — hasFollowUpLinedUp.
+    if (lead.current_stage !== 'on_hold' && !hasFollowUpLinedUp(lead, today)) {
       const sinceTouch = staleSinceTouch(lastActivityAt, lastStageChangeAt, lead.created_at)
       const touchAge = daysSince(sinceTouch)
       const touchGate = queueAge(sinceTouch, imported)
@@ -440,8 +467,10 @@ function buildStale7BucketShape(rows) {
 export function computeStale7Bucket(breakdownLeads, lastActivityByLead, lastStageChangeByLead = new Map()) {
   const openLeads = breakdownLeads.filter(isOpen)
   const rows = []
+  const today = todayISO()
   openLeads.forEach((lead) => {
     if (lead.current_stage === 'on_hold') return
+    if (hasFollowUpLinedUp(lead, today)) return
     const imported = isImportedLead(lead)
     const lastActivityAt = lastActivityByLead.get(lead.id) ?? null
     const lastStageChangeAt = lastStageChangeByLead.get(lead.id) ?? null
@@ -466,8 +495,13 @@ export function computeStale7Bucket(breakdownLeads, lastActivityByLead, lastStag
 // accurate on the very next load with no other code change.
 export function computeStale7BucketFromRpc(rpcRows) {
   const rows = []
+  const today = todayISO()
   ;(rpcRows ?? []).forEach((r) => {
     if (!r.is_stale_7d) return
+    // SQL already applies this (migration_stale_skips_followup_lined_up.sql);
+    // re-testing it here keeps the tile right in the window before that
+    // migration is run, and costs nothing once it has.
+    if (hasFollowUpLinedUp({ next_followup_date: r.next_followup_date }, today)) return
     const lead = {
       id: r.lead_id,
       current_stage: r.current_stage,
@@ -608,7 +642,9 @@ export function computeAttentionBucketsFromRpc(rpcRows) {
       bdm_employee_id: r.bdm_employee_id ?? null,
     }
 
-    if (r.is_stale) {
+    // The follow-up-lined-up exemption is re-tested here as well as in SQL —
+    // see computeStale7BucketFromRpc.
+    if (r.is_stale && !hasFollowUpLinedUp(lead)) {
       // is_stale is already decided server-side (on-hold leads excluded,
       // the reset-on-resume rule applied via last_stage_change_at) — this
       // only rebuilds the same display age/description the client-side

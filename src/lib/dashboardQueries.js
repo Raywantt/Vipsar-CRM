@@ -347,7 +347,7 @@ export function fetchLeadsList(filters = {}) {
     supabase
       .from('leads')
       .select(
-        `id, external_reference_id, current_stage, source_type, office_territory, order_value, quote_value, created_at, owner_employee_id, bdm_employee_id, product_ids, parties!party_id(name), ${sitesEmbed}, employees!owner_employee_id(name)`,
+        `id, external_reference_id, current_stage, source_type, office_territory, order_value, quote_value, next_followup_date, created_at, owner_employee_id, bdm_employee_id, product_ids, parties!party_id(name), ${sitesEmbed}, employees!owner_employee_id(name)`,
         { count: 'exact' }
       ),
     filters

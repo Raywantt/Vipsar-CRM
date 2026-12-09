@@ -4,6 +4,8 @@ import {
   computeAttentionBucketsFromRpc,
   computeStale7Bucket,
   computeStale7BucketFromRpc,
+  hasFollowUpLinedUp,
+  staleGateDays,
   countDistinctLeads,
   buildAgeingPanel,
   STALE_DAYS,
@@ -717,5 +719,83 @@ describe('computeAttentionBuckets — the clamp must not touch app-created leads
     ]
     const [stale] = computeAttentionBuckets(leads, new Map())
     expect(stale.count).toBe(0)
+  })
+})
+
+// A lead with a follow-up lined up is not stale (owner's ruling, 2026-12-09).
+// "Lined up" = next_followup_date today or later; an overdue date does not
+// exempt. Every surface that decides stale must agree.
+describe('a follow-up lined up keeps a lead out of stale', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const TODAY = toISODate(NOW)
+  const dayOffset = (n) => toISODate(new Date(NOW.getTime() + n * 24 * 60 * 60 * 1000))
+  const quiet = new Map([['lead-1', daysAgo(ATTENTION_DAYS + 5)]])
+
+  it('hasFollowUpLinedUp: today and later yes; overdue, empty and missing no', () => {
+    expect(hasFollowUpLinedUp({ next_followup_date: TODAY })).toBe(true)
+    expect(hasFollowUpLinedUp({ next_followup_date: dayOffset(30) })).toBe(true)
+    expect(hasFollowUpLinedUp({ next_followup_date: dayOffset(-1) })).toBe(false)
+    expect(hasFollowUpLinedUp({ next_followup_date: null })).toBe(false)
+    expect(hasFollowUpLinedUp({})).toBe(false)
+    expect(hasFollowUpLinedUp(null)).toBe(false)
+  })
+
+  it('Needs Attention stale row: skipped with a reminder due today or later, kept when overdue or none', () => {
+    const [none] = computeAttentionBuckets([baseLead()], quiet)
+    const [today] = computeAttentionBuckets([baseLead({ next_followup_date: TODAY })], quiet)
+    const [future] = computeAttentionBuckets([baseLead({ next_followup_date: dayOffset(20) })], quiet)
+    const [overdue] = computeAttentionBuckets([baseLead({ next_followup_date: dayOffset(-2) })], quiet)
+    expect(none.count).toBe(1)
+    expect(today.count).toBe(0)
+    expect(future.count).toBe(0)
+    expect(overdue.count).toBe(1)
+  })
+
+  it('does not touch the overdue-follow-up bucket: an overdue lead is still listed there', () => {
+    const buckets = computeAttentionBuckets([baseLead({ next_followup_date: dayOffset(-2) })], quiet)
+    expect(buckets.find((b) => b.key === 'followups_overdue').count).toBe(1)
+  })
+
+  it('Stale leads tile (7d), client path', () => {
+    const q7 = new Map([['lead-1', daysAgo(STALE_DAYS)]])
+    expect(computeStale7Bucket([baseLead()], q7).count).toBe(1)
+    expect(computeStale7Bucket([baseLead({ next_followup_date: dayOffset(3) })], q7).count).toBe(0)
+    expect(computeStale7Bucket([baseLead({ next_followup_date: dayOffset(-1) })], q7).count).toBe(1)
+  })
+
+  it('RPC paths re-test it, so they are right before the migration has run', () => {
+    const row = {
+      lead_id: 'r-1', party: 'P', owner_name: 'A', owner_id: 'emp-1', current_stage: 'calling',
+      quote_value: null, order_value: null,
+      last_activity_at: daysAgo(ATTENTION_DAYS + 5), last_stage_change_at: null, lead_created_at: daysAgo(400),
+      is_stale: true, is_stale_7d: true, next_followup_date: dayOffset(5),
+    }
+    expect(computeStale7BucketFromRpc([row]).count).toBe(0)
+    expect(computeAttentionBucketsFromRpc([row]).find((b) => b.key === 'stale').count).toBe(0)
+    const overdueRow = { ...row, next_followup_date: dayOffset(-1) }
+    expect(computeStale7BucketFromRpc([overdueRow]).count).toBe(1)
+    expect(computeAttentionBucketsFromRpc([overdueRow]).find((b) => b.key === 'stale').count).toBe(1)
+  })
+
+  it('label surfaces (All Leads, health pill, profile) gate the same way', () => {
+    const old = daysAgo(60)
+    expect(staleGateDays(old, old, baseLead())).toBeGreaterThanOrEqual(STALE_DAYS)
+    expect(staleGateDays(old, old, baseLead({ next_followup_date: dayOffset(4) }))).toBeLessThan(STALE_DAYS)
+    expect(staleGateDays(old, old, baseLead({ next_followup_date: dayOffset(-4) }))).toBeGreaterThanOrEqual(STALE_DAYS)
+  })
+
+  it('the SQL function carries the same exemption on both flags', () => {
+    const sql = readFileSync(resolve(__dirname, '../../Schema/migration_stale_skips_followup_lined_up.sql'), 'utf8')
+    const hits = sql.match(/AND NOT COALESCE\(g\.next_followup_date >= p_today, false\)/g) ?? []
+    expect(hits).toHaveLength(2)
+    expect(sql).toContain("g.stage <> 'on_hold'")
+    expect(sql).toContain('manager_activity_on_team_leads')
   })
 })

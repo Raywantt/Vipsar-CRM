@@ -2775,6 +2775,20 @@ days ago with no quote. Thresholds are named constants at the top of
   When it resumes, the clock restarts from that day: the "since touch"
   reference is `GREATEST(last activity, last stage change, created_at)`, so
   the very stage change that ends the pause counts as a touch.
+* **A lead with a follow-up lined up is not stale** (owner's ruling,
+  2026-12-09). "Lined up" = `next_followup_date` (the trigger-derived earliest
+  OPEN reminder) **today or later** — `hasFollowUpLinedUp()` in `attention.js`.
+  An **overdue** reminder does not exempt the lead (it keeps its own "overdue
+  follow-ups" row, and a lead with one overdue plus one future reminder carries
+  the overdue date). One rule, every role, applied to every stale surface: the
+  14-day Needs Attention row, the 7-day Stale leads tile + popup, All Leads'
+  "Nd silent", Lead Detail's health pill and the Sales Exec Profile (via
+  `staleGateDays`, which returns -1 like on-hold). Silent quotes, overdue
+  follow-ups, slipped dates and RFQs-back are untouched. SQL twin:
+  `f_stale`/`f_stale_7d` in `migration_stale_skips_followup_lined_up.sql`; the
+  two RPC consumers also re-test it in JS, so the app is right before that file
+  runs. `fetchLeadsList` now selects `next_followup_date` for the label.
+  `attention.test.js` pins every surface and the SQL text.
 * **The day a lead entered the CRM counts as a touch** (owner's ruling,
   2026-09-21). It only matters for a sheet imported AFTER `HISTORY_STARTS_AT`
   with back-dated history — Pawan's Ludhiana import (18 Sep, stage history
@@ -4433,6 +4447,17 @@ it leaves orphaned Auth logins to clean up by hand; scripting that risks
 removing your own login.
 
 ### Outstanding migrations
+
+* **`migration_stale_skips_followup_lined_up.sql`** (2026-12-09, **not yet
+  run**; safe before or after the deploy — the app re-tests the rule in JS) —
+  a lead with a follow-up due today or later is not stale (see Needs Attention).
+  Function body only: a **full re-creation of `leads_needing_attention()`**
+  from `migration_manager_team_activity.sql`'s body with one change, the
+  exemption on `f_stale` / `f_stale_7d`. **Re-running
+  `migration_manager_team_activity.sql` or any older file defining that function
+  removes the SQL half — re-run this file straight after.** Verify as a real
+  session (never the SQL Editor): give a stale lead a follow-up dated today or
+  later and it leaves the stale rows; an overdue one stays.
 
 * **`migration_lead_owner_edits_site_client.sql`** (2026-12-05, **run and
   verified live the same day** — both policies listed, verify script 0 FAIL /
