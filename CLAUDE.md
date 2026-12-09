@@ -3228,6 +3228,31 @@ Pure shaping is `leadExport.js`, fetching `leadExportQueries.js`, the file
   and the export is handed the list's own `listParams`. So the file can't hold
   different leads from the screen. A new facet goes into that function, and
   both get it.
+* **The Stale leads popup has the same download (2026-12-09)** — the way to get
+  one exec's stale leads without a Stale filter on All Leads (owner's ruling:
+  no more filters on that screen). `buildAgeingPanel`'s 7th argument
+  `exportable` (only the Dashboard's Stale leads tile passes it) makes
+  `AgeingBody` draw `AgeingExport`: a "Download Excel (N)" row under the list
+  heading, N = the rows on show after the popup's own Owner / Stage / Office
+  picks. Load-bearing:
+  - **Same gate, same panel.** `useCanExportLeads` (owner + the per-person
+    switch) decides who sees it, and it reuses `LeadExportPanel` — now taking
+    `leadIds` instead of `listParams`, fetched by `fetchLeadsByIdsForExport`
+    (same select and RLS, chunked `.in('id')`, the popup's longest-silent-first
+    order kept). Stale is **STALE_DAYS (7)**, the tile's rule, not Needs
+    Attention's 14. A new popup opts in the same way; don't give it a filter.
+  - **The file names its list** (About sheet title "Stale leads export", List /
+    Scope / Owner / Lead stage / Office rows; the file name carries the picks).
+    The office comes from `panel.officeLabel`, which `DrilldownPanel` stamps on
+    the rebuilt panel.
+  - **"Last touch" is pre-ticked** (`alsoSelect`) and an id-list download does
+    **not** write the remembered columns, so it can't change All Leads' picker.
+  - The picker is portalled to `document.body` so it stacks over the popup.
+  - **Verified 2026-12-09 as the owner** at 375px and desktop against live
+    data: Vishal Kumar's 58 stale leads read back from the workbook matched the
+    popup row for row, in order; Owner + Stage (Calling) gave 33 and the file
+    name said so. **Not driven:** a granted non-owner (no session on the
+    manager port) — their access rests on `useCanExportLeads`' own tests.
 * **The owner picks columns before every download.** There are 32, in 10
   groups. The file keeps `EXPORT_COLUMNS` order whatever order they were
   ticked in, and the last set used is remembered per device

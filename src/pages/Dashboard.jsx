@@ -1145,7 +1145,7 @@ function Dashboard() {
             // ATTENTION_DAYS(14) 'stale' entry — the count and its
             // drill-down must show the same set of leads, so this has to
             // read `stale7Bucket` too, not just the tile's own count above.
-            onOpenStale={() => setPanel(buildAgeingPanel(stale7Bucket, scopeLabel, null, false, undefined, seesOthersData))}
+            onOpenStale={() => setPanel(buildAgeingPanel(stale7Bucket, scopeLabel, null, false, undefined, seesOthersData, true))}
             // Same pipeline panel again, defaulted to "Active" (the set
             // concentration is defined over) with concentrationMode on —
             // Milestone 6 panel 2. isSinglePersonScope reuses the exact

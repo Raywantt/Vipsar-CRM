@@ -1054,6 +1054,11 @@ a.vip-avatar:hover { text-decoration: none; color: var(--vip-on-shell); }
   .vip-dd-attn-grid .vip-dd-attn-count { font-size: 23px; }
 }
 
+/* The Stale leads popup's "Download Excel" row (AgeingExport in DrilldownPanel).
+   Sits under the list heading; wraps so the "Downloaded N leads" note drops
+   below the button on a phone rather than squeezing it. */
+.vip-dd-export-row { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; margin: 2px 0 8px; }
+
 /* ---- Drill-down panel: backdrop + slide-over, full-screen on mobile ---- */
 .vip-dd-backdrop {
   position: fixed; inset: 0; background: rgba(16, 22, 23, .34); z-index: 40;

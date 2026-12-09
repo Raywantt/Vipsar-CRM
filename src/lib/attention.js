@@ -692,13 +692,20 @@ export function countDistinctLeads(buckets) {
 // people's data" flag, so a viewer of one person's leads never gets an owner
 // filter with nothing to choose between. Dashboard's Stale Leads tile and its
 // five Needs Attention rows pass it (2026-09-19); Today's own popups do not.
+//
+// `exportable` opts into a "Download Excel" button over the rows on show (the
+// popup's own Owner / Stage / Office picks included). Only the Dashboard's
+// Stale leads tile passes it (2026-12-09), and DrilldownPanel still shows the
+// button only to someone roles.js's canExportLeads allows — the same people, and
+// the same reason (client phone numbers), as All Leads' download.
 function buildAgeingPanelCore(
   bucket,
   scopeLabel = 'Company',
   viewerEmployeeId = null,
   queueActions = scopeLabel !== 'Company',
   allowLogCall = queueActions,
-  showListFilters = false
+  showListFilters = false,
+  exportable = false
 ) {
   const owners = new Map()
   bucket.rows.forEach((row) => {
@@ -731,6 +738,7 @@ function buildAgeingPanelCore(
     ],
     ownerTitle: 'Whose leads these are',
     showListFilters,
+    exportable,
     ownerRows: ownerRows.map((o) => ({
       id: o.id,
       initials: getInitials(o.name),

@@ -75,6 +75,27 @@ function chunk(ids) {
   return out
 }
 
+// A list that is already on screen and defined by its lead ids rather than by
+// All Leads' filters — today the Stale leads popup. Same select, same RLS (a
+// lead the downloader can't read simply isn't returned), same shape as
+// fetchLeadsForExport so the extras and the workbook need no second path.
+// The file keeps the ORDER the ids were given in (the popup's longest-silent
+// first), not the list page's newest-first.
+export async function fetchLeadsByIdsForExport(ids) {
+  const order = new Map(ids.map((id, i) => [String(id), i]))
+  const found = []
+  for (const part of chunk(ids)) {
+    const result = await fetchAllRows(
+      () => supabase.from('leads').select(exportSelect(undefined), { count: 'exact' }).in('id', part),
+      { pageSize: EXPORT_PAGE_SIZE }
+    )
+    if (result.error) return { data: null, error: result.error }
+    found.push(...(result.data ?? []))
+  }
+  found.sort((a, b) => order.get(String(a.id)) - order.get(String(b.id)))
+  return { data: { leads: found, searchCapped: false }, error: null }
+}
+
 // "First row per lead wins" over a newest-first read, chunk by chunk.
 // `fetchChunk(ids)` returns a fetchAllRows() result for one chunk of ids.
 async function latestPerLead(leadIds, fetchChunk) {

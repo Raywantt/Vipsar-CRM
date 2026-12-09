@@ -323,7 +323,18 @@ export function toCell(kind, value) {
 // `origin` is the CRM's own address, for the Open-in-CRM links.
 // `filterSummary` is [{ label, value, active }] from LeadsListCard, so the
 // file describes the filters in exactly the words the screen used.
-export function buildLeadExport({ leads, columnIds, extras, origin, filterSummary, exportedBy, exportedAt, searchCapped = false, failed = [] }) {
+export function buildLeadExport({
+  leads,
+  columnIds,
+  extras,
+  origin,
+  filterSummary,
+  exportedBy,
+  exportedAt,
+  searchCapped = false,
+  failed = [],
+  title = 'VIPSAR CRM — All Leads export',
+}) {
   const columns = normaliseColumnIds(columnIds).map((id) => COLUMNS_BY_ID.get(id))
   const header = columns.map((c) => ({ value: c.header ?? c.label, type: String, fontWeight: 'bold' }))
   const links = []
@@ -371,7 +382,7 @@ export function buildLeadExport({ leads, columnIds, extras, origin, filterSummar
   for (const what of failed) notes.push(`Couldn't load ${what} — that column is blank. Try the download again.`)
 
   const aboutRows = [
-    [text('VIPSAR CRM — All Leads export', true), null],
+    [text(title, true), null],
     [null, null],
     [text('Exported on', true), text(formatExportedAt(exportedAt))],
     [text('Exported by', true), text(exportedBy || '—')],

@@ -572,6 +572,21 @@ describe('buildAgeingPanel', () => {
       const ids = buildAgeingPanel(bucket, 'Company', null, false, undefined, true).ownerRows.map((o) => o.id)
       expect(ids.sort()).toEqual([7, null].sort())
     })
+
+    // The Excel button: only the Dashboard's Stale leads tile opts in, so
+    // Needs Attention's five rows and Today's queues never offer a download.
+    it('offers no Excel download unless the caller opts in (7th argument)', () => {
+      expect(buildAgeingPanel(bucket).exportable).toBe(false)
+      expect(buildAgeingPanel(bucket, 'Company', null, false, undefined, true).exportable).toBe(false)
+      expect(buildAgeingPanel(bucket, 'Company', null, false, undefined, true, true).exportable).toBe(true)
+    })
+
+    it('keeps the opt-in when the popup is rebuilt for one office', () => {
+      const panel = buildAgeingPanel(bucket, 'Company', null, false, undefined, true, true)
+      const rebuilt = panel.office.rebuild({ rows: (list) => list.slice(0, 1) })
+      expect(rebuilt.exportable).toBe(true)
+      expect(rebuilt.ageRows.map((r) => r.leadId)).toEqual(['1'])
+    })
   })
 })
 

@@ -232,6 +232,13 @@ describe('buildLeadExport', () => {
     expect(text).toContain("Couldn't load latest remarks — that column is blank. Try the download again.")
     expect(text.some((t) => t.startsWith('The search matched more than 50'))).toBe(true)
   })
+
+  it('titles the About sheet "All Leads export" unless a list names itself (the Stale leads popup)', () => {
+    const base = { leads, columnIds: ['lead_id'], extras: noExtras, origin: '', filterSummary: filters, exportedBy: 'Raywant', exportedAt: at }
+    const title = (args) => cellValue(buildLeadExport({ ...base, ...args }).aboutSheet.data[0][0])
+    expect(title({})).toBe('VIPSAR CRM — All Leads export')
+    expect(title({ title: 'VIPSAR CRM — Stale leads export' })).toBe('VIPSAR CRM — Stale leads export')
+  })
 })
 
 describe('exportFileName', () => {

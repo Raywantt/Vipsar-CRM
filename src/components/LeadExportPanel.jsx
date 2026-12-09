@@ -8,7 +8,7 @@ import {
   extrasNeededFor,
   normaliseColumnIds,
 } from '../lib/leadExport'
-import { fetchExportExtras, fetchLeadsForExport } from '../lib/leadExportQueries'
+import { fetchExportExtras, fetchLeadsByIdsForExport, fetchLeadsForExport } from '../lib/leadExportQueries'
 import { buildLeadExportBlob, saveBlob } from '../lib/leadExportFile'
 import { errorMessage } from '../lib/errorMessage'
 
@@ -41,10 +41,16 @@ function rememberColumns(ids) {
 }
 
 // `listParams` is exactly what the list's own page was fetched with, so the
-// file holds the same leads as the screen. `onDone(count)` fires once the
-// download has been handed to the browser.
-function LeadExportPanel({ totalCount, listParams, filterSummary, exportedBy, onClose, onDone }) {
-  const [selected, setSelected] = useState(readRememberedColumns)
+// file holds the same leads as the screen. A list that is defined by its lead
+// ids instead (the Stale leads popup) passes `leadIds` — the file then holds
+// exactly those, in that order — and `title` for the file's "About" sheet, and
+// `alsoSelect`: column ids that list wants ticked whatever was remembered (the
+// stale list's "Last touch" — the reason those leads are on it). They are only
+// pre-ticked, never forced. A download of an id-list does not write the
+// remembered columns either, so it can't change what All Leads' picker opens on.
+// `onDone(count)` fires once the download has been handed to the browser.
+function LeadExportPanel({ totalCount, listParams, leadIds, title, alsoSelect, filterSummary, exportedBy, onClose, onDone }) {
+  const [selected, setSelected] = useState(() => normaliseColumnIds([...readRememberedColumns(), ...(alsoSelect ?? [])]))
   const [working, setWorking] = useState(null)
   const [error, setError] = useState(null)
   // Closing the panel mid-export abandons it: the fetch finishes quietly and
@@ -75,7 +81,7 @@ function LeadExportPanel({ totalCount, listParams, filterSummary, exportedBy, on
     setError(null)
     setWorking(`Fetching ${totalCount.toLocaleString('en-IN')} lead${totalCount === 1 ? '' : 's'}…`)
     try {
-      const { data, error: fetchError } = await fetchLeadsForExport(listParams)
+      const { data, error: fetchError } = leadIds ? await fetchLeadsByIdsForExport(leadIds) : await fetchLeadsForExport(listParams)
       if (abandoned.current) return
       if (fetchError) throw fetchError
 
@@ -96,12 +102,13 @@ function LeadExportPanel({ totalCount, listParams, filterSummary, exportedBy, on
         exportedAt: now,
         searchCapped: data.searchCapped,
         failed,
+        ...(title ? { title } : {}),
       })
       const blob = await buildLeadExportBlob(sheets)
       if (abandoned.current) return
 
       saveBlob(blob, exportFileName(filterSummary, now))
-      rememberColumns(columnIds)
+      if (!leadIds) rememberColumns(columnIds)
       onDone(data.leads.length)
     } catch (e) {
       if (abandoned.current) return
@@ -126,6 +133,8 @@ function LeadExportPanel({ totalCount, listParams, filterSummary, exportedBy, on
             <p className="vip-dd-note">
               {activeFilters.length
                 ? activeFilters.map((f) => `${f.label}: ${f.value}`).join(' · ')
+                : leadIds
+                ? 'The leads in the list.'
                 : 'All leads — no filters set.'}
             </p>
           </div>

@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
+import { useAuth } from '../contexts/AuthContext'
+import { useCanExportLeads } from '../hooks/useCanExportLeads'
 import DonutChart from './DonutChart'
+import LeadExportPanel from './LeadExportPanel'
+import { LaIcon } from './LogActivityIcons'
 import FollowUpList from './FollowUpList'
 import EmployeeLink from './EmployeeLink'
 import BdmChip from './BdmChip'
@@ -14,7 +19,7 @@ import { LEAD_STAGE_OPTIONS, stageLabel } from '../lib/leadStageOptions'
 import { canOpenEmployeeProfiles } from '../lib/roles'
 import { sourceColor } from '../lib/leadSources'
 import { useOfficeDirectory } from '../hooks/useOfficeDirectory'
-import { createOfficeScope, officeChoices, OFFICE_ALL } from '../lib/officeScope'
+import { createOfficeScope, officeChipLabel, officeChoices, OFFICE_ALL } from '../lib/officeScope'
 
 // Chunk size for ShowMoreRows in every drill-down body below that renders an
 // otherwise-unbounded list (a Needs Attention bucket, every lead at one
@@ -319,6 +324,69 @@ function OwnerStageFilters({
   )
 }
 
+// "Download Excel" over the leads an `ageing` popup is showing — today the
+// Dashboard's Stale leads tile (panel.exportable). It is its own component so
+// that every OTHER ageing popup (Needs Attention, Today's queues) never even
+// asks whether the viewer may download. The leads are exactly `rows`: whatever
+// the popup's Owner / Stage / Office picks leave on screen, longest-silent
+// first. Who may press it is roles.js's canExportLeads — the owner, and anyone
+// the owner has switched Excel download on for — because the file carries
+// client phone numbers.
+function AgeingExport({ panel, rows, ownerFilter, stageFilter }) {
+  const canExport = useCanExportLeads()
+  const { employee } = useAuth()
+  const [open, setOpen] = useState(false)
+  const [doneCount, setDoneCount] = useState(null)
+
+  // "Downloaded N leads" belongs to the list it was made from.
+  useEffect(() => {
+    setDoneCount(null)
+    setOpen(false)
+  }, [panel, ownerFilter, stageFilter])
+
+  if (!canExport || rows.length === 0) return null
+
+  const ownerName = ownerFilter ? panel.ownerRows.find((o) => String(o.id ?? 'unassigned') === ownerFilter)?.name : null
+  const filterSummary = [
+    { label: 'List', value: `Stale leads — ${panel.title}`, active: true, fileLabel: 'Stale leads' },
+    { label: 'Scope', value: panel.eyebrow.split(' · ')[0], active: false },
+    { label: 'Owner', value: ownerName ?? 'Everyone in the list', active: Boolean(ownerName), fileLabel: ownerName },
+    { label: 'Lead stage', value: stageFilter || 'All stages', active: Boolean(stageFilter), fileLabel: stageFilter },
+    { label: 'Office', value: panel.officeLabel ?? 'All offices', active: Boolean(panel.officeLabel), fileLabel: panel.officeLabel },
+  ]
+
+  return (
+    <div className="vip-dd-export-row">
+      <button type="button" className="vip-export-btn" onClick={() => setOpen(true)}>
+        <LaIcon name="download" size={15} />
+        Download Excel ({rows.length.toLocaleString('en-IN')})
+      </button>
+      {doneCount != null && (
+        <span className="vip-dd-hint" role="status">
+          Downloaded {doneCount.toLocaleString('en-IN')} lead{doneCount === 1 ? '' : 's'}
+        </span>
+      )}
+      {open &&
+        createPortal(
+          <LeadExportPanel
+            totalCount={rows.length}
+            leadIds={rows.map((r) => r.leadId)}
+            title="VIPSAR CRM — Stale leads export"
+            alsoSelect={['last_touch']}
+            filterSummary={filterSummary}
+            exportedBy={employee?.name}
+            onClose={() => setOpen(false)}
+            onDone={(n) => {
+              setOpen(false)
+              setDoneCount(n ?? rows.length)
+            }}
+          />,
+          document.body
+        )}
+    </div>
+  )
+}
+
 function AgeingBody({ panel }) {
   const [rows, setRows] = useState(panel.ageRows)
   const [busyLeadId, setBusyLeadId] = useState(null)
@@ -489,6 +557,9 @@ function AgeingBody({ panel }) {
               : panel.listHint}
           </div>
         </div>
+        {panel.exportable && (
+          <AgeingExport panel={panel} rows={filteredRows} ownerFilter={ownerFilter} stageFilter={stageFilter} />
+        )}
         {filteredRows.length === 0 ? (
           <p className="vip-empty">{rows.length === 0 ? 'Nothing in this queue right now.' : 'No leads match this filter.'}</p>
         ) : panel.queueActions ? (
@@ -3312,7 +3383,10 @@ function DrilldownPanel({ panel, onClose, onCancelTarget }) {
   // that office's rows, so every figure follows, not only the list.
   const scoped = useMemo(() => {
     if (!panel || !officeSpec || officeKey === OFFICE_ALL || !directory) return panel
-    return officeSpec.rebuild(createOfficeScope(officeKey, directory)) ?? panel
+    const rebuilt = officeSpec.rebuild(createOfficeScope(officeKey, directory))
+    // Named so a body that makes a file (the Stale leads download) can say
+    // which office it was cut to.
+    return rebuilt ? { ...rebuilt, officeLabel: officeChipLabel(officeKey) } : panel
   }, [panel, officeSpec, officeKey, directory])
   // Offered from the UNFILTERED popup, so picking an office never shrinks the
   // chips underneath it.
