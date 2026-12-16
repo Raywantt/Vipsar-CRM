@@ -6657,6 +6657,100 @@ button.vip-pf-row {
   :root.vip-v2:not([data-theme="light"]) .vip-pf .vip-success { color: #57d187; }
 }
 
+/* =========================================================================
+   44. Brand v2 — My Team (screen 12). `.vip-tm`, the "My Team · phone 1 / 2"
+   and "My Team · desktop" boards. It reuses the All leads pieces (`.vip-ll`:
+   the search box, the Role chip, the sheet, the dropdown, the card) and adds
+   its own rows and table. A phone shows one card, three lines a person (name,
+   role · office, a tap-to-call mobile; no avatar); desktop shows a four-column
+   table whose headings sort it. Tokens only, so dark follows. The open-leads /
+   pipeline / attention numbers were dropped 2026-12-16 (salespeople only).
+   Role filter on a phone is a chip + sheet, on desktop a dropdown.
+   ========================================================================= */
+.vip-tm-count { margin: 0; padding: 0 2px; font-size: 12.5px; color: var(--vip-muted); }
+.vip-tm-name-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.vip-tm-name { font: 700 15px var(--vip-sans); color: var(--vip-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.vip-tm-sub { font-size: 12.5px; color: var(--vip-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Phone row: name (and Inactive), role · office, then the mobile number */
+.vip-tm-row {
+  position: relative; display: flex; flex-direction: column; gap: 3px; padding: 11px 14px 12px; border-top: 1px solid var(--vip-line-soft); min-width: 0;
+}
+.vip-tm-row:first-child { border-top: 0; }
+.vip-tm-row:hover { background: var(--vip-v2-tile, var(--vip-surface-soft)); }
+.vip-tm-rowlink, .vip-tm-rowlink:visited { display: flex; flex-direction: column; gap: 3px; min-width: 0; color: inherit; text-decoration: none; }
+.vip-tm-rowlink:hover { text-decoration: none; }
+/* The row's own link covers the whole row; the number sits above it. */
+.vip-tm-rowlink::after { content: ''; position: absolute; inset: 0; }
+.vip-tm-tel, .vip-tm-tel:visited {
+  position: relative; z-index: 1; align-self: flex-start; margin-top: 1px; padding: 2px 0;
+  font: 600 13px var(--vip-sans); color: var(--vip-v2-link, var(--vip-teal)); text-decoration: none; font-variant-numeric: tabular-nums;
+}
+.vip-tm-tel:hover { text-decoration: underline; }
+
+/* Phone Role sheet: one choice, a tick on the right */
+.vip-tm-sheet-body { gap: 0; }
+.vip-tm-opt {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 13px 4px; border: 0; border-top: 1px solid var(--vip-line-soft);
+  background: transparent; cursor: pointer; text-align: left; font: 500 15px var(--vip-sans); color: var(--vip-ink);
+}
+.vip-tm-opt:first-child { border-top: 0; }
+.vip-tm-opt-on { font-weight: 700; color: var(--vip-v2-link, var(--vip-teal)); }
+.vip-tm-opt:focus-visible { outline: 2px solid var(--vip-v2-link, var(--vip-teal)); outline-offset: 2px; }
+
+/* Desktop Role dropdown's list */
+.vip-tm-rolefield { position: relative; }
+.vip-tm-menu {
+  position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: 100%; padding: 6px; border-radius: 14px; background: var(--vip-surface);
+  box-shadow: 0 12px 32px rgba(27, 29, 34, .16); border: 1px solid var(--vip-v2-card-edge, var(--vip-line));
+}
+.vip-tm-menu-opt {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 40px; padding: 0 12px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--vip-ink); font: 500 14px var(--vip-sans); text-align: left; cursor: pointer;
+}
+.vip-tm-menu-opt:hover { background: var(--vip-v2-tile, var(--vip-surface-soft)); }
+.vip-tm-menu-opt.vip-tm-menu-on { background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal)); font-weight: 700; }
+
+@media (min-width: 1024px) {
+  .vip-wide.vip-wide-team { max-width: 1320px; }
+  .vip-tm-rolebar { display: flex; align-items: flex-end; gap: 12px; flex: 0 0 auto; }
+  .vip-tm-rolebar .vip-tm-rolefield { width: 270px; }
+  .vip-tm-clear { margin-bottom: 12px; }
+  .vip-ll-toolbar:has(.vip-tm-rolebar) { align-items: flex-end; }
+
+  /* The table */
+  .vip-tm-table {
+    --vip-tm-cols: minmax(0, 1.7fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, .3fr);
+  }
+  .vip-tm-thead, .vip-tm-trow { display: grid; grid-template-columns: var(--vip-tm-cols); align-items: center; column-gap: 14px; padding: 0 18px; }
+  .vip-tm-thead { height: 44px; border-bottom: 1px solid var(--vip-line-soft); }
+  .vip-tm-thead > span { min-width: 0; display: flex; }
+  .vip-tm-th {
+    display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; cursor: pointer;
+    font: 700 11.5px var(--vip-sans); letter-spacing: .02em; color: var(--vip-faint); white-space: nowrap;
+  }
+  .vip-tm-th:hover { color: var(--vip-body); }
+  .vip-tm-th.vip-tm-th-on { color: var(--vip-v2-link, var(--vip-teal)); }
+  .vip-tm-th:focus-visible { outline: 2px solid var(--vip-v2-link, var(--vip-teal)); outline-offset: 3px; border-radius: 4px; }
+  .vip-tm-arrow { display: flex; }
+  .vip-tm-arrow-up { transform: rotate(180deg); }
+  .vip-tm-trow, .vip-tm-trow:visited {
+    min-height: 58px; border-bottom: 1px solid var(--vip-line-soft); font-size: 13.5px; color: var(--vip-body); text-decoration: none; cursor: pointer;
+  }
+  .vip-tm-trow:last-child { border-bottom: 0; }
+  .vip-tm-trow:hover { text-decoration: none; background: var(--vip-v2-tile, var(--vip-surface-soft)); }
+  .vip-tm-trow > span { min-width: 0; }
+  .vip-tm-trow .vip-tm-name { font-size: 14.5px; }
+  .vip-tm-cell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vip-tm-mobile { color: var(--vip-muted); }
+  .vip-tm-go { display: flex; justify-content: flex-end; color: var(--vip-faint); }
+}
+
+:root.vip-v2[data-theme="dark"] .vip-tm-menu { box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
+@media (prefers-color-scheme: dark) {
+  :root.vip-v2:not([data-theme="light"]) .vip-tm-menu { box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
+}
+
 /* ---------- Business lines: Tostem and Seaform (SEAFORM.md) ----------------
    The label, the choice screen and Seaform's plum. Tostem keeps every colour
    it had. */

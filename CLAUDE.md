@@ -1192,6 +1192,30 @@ the hook.
   (the reset-done message is now two lines). The old `vip-lede` ("Owner-only
   tools…") line is gone. Not changed: what each role sees, every query, the
   delete-party confirm, Add employee's form.
+* **Screen 12 — My Team, `MyTeam.jsx` (`/team`), section 44 (`.vip-tm`):**
+  canvas boards "My Team · phone 1 / 2" and "My Team · desktop". Owner: the
+  whole roster but themselves; sales manager: their own reports (unchanged).
+  No in-page title (the top bar says My Team). The wrapper is
+  `vip-wide vip-wide-team vip-ll vip-tm`, so it reuses the All leads pieces
+  (search box, chip, sheet, dropdown, card) and adds its own rows and table.
+  **Simple on purpose:** no open leads, open pipeline or needs-attention
+  numbers (they only apply to salespeople, so they were dropped 2026-12-16);
+  the page reads only the team list and no longer touches lead data.
+  **Phone:** search, one **Role** chip (opens a sheet: All roles + the roles on
+  the team, one choice, tap to pick), a count, then one card with a row per
+  person: name (+ "Inactive" tag), role · office, and the mobile number in blue
+  (tap to call, `tel:`; left out when there is none). The row's link covers the
+  whole row (`::after`) and the number sits above it, so there is no anchor in
+  an anchor. No avatar. **Desktop:** search + a **Role** dropdown (single
+  choice, "All roles" clears it, Clear link), a count, and a table (Name, Role,
+  Office, Mobile, chevron). The headings sort it: first click A to Z, second
+  click flips; opens on Name A to Z; the sort is not remembered and the phone
+  has none. The Role filter is hidden when the team has only one role (a
+  manager's reports), and a remembered role that is no longer on the team is
+  ignored. Empty / Loading / error / "No team members found." wording is
+  unchanged (the empty text still says "from Settings"). Not changed: who sees
+  whom, the team query, the link to `/employees/:id`. The old `.vip-team-*`
+  classes stay: TeamTodayPanel and TeamReport still use them.
 * **Follow-ups numbers on v2 Todays:** the Follow-ups tile shows ONE number
   (done), with "N still open" in the line under it, like every other tile
   (owner's pick, option D; exec, BDM, owner, manager, coordinator). Home and
