@@ -42,6 +42,7 @@
 import { QueryClient } from '@tanstack/react-query'
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister'
 import { get, set, del } from 'idb-keyval'
+import { businessHeaderValue } from './business'
 
 export const PERSIST_MAX_AGE_MS = 24 * 60 * 60 * 1000
 
@@ -129,7 +130,10 @@ export function setQueryUser(userId) {
 }
 
 export function scopedKey(key) {
-  return ['u', currentUserId ?? 'anon', ...(Array.isArray(key) ? key : [key])]
+  // Seaform answers are kept apart from Tostem ones. Tostem keys are unchanged,
+  // so what a device already remembers still paints.
+  const business = businessHeaderValue()
+  return ['u', currentUserId ?? 'anon', ...(business ? ['biz', business] : []), ...(Array.isArray(key) ? key : [key])]
 }
 
 // Wipes the in-memory copies AND the device copy. Sign-out, and any session

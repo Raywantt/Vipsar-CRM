@@ -8,6 +8,7 @@ import { daysSince } from './dateMath'
 import { leadDisplayName } from './leadName'
 import { rfqBackWithExec } from './rfqDesk'
 import { officeAware } from './officeScope'
+import { CONFIG } from './businessConfig'
 
 const CLOSED_STAGES = ['won', 'lost']
 
@@ -536,7 +537,7 @@ function assembleBuckets({ stale, silentQuotes, followupsOverdue, slipped, pendi
   const uniqueOwners = (rows) => new Set(rows.map((r) => r.ownerId)).size
   const avgAge = (rows) => (rows.length ? rows.reduce((s, r) => s + (r.age ?? 0), 0) / rows.length : 0)
 
-  return [
+  const buckets = [
     {
       key: 'stale',
       // Templated off the constant. It was hardcoded '7+ days' while the
@@ -602,6 +603,8 @@ function assembleBuckets({ stale, silentQuotes, followupsOverdue, slipped, pendi
       rows: sortByAgeDesc(pendingRfq),
     },
   ]
+  // Seaform has no RFQ desk, so nothing is ever "back with the exec".
+  return buckets.filter((b) => CONFIG.rfqDesk || b.key !== 'pending_rfq')
 }
 
 // ---------------------------------------------------------------------------

@@ -54,6 +54,7 @@ import {
   seesManagerActivityOnLeads,
 } from '../lib/roles'
 import { lossReasonLabel } from '../lib/lossReasonOptions'
+import { CONFIG, DEFAULT_STAGE } from '../lib/businessConfig'
 
 // Was a fourth hand-rolled copy of the source labels, which had already
 // drifted ('Other referral' vs the shared list's own wording). One list now —
@@ -641,7 +642,7 @@ function LeadDetail() {
   const isDecidedWon = stage === 'won'
   const isDecidedLost = stage === 'lost'
   const effectiveStage = isOnHold
-    ? [...stageHistory].reverse().find((h) => h.stage !== 'on_hold')?.stage ?? 'calling'
+    ? [...stageHistory].reverse().find((h) => h.stage !== 'on_hold')?.stage ?? DEFAULT_STAGE
     : stage
   const displayStages = isOnHold
     ? (() => {
@@ -654,7 +655,7 @@ function LeadDetail() {
   const stageEnteredAt = (s) => {
     const row = stageHistory.find((h) => h.stage === s)
     if (row) return row.changed_at
-    return s === 'calling' ? lead.created_at : null
+    return s === DEFAULT_STAGE ? lead.created_at : null
   }
   const stageSteps = displayStages.map((s, i) => {
     if (s === 'outcome') {

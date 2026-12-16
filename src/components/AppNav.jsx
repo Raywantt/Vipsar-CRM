@@ -1,4 +1,5 @@
 import { IconSearch } from './NavIcons'
+import BusinessLabel from './BusinessLabel'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useHeaderOverride } from '../contexts/HeaderContext'
@@ -72,7 +73,10 @@ function AppNav() {
           </button>
         )}
         <div>
-          <h1 className="vip-header-title">{title}</h1>
+          <h1 className="vip-header-title">
+            <span className="vip-biz-title">{title}</span>
+            <BusinessLabel className="vip-biz-onphone" />
+          </h1>
           {sub && <div className="vip-header-sub">{sub}</div>}
         </div>
       </div>

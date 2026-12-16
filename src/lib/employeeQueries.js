@@ -3,6 +3,7 @@ import { CARRIES_OWN_LEADS } from './roles'
 import { fetchAllRows } from './fetchAllRows'
 import { cachedQuery } from './queryCache'
 import { fetchAccompaniedActivities } from './accompaniedQueries'
+import { activeBusiness } from './business'
 
 // The columns every write below reads back. Shared so adding a field doesn't
 // mean remembering four separate .select() strings — coordinator_id was
@@ -211,9 +212,13 @@ export async function fetchMyManagedExecs(managerId) {
 // neither of which this project has — see Settings.jsx for the explanation
 // shown to the owner.
 export function insertEmployee({ name, mobile, role, authUserId }) {
+  const row = { name, mobile: mobile || null, role, auth_user_id: authUserId || null }
+  // A new person joins the business on screen. Tostem is the column's default;
+  // any other business must be named, or the database refuses the row.
+  if (activeBusiness() !== 'tostem') row.businesses = [activeBusiness()]
   return supabase
     .from('employees')
-    .insert({ name, mobile: mobile || null, role, auth_user_id: authUserId || null })
+    .insert(row)
     .select(EMPLOYEE_ROW)
     .single()
 }

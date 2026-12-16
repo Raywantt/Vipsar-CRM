@@ -1,3 +1,4 @@
+import { CONFIG } from './businessConfig'
 // Canonical employee-role list, kept in sync with the employees.role CHECK
 // constraint (Schema/migration_sales_coordinator.sql STEP 1). Same pattern as
 // activityTypes.js / leadStageOptions.js / lossReasonOptions.js: one place
@@ -131,15 +132,17 @@ export function canOpenLeads(role) {
 //                     rfq_start_price_revision)
 //   canSeeRfqDesk   — the owner's RFQ Desk screen (Step 7) and its nav link
 export function canReviewRfqs(role) {
+  if (!CONFIG.rfqDesk) return false
   return role === ROLES.PRODUCTION_EXECUTIVE || role === ROLES.OWNER
 }
 
 export function canEstimateRfqs(role) {
+  if (!CONFIG.rfqDesk) return false
   return role === ROLES.ESTIMATION_EXECUTIVE || role === ROLES.OWNER
 }
 
 export function canSeeRfqDesk(role) {
-  return role === ROLES.OWNER
+  return CONFIG.rfqDesk && role === ROLES.OWNER
 }
 
 export function canCreateLead(role) {
@@ -220,7 +223,7 @@ export function canSeeMyArchitects(role) {
 // between portfolios. Owner only; its mobile path is a tile on the owner's
 // Dashboard, which reads this same function.
 export function canSeeArchitectNetwork(role) {
-  return role === ROLES.OWNER
+  return CONFIG.architectNetwork && role === ROLES.OWNER
 }
 
 // The Follow-ups page's per-person table also lists every active BDM — owner
@@ -263,6 +266,9 @@ export function canFilterLeadsByBdm(role) {
 // ONE flag per capability: Sales progress (owner, a manager's own lead) and the
 // manager's quote card on a team lead both read these through quoteControl().
 export function canSetQuoteValue(role) {
+  // Seaform has no estimation desk, so whoever works the lead records its
+  // quote (owner's ruling, 2026-12-16). RLS decides which leads that is.
+  if (!CONFIG.rfqDesk) return SALES_ROLES.includes(role)
   return role === ROLES.OWNER || role === ROLES.SALES_MANAGER
 }
 

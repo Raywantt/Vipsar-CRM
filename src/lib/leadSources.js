@@ -42,6 +42,7 @@ import { changeVs } from './periodChange'
 import { dealValueFor, dealValueOrNull } from './pipelineValue'
 import { leadProductIds, productsById } from './productShares'
 import { NONE } from './bookedOrders'
+import { CONFIG } from './businessConfig'
 
 const money = (n) => formatCurrencyCompact(Math.round(n))
 const pct = (part, whole) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
@@ -57,7 +58,8 @@ const barWidth = (value, max) => `${max > 0 ? Math.round((value / max) * 100) : 
 // which flips them for dark mode.
 export const SOURCE_COLORS = {
   scanning: 'var(--vip-src-1)',
-  lixil: 'var(--vip-src-2)',
+  // The distributor's source: Lixil on Tostem, Seaform on Seaform.
+  [CONFIG.handoffSource]: 'var(--vip-src-2)',
   referral_other: 'var(--vip-src-3)',
   referral_architect: 'var(--vip-src-4)',
   showroom_walkin: 'var(--vip-src-5)',
@@ -76,7 +78,7 @@ export const STATUSES = [
   { key: 'lost', label: 'Lost', color: 'var(--vip-lost)' },
   { key: 'hold', label: 'On hold', color: 'var(--vip-status-neutral)' },
 ]
-const QUOTED_STAGES = ['quote_submission', 'negotiation']
+const QUOTED_STAGES = CONFIG.quotedStages
 
 export function leadStatus(lead) {
   const stage = lead.current_stage ?? 'calling'

@@ -4304,6 +4304,27 @@ above `.vip-sticky-footer`'s Save button on a drilled route.
 **Not verified: a real phone.** The installed-PWA and iOS-Safari paths are
 reasoned through, not observed.
 
+## Seaform — a second business line (launched 2026-12-16)
+
+The same app also carries **Seaform kitchens**, with figures kept apart from
+Tostem's. `SEAFORM.md` holds the decisions and the build log.
+
+* **The database separates them, not the screens.** Lead data carries a
+  `business` column; the request header `x-vip-business` says which one the
+  tab is on (no header = Tostem), and restrictive `business_scope` policies do
+  the rest. `employees.businesses` says who works where. Parties and sites are
+  shared.
+* **Who is asked.** Someone in both businesses picks on opening the app
+  (`BusinessChooser`) and can switch from the label on Today. Someone in one
+  goes straight in and sees a plain label.
+* **What differs lives in `src/lib/businessConfig.js`** (stages, sources,
+  products' features: no RFQ desk, offices, targets, Architect Network or
+  joinery on Seaform). The lists are built when the app loads, so changing
+  business reloads it. **A new Tostem-only feature must be switched off there.**
+* **Quote value on Seaform is typed by whoever works the lead.**
+* **A migration that re-creates a lead trigger must keep the Seaform branch**
+  (see `migration_seaform_live.sql` under Outstanding migrations).
+
 ## Conventions
 
 ### Secrets
@@ -4447,6 +4468,16 @@ it leaves orphaned Auth logins to clean up by hand; scripting that risks
 removing your own login.
 
 ### Outstanding migrations
+
+* **`migration_seaform_live.sql`** (2026-12-16, **run and verified live the
+  same day** — `verify_seaform_live.sql` 0 FAIL, T1–T13; see `SEAFORM.md`) — Seaform's source, products, stages
+  and two guards. **It re-creates `stamp_business_lead()`,
+  `enforce_owner_only_stage_change()`, `accompanied_activities()` and
+  `manager_activity_on_team_leads()`, so re-run it straight after any re-run
+  of `migration_business_lines.sql`, `migration_rfq_desk_stage_gate.sql`,
+  `migration_accompanied_activities.sql` or
+  `migration_manager_team_activity.sql`.** Check with
+  `Schema/verify_seaform_live.sql` (rolls itself back).
 
 * **`migration_stale_skips_followup_lined_up.sql`** (2026-12-09, **not yet
   run**; safe before or after the deploy — the app re-tests the rule in JS) —

@@ -22,6 +22,7 @@ import DrilldownPanel from '../components/DrilldownPanel'
 import { DayKpiStrip } from '../components/DayReviewHeader'
 import TodayGreetingHeader from '../components/TodayGreetingHeader'
 import { useBrandV2Page } from '../hooks/useBrandV2Page'
+import { CONFIG } from '../lib/businessConfig'
 
 function formatDate(value) {
   if (!value) return '—'
@@ -486,11 +487,14 @@ function WorthALook({ queueRows, queueTotal, loadingQueue, closing }) {
 // then green — a fixed colour by the owner's choice (2026-12), deliberately
 // insistent so a rep notices where they stand.
 function TodayHero({ target, period, onPeriodChange, doneTiles }) {
+  // Targets aren't set on Seaform yet, so there is no pace half there.
+  if (!CONFIG.targets && doneTiles.length === 0) return null
+
   return (
-    <section className="vip-t2-card vip-t2-hero" aria-labelledby="t2-pace-title">
-      <div className="vip-t2-hero-pace">
+    <section className="vip-t2-card vip-t2-hero" aria-label={CONFIG.targets ? "Today's pace" : 'Done today'}>
+      {CONFIG.targets && <div className="vip-t2-hero-pace">
         <div className="vip-t2-hero-head">
-          <h2 className="vip-t2-card-title" id="t2-pace-title">Today's pace</h2>
+          <h2 className="vip-t2-card-title">Today's pace</h2>
           {target !== null && (
             <div className="vip-t2-seg" role="group" aria-label="Target period">
               {PERIOD_OPTIONS.map((opt) => (
@@ -517,7 +521,7 @@ function TodayHero({ target, period, onPeriodChange, doneTiles }) {
         ) : (
           <TargetBar target={target} period={period} />
         )}
-      </div>
+      </div>}
 
       {doneTiles.length > 0 && (
         <div className="vip-t2-hero-done">

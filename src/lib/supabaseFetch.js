@@ -37,6 +37,7 @@
 // here, and this app uses no Supabase Storage, so there is no single-use
 // ReadableStream body that a second attempt could find already consumed.
 import { invalidateAllQueries } from './queryCache'
+import { businessHeaderValue } from './business'
 
 const TIMEOUT_MS = 20000
 
@@ -268,6 +269,17 @@ function invalidateCacheAfterWrite(input, method, response) {
   }
 }
 
+// Tells the database which business this tab is on (src/lib/business.js).
+// Data requests only, and nothing at all for Tostem.
+export function withBusinessHeader(input, init) {
+  const business = businessHeaderValue()
+  const url = typeof input === 'string' ? input : (input?.url ?? String(input))
+  if (!business || !url.includes('/rest/v1/')) return init
+  const headers = new Headers(init.headers)
+  headers.set('x-vip-business', business)
+  return { ...init, headers }
+}
+
 export function createSupabaseFetch(baseFetch = globalThis.fetch.bind(globalThis)) {
   return async function supabaseFetch(input, init = {}) {
     const method = (init.method ?? 'GET').toUpperCase()
@@ -306,7 +318,7 @@ export function createSupabaseFetch(baseFetch = globalThis.fetch.bind(globalThis
         callerSignal?.addEventListener('abort', forwardAbort)
 
         try {
-          const response = await baseFetch(input, { ...init, signal: controller.signal })
+          const response = await baseFetch(input, { ...withBusinessHeader(input, init), signal: controller.signal })
           // A server answer proving the request never ran (see
           // TRANSIENT_ANY_METHOD) gets the same retry as a dropped connection.
           // On the last attempt it's handed back as-is, so the caller still

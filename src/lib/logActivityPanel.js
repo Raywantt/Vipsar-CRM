@@ -3,6 +3,7 @@
 // result, kept here so they can be tested without a page.
 import { LEAD_STAGE_OPTIONS } from './leadStageOptions'
 import { todayISO, toISODate } from './followupDates'
+import { DEFAULT_STAGE } from './businessConfig'
 
 // The same funnel Lead Detail's Deal progress track walks.
 export const PANEL_FUNNEL = LEAD_STAGE_OPTIONS.filter((s) => s !== 'on_hold' && s !== 'won' && s !== 'lost')
@@ -17,11 +18,11 @@ export const PANEL_FUNNEL = LEAD_STAGE_OPTIONS.filter((s) => s !== 'on_hold' && 
 // Returns { steps: [{ stage, state: 'done'|'now'|'todo' }], outcome:
 // 'won'|'lost'|null, stage, pausedAt, position (1-based, null when decided) }
 export function panelTrack(stage, stageHistory = []) {
-  const current = stage ?? 'calling'
+  const current = stage ?? DEFAULT_STAGE
   const decided = current === 'won' || current === 'lost'
   const pausedAt =
     current === 'on_hold'
-      ? ([...stageHistory].reverse().find((h) => h.stage !== 'on_hold' && PANEL_FUNNEL.includes(h.stage))?.stage ?? 'calling')
+      ? ([...stageHistory].reverse().find((h) => h.stage !== 'on_hold' && PANEL_FUNNEL.includes(h.stage))?.stage ?? DEFAULT_STAGE)
       : null
   const at = pausedAt ?? current
   const idx = decided ? PANEL_FUNNEL.length : PANEL_FUNNEL.indexOf(at)

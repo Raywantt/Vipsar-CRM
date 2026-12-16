@@ -31,6 +31,7 @@ import {
 } from './NavIcons'
 import FabSheet from './FabSheet'
 import RailWordmark from './RailWordmark'
+import BusinessLabel from './BusinessLabel'
 
 function tabClass({ isActive }) {
   return isActive ? 'vip-active' : undefined
@@ -137,6 +138,9 @@ function BottomNav() {
       <nav className="vip-bottom-nav">
         <div className="vip-sidebar-brand">
           <RailWordmark />
+        </div>
+        <div className="vip-biz-rail">
+          <BusinessLabel />
         </div>
 
         <NavLink to="/" end className={tabClass} title="Today">

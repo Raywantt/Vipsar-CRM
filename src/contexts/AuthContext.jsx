@@ -4,6 +4,7 @@ import { errorMessage } from '../lib/errorMessage'
 import { fetchAccountTheme, setTheme } from '../lib/theme'
 import { clearQueryCacheOnSignOut } from '../lib/queryCache'
 import { setQueryUser, clearQueryData } from '../lib/queryClient'
+import { clearActiveBusiness } from '../lib/business'
 
 const AuthContext = createContext(undefined)
 
@@ -34,7 +35,9 @@ const REMEMBERED_EMPLOYEE_KEY = 'vip-employee'
 function readRememberedEmployee(userId) {
   try {
     const saved = JSON.parse(localStorage.getItem(REMEMBERED_EMPLOYEE_KEY))
-    return saved?.userId === userId && saved.employee?.id ? saved.employee : null
+    // A copy saved before `businesses` existed can't say who gets the choice
+    // screen, so it isn't used.
+    return saved?.userId === userId && saved.employee?.id && saved.employee.businesses ? saved.employee : null
   } catch {
     return null
   }
@@ -103,7 +106,7 @@ export function AuthProvider({ children }) {
 
       const { data, error } = await supabase
         .from('employees')
-        .select('id, name, mobile, role, is_active')
+        .select('id, name, mobile, role, is_active, businesses')
         .eq('auth_user_id', userId)
         .maybeSingle()
 
@@ -213,6 +216,7 @@ export function AuthProvider({ children }) {
         // wipes what this device remembered for that person.
         clearQueryCacheOnSignOut()
         clearQueryData()
+        clearActiveBusiness()
         rememberEmployee(null, null)
         loadedUserIdRef.current = null
         inflightRef.current = null
@@ -250,6 +254,7 @@ export function AuthProvider({ children }) {
     signOut: () => {
       clearQueryCacheOnSignOut()
       clearQueryData()
+      clearActiveBusiness()
       rememberEmployee(null, null)
       return supabase.auth.signOut()
     },

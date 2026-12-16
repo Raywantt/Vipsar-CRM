@@ -30,6 +30,7 @@ import { useAuth } from '../contexts/AuthContext'
 import LeadExportPanel from './LeadExportPanel'
 import MultiSelectFilter from './MultiSelectFilter'
 import { LaIcon } from './LogActivityIcons'
+import { CONFIG } from '../lib/businessConfig'
 
 // "touched today" / "Nd ago", turning "Nd silent" + red past STALE_DAYS —
 // same threshold attention.js already uses elsewhere, not a second
@@ -516,7 +517,7 @@ function LeadsListCard({ showOwnerFilter, employees, title, ownerScopeIds, manag
       key: 'bdm', label: 'BDM', short: 'BDM', allLabel: 'All leads', firstNames: true,
       options: bdmOptions, selected: bdmFilter, onChange: setBdmFilter,
     },
-    {
+    CONFIG.offices && {
       key: 'office', label: 'Office', short: 'Office', allLabel: 'All offices',
       options: OFFICE_FILTER_OPTIONS, selected: officeFilter, onChange: setOfficeFilter,
     },

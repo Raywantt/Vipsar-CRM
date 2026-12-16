@@ -39,6 +39,7 @@ import { periodValueForDate } from './targetPeriods'
 import { hasImportDate } from './leadSources'
 import { hasImportWinDate } from './bookedOrders'
 import { HISTORY_STARTS_AT } from './attention'
+import { CONFIG } from './businessConfig'
 
 // ---------- periods ----------
 
@@ -148,7 +149,7 @@ export function periodCountLabel(type, n) {
 // In deal-flow order: the leads someone brought in, the work they did, the
 // RFQs it produced, the orders it closed. `target` is the targets.metric_name a
 // salesperson's target is kept under; `bdmTarget` a BDM's (targetMetrics.js).
-export const REPORT_MEASURES = [
+const EVERY_MEASURE = [
   { key: 'scanning_leads', label: 'Scanning leads', short: 'Scanning', group: 'leads', target: 'scanning_leads' },
   { key: 'referral_leads', label: 'Referral leads', short: 'Referral', group: 'leads', target: 'referral_leads' },
   { key: 'architect_leads', label: 'Architect leads', short: 'Architect', group: 'leads', target: 'architect_leads' },
@@ -169,12 +170,15 @@ export const REPORT_MEASURES = [
   { key: 'order_value', label: 'Order value booked', short: 'Order value', group: 'orders', money: true, target: 'order_value' },
 ]
 
-export const MEASURE_GROUPS = [
+export const REPORT_MEASURES = EVERY_MEASURE.filter((m) => CONFIG.rfqDesk || m.group !== 'rfqs')
+
+const EVERY_MEASURE_GROUP = [
   { key: 'leads', label: 'Leads brought in' },
   { key: 'work', label: 'Calls and meetings' },
   { key: 'rfqs', label: 'RFQs' },
   { key: 'orders', label: 'Orders' },
 ]
+export const MEASURE_GROUPS = EVERY_MEASURE_GROUP.filter((g) => CONFIG.rfqDesk || g.key !== 'rfqs')
 
 export const MEASURES_BY_KEY = new Map(REPORT_MEASURES.map((m) => [m.key, m]))
 

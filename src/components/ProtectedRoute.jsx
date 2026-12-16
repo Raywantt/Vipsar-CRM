@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useIsRestoring } from '@tanstack/react-query'
 import { useAuth } from '../contexts/AuthContext'
@@ -8,10 +8,24 @@ import { SPLASH_FADE_MS, takeSplashStart, holdSplash, hasFirstLoadPending } from
 import AppNav from './AppNav'
 import BottomNav from './BottomNav'
 import LoadingScreen from './LoadingScreen'
+import BusinessChooser from './BusinessChooser'
+import {
+  activeBusiness,
+  businessesOf,
+  forgetScreenFilters,
+  isChoosing,
+  LOADED_BUSINESS,
+  setActiveBusiness,
+  setChoosing,
+  storedBusiness,
+  subscribeChoosing,
+} from '../lib/business'
 
 function ProtectedRoute({ allowedRoles, children }) {
   const { session, employee, employeeError, employeeStatus, loading, retryEmployee, signOut } = useAuth()
   const location = useLocation()
+  const choosing = useSyncExternalStore(subscribeChoosing, isChoosing)
+  const [, setPicked] = useState(null)
 
   const profileLoading =
     !loading && !!session && !employee && (employeeStatus === 'loading' || employeeStatus === 'idle')
@@ -135,6 +149,46 @@ function ProtectedRoute({ allowedRoles, children }) {
           Log out
         </button>
       </main>
+    )
+  }
+
+  // Which business (SEAFORM.md). Set during render, before the screen below
+  // mounts and asks for anything. Someone in one business is simply in it;
+  // someone in both is asked when the app is opened.
+  const mine = businessesOf(employee)
+  if (mine.length === 1) {
+    if (activeBusiness() !== mine[0] || mine[0] !== LOADED_BUSINESS) {
+      setActiveBusiness(mine[0])
+      // The app was loaded with the other business's lists: load it again.
+      // (Only if the choice was really kept, or this would never stop.)
+      if (mine[0] !== LOADED_BUSINESS && storedBusiness() === mine[0]) {
+        window.location.reload()
+        return <LoadingScreen key="splash" stage="profile" onRetry={retryEmployee} />
+      }
+    }
+  } else if (choosing || !mine.includes(storedBusiness())) {
+    const pick = (business) => {
+      const switching = choosing && business !== activeBusiness()
+      setActiveBusiness(business)
+      if (switching || business !== LOADED_BUSINESS) {
+        // A full load: nothing on screen or in memory crosses over, and the
+        // stage and source lists are built for the business picked. A first
+        // pick keeps the address that was opened.
+        if (switching) forgetScreenFilters()
+        if (switching) window.location.assign('/')
+        else window.location.reload()
+        return
+      }
+      setChoosing(false)
+      setPicked(business)
+    }
+    return (
+      <>
+        <BusinessChooser onPick={pick} />
+        {splash !== 'off' && (
+          <LoadingScreen key="splash" stage="profile" leaving={splash === 'leaving'} onRetry={retryEmployee} />
+        )}
+      </>
     )
   }
 

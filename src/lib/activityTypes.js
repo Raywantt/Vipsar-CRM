@@ -1,4 +1,5 @@
 import { OLD_MEETING, NEW_MEETING, PICKABLE_MEETING } from './meetingBucket'
+import { CONFIG } from './businessConfig'
 
 // Canonical list — kept in sync with activities.activity_type's CHECK
 // constraint in Schema/tostem_crm_schema.sql. Shared by ActivityLog and the
@@ -22,7 +23,7 @@ import { OLD_MEETING, NEW_MEETING, PICKABLE_MEETING } from './meetingBucket'
 // Order is the on-screen order of the tap-select (2 columns on a phone, 4 at
 // desktop), grouped so field and meeting work sits together and paperwork
 // sits together, with the most-used actions in the top rows.
-export const ACTIVITY_TYPES = [
+const EVERY_ACTIVITY_TYPE = [
   { value: 'site_visit', label: 'Site Visit' },
   { value: 'call', label: 'Call' },
   { value: OLD_MEETING, label: 'Old Meeting' },
@@ -42,7 +43,7 @@ export const ACTIVITY_TYPES = [
 //
 // Kept in sync with follow_ups.activity_type's CHECK constraint — a chip that
 // can be picked on a reminder has to be storable on one.
-export const LOGGABLE_ACTIVITY_TYPES = [
+const EVERY_LOGGABLE_TYPE = [
   { value: 'site_visit', label: 'Site Visit' },
   { value: 'call', label: 'Call' },
   { value: PICKABLE_MEETING, label: 'Client Meeting' },
@@ -52,6 +53,11 @@ export const LOGGABLE_ACTIVITY_TYPES = [
   { value: 'office_day', label: 'Office Day' },
   { value: 'booking_update', label: 'Booking Update' },
 ]
+
+// Seaform has no RFQ desk, so no RFQ Raised (the database refuses it too).
+const offered = (t) => CONFIG.rfqDesk || t.value !== 'rfq_raised'
+export const ACTIVITY_TYPES = EVERY_ACTIVITY_TYPE.filter(offered)
+export const LOGGABLE_ACTIVITY_TYPES = EVERY_LOGGABLE_TYPE.filter(offered)
 
 // The picked types that offer "Accompanied by" on Log Activity — the ones a
 // colleague physically goes along to (the owner's list, 2026-09-18). Picked
@@ -65,5 +71,5 @@ export const ACCOMPANIABLE_ACTIVITY_TYPES = ['site_visit', PICKABLE_MEETING, 'ar
 // pre-2026-09-07 rows in Schema/import_*_legacy.sql, should one ever be
 // re-run), so it must keep rendering as something other than a raw slug.
 export const ACTIVITY_LABELS = Object.fromEntries(
-  [...ACTIVITY_TYPES, ...LOGGABLE_ACTIVITY_TYPES].map((o) => [o.value, o.label]),
+  [...EVERY_ACTIVITY_TYPE, ...EVERY_LOGGABLE_TYPE].map((o) => [o.value, o.label]),
 )

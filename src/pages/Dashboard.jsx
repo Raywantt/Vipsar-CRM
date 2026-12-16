@@ -102,6 +102,7 @@ import {
   canSeeTeamReport as canSeeTeamReportFor,
 } from '../lib/roles'
 import { errorMessage } from '../lib/errorMessage'
+import { CONFIG } from '../lib/businessConfig'
 
 // One shared empty array for "not loaded yet", so the scoped useMemos below
 // don't see a fresh [] (and recompute) on every render. Never mutated.
@@ -976,7 +977,9 @@ function Dashboard() {
 
   // Mounted in one of two arrangements below, depending on whether it shows
   // the heatmap (seesOthersData) — one element, so the two can't drift.
-  const targetsCard = isTargetPeriod ? (
+  // Seaform has no targets yet (SEAFORM.md Phase 5).
+  const showTargets = isTargetPeriod && CONFIG.targets
+  const targetsCard = showTargets ? (
     <TargetsVsActualsCard
       activities={activities}
       rfqCounting={rfqCounting}
@@ -1235,7 +1238,7 @@ function Dashboard() {
           )}
 
           <div className="vip-report-grid">
-            {isTargetPeriod && seesOthersData ? (
+            {showTargets && seesOthersData ? (
               // The heatmap's 13 columns need the page's full width, so Needs
               // Attention moves under it as its row of tiles — the layout it
               // already has for 15D/Custom (owner's choice, 2026-10-19). A
@@ -1249,7 +1252,7 @@ function Dashboard() {
                   </div>
                 )}
               </>
-            ) : isTargetPeriod ? (
+            ) : showTargets ? (
               <div className="vip-span-2">
                 <div className="vip-featured-row">
                   {targetsCard}

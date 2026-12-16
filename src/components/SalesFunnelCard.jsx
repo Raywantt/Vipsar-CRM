@@ -1,5 +1,6 @@
 import { LEAD_STAGE_OPTIONS, stageLabel } from '../lib/leadStageOptions'
 import { stageFg } from '../lib/statusColors'
+import { DEFAULT_STAGE } from '../lib/businessConfig'
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24
 
@@ -26,7 +27,7 @@ export function computeFunnel(stageHistory, leads) {
 
   const reachedByLead = new Map()
   leads.forEach((lead) => {
-    reachedByLead.set(lead.id, new Set(['calling', lead.current_stage ?? 'calling']))
+    reachedByLead.set(lead.id, new Set([DEFAULT_STAGE, lead.current_stage ?? DEFAULT_STAGE]))
   })
   visibleHistory.forEach((row) => {
     if (!reachedByLead.has(row.lead_id)) reachedByLead.set(row.lead_id, new Set())

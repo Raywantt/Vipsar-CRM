@@ -7,6 +7,7 @@ import { useSyncState } from '../hooks/useCachedQuery'
 import AssignedLeadsCard from './AssignedLeadsCard'
 import BdmUpdatesLine from './BdmUpdatesLine'
 import RfqUpdatesCard from './RfqUpdatesCard'
+import BusinessLabel from './BusinessLabel'
 
 // The greeting bar shared by every role's Today screen (Home.jsx for
 // owner/sales_executive, CoordinatorToday.jsx for sales_coordinator) — was
@@ -55,7 +56,11 @@ function TodayGreetingHeader({ employee, hideBdmUpdates = false }) {
           {greeting}
           {firstName ? `, ${firstName}` : ''}
         </h1>
-        <div className="vip-today-date">{longDate}</div>
+        <div className="vip-today-date">
+          {longDate}
+          {/* Phone only: at >=1024px the label sits under the logo. */}
+          <BusinessLabel className="vip-biz-onphone" />
+        </div>
       </div>
       <div className="vip-today-head-actions">
         <span className={pill.className} role="status" aria-live="polite">

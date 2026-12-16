@@ -28,6 +28,7 @@ import FollowUpForm from '../components/FollowUpForm'
 import FollowUpList from '../components/FollowUpList'
 import ShowMoreRows from '../components/ShowMoreRows'
 import { errorMessage } from '../lib/errorMessage'
+import { CONFIG } from '../lib/businessConfig'
 
 const GOOD = '#0f6b6b'
 const OK = '#b8791f'
@@ -48,7 +49,7 @@ const FOLLOWUP_ROW_CHUNK = 40
 // in place — see ShowMoreRows.
 const LEADS_ROW_CHUNK = 40
 
-const METRIC_TILES = [
+const EVERY_METRIC_TILE = [
   { key: 'order_value', label: 'Order value', money: true },
   { key: 'site_visit', label: 'Site visits' },
   { key: 'call', label: 'Calls made' },
@@ -56,6 +57,7 @@ const METRIC_TILES = [
   { key: 'quote_sent', label: 'Offers sent' },
   { key: 'won_count', label: 'Bookings' },
 ]
+const METRIC_TILES = EVERY_METRIC_TILE.filter((m) => CONFIG.rfqDesk || m.key !== 'rfq_raised')
 
 const STAGE_NEXT_ACTION = {
   calling: 'First call due',
@@ -64,6 +66,11 @@ const STAGE_NEXT_ACTION = {
   rfq: 'Raise RFQ',
   quote_submission: 'Submit quote',
   negotiation: 'Close negotiation',
+  enquiry: 'First call due',
+  showroom_visit: 'Book showroom visit',
+  measurement: 'Take measurements',
+  design: 'Prepare design',
+  quote: 'Submit quote',
   on_hold: 'Follow up when due',
 }
 

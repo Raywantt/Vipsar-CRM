@@ -1,5 +1,6 @@
 import { ACTIVITY_TYPES } from './activityTypes'
 import { OLD_MEETING, NEW_MEETING } from './meetingBucket'
+import { CONFIG } from './businessConfig'
 
 // The targets table's metric_name is free text (no CHECK constraint), but
 // this dashboard only knows how to compute an "actual" for metrics that map
@@ -53,7 +54,7 @@ export const METRIC_OPTIONS = [
   // bookings, so a week's figure says nothing. Month and quarter only.
   { value: 'order_value', label: 'Order Value Booked', short: 'Order value', group: 'results', kind: 'order_value', notWeekly: true },
   { value: 'quote_sent', label: 'New Quotes Sent', short: 'Quotes', group: 'results', kind: 'quotes' },
-  { ...ACTIVITY_TYPES.find((a) => a.value === 'rfq_raised'), short: 'RFQs', group: 'results', kind: 'activity' },
+  ...(CONFIG.rfqDesk ? [{ ...ACTIVITY_TYPES.find((a) => a.value === 'rfq_raised'), short: 'RFQs', group: 'results', kind: 'activity' }] : []),
   activityMetric(NEW_MEETING, 'New mtgs'),
   activityMetric(OLD_MEETING, 'Old mtgs'),
   activityMetric('site_visit', 'Site visits'),

@@ -1,5 +1,6 @@
 import { ROLES, roleLabel } from '../lib/roles'
 import { useState } from 'react'
+import { CONFIG } from '../lib/businessConfig'
 
 // "What the team did today" — one row per sales exec, eleven columns under
 // three group headers, sorted by activity volume so quiet days sink to the
@@ -19,7 +20,7 @@ import { useState } from 'react'
 // column — Meetings is Old + New together, Arch mtg and RFQ their own — and
 // Quotes left the Leads group. Design sheets, office days and booking updates
 // have no column but are in Total and in the day sheet a row click opens.
-const COLUMNS = [
+const EVERY_COLUMN = [
   { key: 'total', label: 'Total', groupStart: true, strong: true },
   { key: 'calls', label: 'Calls' },
   { key: 'visits', label: 'Visits' },
@@ -32,8 +33,10 @@ const COLUMNS = [
   { key: 'done', label: 'Done/miss', groupStart: true, pair: true },
   { key: 'tomorrow', label: 'Tomorrow' },
 ]
+// No RFQ desk on Seaform, so no RFQ column.
+const COLUMNS = EVERY_COLUMN.filter((c) => CONFIG.rfqDesk || c.key !== 'rfqs')
 const GROUPS = [
-  { label: 'Activity', span: 6 },
+  { label: 'Activity', span: CONFIG.rfqDesk ? 6 : 5 },
   { label: 'Leads', span: 3 },
   { label: 'Follow-ups', span: 2 },
 ]

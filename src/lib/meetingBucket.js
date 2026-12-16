@@ -1,4 +1,5 @@
 import { stageRank } from './stageProgress'
+import { CONFIG } from './businessConfig'
 
 // Which umbrella a Client Meeting falls under.
 //
@@ -31,7 +32,7 @@ export const PICKABLE_MEETING = 'client_meeting'
 
 // The funnel position at which a meeting stops being "new". Named rather than
 // inlined so the rule reads the way the owner stated it.
-const OLD_FROM_STAGE = 'rfq'
+const OLD_FROM_STAGE = CONFIG.oldMeetingFrom
 
 export function meetingTypeForStage(stage) {
   // on_hold / won / lost have no funnel rank of their own (see stageRank) but

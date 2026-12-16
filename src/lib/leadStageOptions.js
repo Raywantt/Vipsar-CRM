@@ -1,3 +1,4 @@
+import { CONFIG } from './businessConfig'
 // current_stage is deliberately free text on the leads table (not a CHECK
 // enum) — this is just the app-layer suggested list, with an "other" escape
 // hatch for anything not covered here (same pattern as SITE_STAGE_OPTIONS).
@@ -17,17 +18,7 @@
 // one-time data migration; a lead's stage is still free text at the DB
 // layer, so nothing here needed a constraint change). `rfq`'s label became
 // "RFQ Raised" in the same pass.
-export const LEAD_STAGE_OPTIONS = [
-  'calling',
-  'presentation',
-  'joinery_follow_up',
-  'rfq',
-  'quote_submission',
-  'negotiation',
-  'on_hold',
-  'won',
-  'lost',
-]
+export const LEAD_STAGE_OPTIONS = CONFIG.stages
 
 // Value -> human display label. Values are the literal current_stage
 // strings stored on `leads` (and used for CSS chip class names, so they
@@ -39,6 +30,12 @@ export const LEAD_STAGE_LABELS = {
   rfq: 'RFQ Raised',
   quote_submission: 'Quote submission',
   negotiation: 'Negotiation',
+  // Seaform's generic kitchen list (SEAFORM.md D8).
+  enquiry: 'Enquiry',
+  showroom_visit: 'Showroom visit',
+  measurement: 'Measurement',
+  design: 'Design',
+  quote: 'Quote',
   on_hold: 'On hold',
   won: 'Won',
   lost: 'Lost',

@@ -21,6 +21,7 @@ import { isPoolLead, sourcingArchitect } from './poolLeads'
 import { partyTypeLabel, SITE_CONTACT_ROLE_LABELS } from './partyTypeOptions'
 import { latestDeskQuote, latestDeskRfqByLead, quoteSentToClient, revisionLabel, rfqStatusLabel, RFQ_STATUS } from './rfqDesk'
 import { leadProductIds, productNames, productsOf } from './productShares'
+import { CONFIG } from './businessConfig'
 
 // ---- Who's who on a lead ----------------------------------------------------
 
@@ -159,7 +160,7 @@ function calendarDay(value) {
 
 // ---- The columns --------------------------------------------------------------
 
-export const EXPORT_COLUMN_GROUPS = [
+const EVERY_COLUMN_GROUP = [
   { id: 'lead', label: 'Lead' },
   { id: 'client', label: 'Client' },
   { id: 'architect', label: 'Architect' },
@@ -172,12 +173,13 @@ export const EXPORT_COLUMN_GROUPS = [
   { id: 'dates', label: 'Dates' },
   { id: 'notes', label: 'Notes' },
 ]
+export const EXPORT_COLUMN_GROUPS = EVERY_COLUMN_GROUP.filter((g) => CONFIG.rfqDesk || g.id !== 'rfq')
 
 // `kind` decides the cell's type and format (toCell below). `needs` names an
 // extra read leadExportQueries.js's fetchExportExtras must make — only when a
 // column that needs it is ticked. `get(lead, extras)` returns the raw value:
 // text, a number, a 'YYYY-MM-DD' day, or (kind 'link') a lead id.
-export const EXPORT_COLUMNS = [
+const EVERY_COLUMN = [
   { id: 'lead_id', group: 'lead', label: 'Lead #', kind: 'number', width: 8, isDefault: true, get: (l) => l.id },
   // The Party column of All Leads, word for word. On by default because the
   // client columns are strict: a lead whose main contact is an architect,
@@ -259,6 +261,11 @@ export const EXPORT_COLUMNS = [
     },
   },
 ]
+
+// Seaform has no RFQ desk and no offices, so those columns aren't offered.
+export const EXPORT_COLUMNS = EVERY_COLUMN.filter(
+  (c) => (CONFIG.rfqDesk || (c.group !== 'rfq' && c.id !== 'rfq_raised_on')) && (CONFIG.offices || c.id !== 'office'),
+)
 
 const COLUMNS_BY_ID = new Map(EXPORT_COLUMNS.map((c) => [c.id, c]))
 

@@ -7,6 +7,7 @@ import QuoteValueField, { QuoteValueRow } from './QuoteValueField'
 import { formatCurrencyCompact, formatDateShort } from '../lib/format'
 import { leadProductIds, productsById } from '../lib/productShares'
 import { quoteValuePatch, shownQuoteValue } from '../lib/quoteValue'
+import { CONFIG } from '../lib/businessConfig'
 
 // `rfq` is summariseRfqHistory()'s output (src/lib/rfqKind.js) — read-only.
 // The RFQ raised checkbox and its date input were removed 2026-09-09: an RFQ
@@ -158,10 +159,10 @@ function SalesProgressSection({
         value={productIds}
         onChange={setProductIds}
         products={products}
-        hint="Pick every product this lead is for. The RFQ Raised form edits the same list."
+        hint={CONFIG.rfqDesk ? 'Pick every product this lead is for. The RFQ Raised form edits the same list.' : 'Pick every product this lead is for.'}
       />
 
-      <div className="vip-section-split vip-stack-s">{rfqSummary}</div>
+      {CONFIG.rfqDesk && <div className="vip-section-split vip-stack-s">{rfqSummary}</div>}
 
       <div className="vip-section-split vip-stack-s">
         {quoteControl.mode === 'edit' ? (

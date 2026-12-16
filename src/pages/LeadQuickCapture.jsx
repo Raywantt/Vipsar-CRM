@@ -17,6 +17,7 @@ import { isBdm } from '../lib/roles'
 import { useBrandV2Page } from '../hooks/useBrandV2Page'
 import { feedTime } from '../components/LeadFeedRow'
 import { LaIcon } from '../components/LogActivityIcons'
+import { CONFIG } from '../lib/businessConfig'
 
 // Which party types the "Other's name" field offers. 'firm' (shown as
 // "architect firm") is scanning-only for now, at the owner's direction — the
@@ -44,7 +45,7 @@ const REFERRER_TYPES_ARCHITECT = ['architect']
 // filter is kept rather than reading SOURCE_TYPE_OPTIONS directly, because it
 // stays the one seam a future capture-only exclusion goes through — the
 // canonical list has to serve the dashboard, which needs every value.
-const CAPTURE_SOURCES = ['scanning', 'lixil', 'referral_other', 'referral_architect', 'showroom_walkin']
+const CAPTURE_SOURCES = CONFIG.sources
 const SOURCE_OPTIONS = SOURCE_TYPE_OPTIONS.filter((o) => CAPTURE_SOURCES.includes(o.value))
 
 function LeadQuickCapture({ embedded = false }) {
@@ -152,7 +153,7 @@ function LeadQuickCapture({ embedded = false }) {
   // get written on save. Coordinator-only because only the coordinator's
   // "Who is this for?" flow produces an owner who wasn't the one on the
   // call — an exec logging their own Lixil lead has no handoff to make.
-  const isLixilHandoff = isCoordinator && sourceType === 'lixil'
+  const isLixilHandoff = isCoordinator && sourceType === CONFIG.handoffSource
   const isArchReferral = sourceType === 'referral_architect'
   const isReferral = isArchReferral || sourceType === 'referral_other'
   // A walk-in is the narrowest source on this form: someone standing in the
@@ -197,13 +198,13 @@ function LeadQuickCapture({ embedded = false }) {
 
   const canSubmit =
     Boolean(sourceType) &&
-    Boolean(officeTerritory) &&
+    (!CONFIG.offices || Boolean(officeTerritory)) &&
     Boolean(clientParty || (isScanning && siteNickname.trim()) || resolvedReferralFrom || otherParty) &&
     (!isScanning || Boolean(resolvedSiteStage)) &&
     (!isReferral || Boolean(resolvedReferralFrom)) &&
     (!isWalkIn || Boolean(clientParty)) &&
     (!isCoordinator || Boolean(forExec)) &&
-    (!isBdmUser || joineryReceived !== null) &&
+    (!isBdmUser || !CONFIG.joinery || joineryReceived !== null) &&
     !submitting
 
   // Changing the source clears the referrer rather than leaving it resolved-
@@ -400,7 +401,7 @@ function LeadQuickCapture({ embedded = false }) {
         other_party_id: resolvedOtherParty?.id ?? null,
         // BDM only. The stage is NOT sent: the database derives Joinery
         // follow-up from this flag, so the two can't disagree.
-        ...(isBdmUser ? { joinery_received: joineryReceived } : {}),
+        ...(isBdmUser && CONFIG.joinery ? { joinery_received: joineryReceived } : {}),
       })
       .select(
         'id, source_type, office_territory, site_id, party_id, referred_by_party_id, referred_by_employee_id, other_party_id, owner_employee_id, current_stage'
@@ -525,7 +526,7 @@ function LeadQuickCapture({ embedded = false }) {
       resolvedSiteStage && ['Site stage', resolvedSiteStage],
       isLixilHandoff &&
         callNotes.trim() && ['Call notes', `Saved — ${forExec?.name ?? 'the exec'} will see this and be notified.`],
-      isBdmUser && [
+      isBdmUser && CONFIG.joinery && [
         'Joinery received',
         createdLead.current_stage === 'joinery_follow_up' ? 'Yes — started at Joinery follow-up' : 'No',
       ],
@@ -657,14 +658,16 @@ function LeadQuickCapture({ embedded = false }) {
             {SOURCE_OPTIONS.map((opt) => choice(opt, sourceType === opt.value, () => selectSource(opt.value)))}
           </div>
         </div>
-        <div className="vip-nl-grp">
-          <div className="vip-field-label">Office territory *</div>
-          <div className="vip-nl-opts" role="group" aria-label="Office territory">
-            {TERRITORY_OPTIONS.map((opt) =>
-              choice(opt, officeTerritory === opt.value, () => setOfficeTerritory(opt.value))
-            )}
+        {CONFIG.offices && (
+          <div className="vip-nl-grp">
+            <div className="vip-field-label">Office territory *</div>
+            <div className="vip-nl-opts" role="group" aria-label="Office territory">
+              {TERRITORY_OPTIONS.map((opt) =>
+                choice(opt, officeTerritory === opt.value, () => setOfficeTerritory(opt.value))
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <div className="vip-card vip-nl-card">
@@ -862,7 +865,7 @@ function LeadQuickCapture({ embedded = false }) {
         {/* BDM only, last on the form: the two things the BDM brings from the
             architect meeting that nobody else captures. Joinery is required and
             pre-selects nothing (see joineryReceived). */}
-        {isBdmUser && (
+        {isBdmUser && CONFIG.joinery && (
           <div className="vip-nl-grp">
             <div className="vip-field-label" id="vip-joinery-label">
               Joinery received? *
