@@ -30,12 +30,10 @@ export const LEAD_STAGE_LABELS = {
   rfq: 'RFQ Raised',
   quote_submission: 'Quote submission',
   negotiation: 'Negotiation',
-  // Seaform's generic kitchen list (SEAFORM.md D8).
-  enquiry: 'Enquiry',
-  showroom_visit: 'Showroom visit',
-  measurement: 'Measurement',
-  design: 'Design',
-  quote: 'Quote',
+  // Seaform's own stages (SEAFORM.md D20); the rest of its list is shared above.
+  site_survey: 'Site survey',
+  design_development: 'Design development',
+  design_review: 'Design review',
   on_hold: 'On hold',
   won: 'Won',
   lost: 'Lost',

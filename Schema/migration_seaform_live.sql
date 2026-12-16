@@ -4,15 +4,19 @@
 --   1. 'seaform' becomes a lead source (and only Seaform leads may use it;
 --      Lixil stays Tostem's).
 --   2. Seaform's two products: Kitchen, Wardrobes.
---   3. A Seaform lead starts at Enquiry and follows its own funnel:
---      Enquiry > Showroom visit > Measurement > Design > Quote > Negotiation.
---      Tostem's stage rules are unchanged.
+--   3. A Seaform lead follows its own funnel:
+--      Calling > Site survey > Presentation > Design development >
+--      Design review > Quote submission > Negotiation.
+--      Tostem's stage rules are unchanged. Any Seaform lead still on the
+--      first placeholder stages (enquiry, showroom_visit, measurement,
+--      design, quote) is moved across, with its stage history.
 --   4. No RFQ can be raised on a Seaform lead (the desk is Tostem's).
 --   5. The two functions that skip row security now return this business only.
 --   6. Nobody is alerted about a lead of a business they don't work in.
 --
--- NEEDS: migration_business_lines.sql (Phase 1). Safe to run while the current
--- app is live: it changes nothing for Tostem. Safe to re-run.
+-- NEEDS: migration_business_lines.sql (Phase 1). Safe to run while the app is
+-- live: it changes nothing for Tostem. Safe to re-run. When the stage names
+-- below change, deploy the matching app straight after.
 --
 -- RE-RUN THIS FILE after any re-run of migration_business_lines.sql,
 -- migration_rfq_desk_stage_gate.sql, migration_accompanied_activities.sql or
@@ -78,10 +82,9 @@ BEGIN
     RAISE EXCEPTION 'That person does not work in %, so they cannot own this lead.', initcap(NEW.business);
   END IF;
 
-  -- The column defaults to Tostem's first stage; a Seaform lead starts at Enquiry.
-  IF TG_OP = 'INSERT' AND NEW.business = 'seaform'
-     AND COALESCE(NEW.current_stage, 'calling') IN ('calling', 'joinery_follow_up') THEN
-    NEW.current_stage := 'enquiry';
+  -- Both funnels start at Calling; joinery follow-up is Tostem's alone.
+  IF TG_OP = 'INSERT' AND NEW.business = 'seaform' AND NEW.current_stage = 'joinery_follow_up' THEN
+    NEW.current_stage := 'calling';
   END IF;
   RETURN NEW;
 END $$;
@@ -110,9 +113,8 @@ BEGIN
   END IF;
 
   IF NEW.business = 'seaform' THEN
-    seq := ARRAY['enquiry','showroom_visit','measurement','design','quote','negotiation'];
-    IF NEW.current_stage NOT IN ('enquiry','showroom_visit','measurement','design','quote',
-                                 'negotiation','on_hold','won','lost') THEN
+    seq := ARRAY['calling','site_survey','presentation','design_development','design_review','quote_submission','negotiation'];
+    IF NEW.current_stage <> ALL (seq || ARRAY['on_hold','won','lost']) THEN
       RAISE EXCEPTION 'That is not a Seaform stage.' USING ERRCODE = 'check_violation';
     END IF;
   ELSE
@@ -224,6 +226,25 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+-- Leads and history written with the placeholder stages (after the function
+-- above, which is what allows the new names). Seaform rows only.
+UPDATE leads SET current_stage = CASE current_stage
+         WHEN 'enquiry' THEN 'calling'
+         WHEN 'showroom_visit' THEN 'presentation'
+         WHEN 'measurement' THEN 'site_survey'
+         WHEN 'design' THEN 'design_development'
+         WHEN 'quote' THEN 'quote_submission' END
+ WHERE business = 'seaform'
+   AND current_stage IN ('enquiry','showroom_visit','measurement','design','quote');
+UPDATE stage_history SET stage = CASE stage
+         WHEN 'enquiry' THEN 'calling'
+         WHEN 'showroom_visit' THEN 'presentation'
+         WHEN 'measurement' THEN 'site_survey'
+         WHEN 'design' THEN 'design_development'
+         WHEN 'quote' THEN 'quote_submission' END
+ WHERE business = 'seaform'
+   AND stage IN ('enquiry','showroom_visit','measurement','design','quote');
 
 -- ---- 4. no RFQ desk on Seaform ----
 CREATE OR REPLACE FUNCTION refuse_seaform_rfq()

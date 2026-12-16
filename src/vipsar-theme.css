@@ -6710,40 +6710,28 @@ html:has(.vip-biz-choose), html:has(.vip-biz-choose) body { background: #1d1c1a;
 /* Seaform: the same tokens the brand-v2 screens and the navigation already
    read, in plum. The extra class outranks Tostem's blue in both themes. */
 /* Seaform's stages, in the same New / Warm ramps as Tostem's. */
-.vip-chip-enquiry        { background: #eaf2fc; color: #2e6da4; }
-.vip-chip-showroom_visit { background: #d6e7fa; color: #235a8c; }
-.vip-chip-measurement    { background: #bfd9f6; color: #1b4870; }
-.vip-chip-design         { background: #fbe6b3; color: #7a5209; }
-.vip-chip-quote          { background: #f7d688; color: #634006; }
-:root[data-theme="dark"] .vip-chip-enquiry        { background: #16283a; color: #7ab2e6; }
-:root[data-theme="dark"] .vip-chip-showroom_visit { background: #17324a; color: #8dc2ef; }
-:root[data-theme="dark"] .vip-chip-measurement    { background: #142a42; color: #6fa8dd; }
-:root[data-theme="dark"] .vip-chip-design         { background: #3a2c10; color: #e0ab3f; }
-:root[data-theme="dark"] .vip-chip-quote          { background: #3d2c0a; color: #dba52c; }
+.vip-chip-site_survey        { background: #e0eefb; color: #2a639a; }
+.vip-chip-design_development { background: #fbe6b3; color: #7a5209; }
+.vip-chip-design_review      { background: #f9df9e; color: #6d4a07; }
+:root[data-theme="dark"] .vip-chip-site_survey        { background: #162c42; color: #84bbea; }
+:root[data-theme="dark"] .vip-chip-design_development { background: #3a2c10; color: #e0ab3f; }
+:root[data-theme="dark"] .vip-chip-design_review      { background: #3c2c0d; color: #dda82f; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .vip-chip-enquiry        { background: #16283a; color: #7ab2e6; }
-  :root:not([data-theme="light"]) .vip-chip-showroom_visit { background: #17324a; color: #8dc2ef; }
-  :root:not([data-theme="light"]) .vip-chip-measurement    { background: #142a42; color: #6fa8dd; }
-  :root:not([data-theme="light"]) .vip-chip-design         { background: #3a2c10; color: #e0ab3f; }
-  :root:not([data-theme="light"]) .vip-chip-quote          { background: #3d2c0a; color: #dba52c; }
+  :root:not([data-theme="light"]) .vip-chip-site_survey        { background: #162c42; color: #84bbea; }
+  :root:not([data-theme="light"]) .vip-chip-design_development { background: #3a2c10; color: #e0ab3f; }
+  :root:not([data-theme="light"]) .vip-chip-design_review      { background: #3c2c0d; color: #dda82f; }
 }
 /* All leads draws its own chip colours. */
-.vip-ll .vip-chip-enquiry        { background: #e9eef8; color: #3a56a5; }
-.vip-ll .vip-chip-showroom_visit { background: #dbe4f5; color: #2a4a9e; }
-.vip-ll .vip-chip-measurement    { background: #c8d6f0; color: #1f3a85; }
-.vip-ll .vip-chip-design         { background: #fbe9c4; color: #7a5209; }
-.vip-ll .vip-chip-quote          { background: #f6d98a; color: #634006; }
-:root.vip-v2[data-theme="dark"] .vip-ll .vip-chip-enquiry        { background: #1b2640; color: #8fa8e8; }
-:root.vip-v2[data-theme="dark"] .vip-ll .vip-chip-showroom_visit { background: #1f2e52; color: #9db5ef; }
-:root.vip-v2[data-theme="dark"] .vip-ll .vip-chip-measurement    { background: #1a2849; color: #7f9ae0; }
-:root.vip-v2[data-theme="dark"] .vip-ll .vip-chip-design         { background: #3a2c10; color: #e0ab3f; }
-:root.vip-v2[data-theme="dark"] .vip-ll .vip-chip-quote          { background: #3d2c0a; color: #dba52c; }
+.vip-ll .vip-chip-site_survey        { background: #e2e9f7; color: #32509f; }
+.vip-ll .vip-chip-design_development { background: #fbe9c4; color: #7a5209; }
+.vip-ll .vip-chip-design_review      { background: #f8e2a7; color: #6d4a07; }
+:root.vip-v2[data-theme="dark"] .vip-ll .vip-chip-site_survey        { background: #1d2a49; color: #96aeec; }
+:root.vip-v2[data-theme="dark"] .vip-ll .vip-chip-design_development { background: #3a2c10; color: #e0ab3f; }
+:root.vip-v2[data-theme="dark"] .vip-ll .vip-chip-design_review      { background: #3c2c0d; color: #dda82f; }
 @media (prefers-color-scheme: dark) {
-  :root.vip-v2:not([data-theme="light"]) .vip-ll .vip-chip-enquiry        { background: #1b2640; color: #8fa8e8; }
-  :root.vip-v2:not([data-theme="light"]) .vip-ll .vip-chip-showroom_visit { background: #1f2e52; color: #9db5ef; }
-  :root.vip-v2:not([data-theme="light"]) .vip-ll .vip-chip-measurement    { background: #1a2849; color: #7f9ae0; }
-  :root.vip-v2:not([data-theme="light"]) .vip-ll .vip-chip-design         { background: #3a2c10; color: #e0ab3f; }
-  :root.vip-v2:not([data-theme="light"]) .vip-ll .vip-chip-quote          { background: #3d2c0a; color: #dba52c; }
+  :root.vip-v2:not([data-theme="light"]) .vip-ll .vip-chip-site_survey        { background: #1d2a49; color: #96aeec; }
+  :root.vip-v2:not([data-theme="light"]) .vip-ll .vip-chip-design_development { background: #3a2c10; color: #e0ab3f; }
+  :root.vip-v2:not([data-theme="light"]) .vip-ll .vip-chip-design_review      { background: #3c2c0d; color: #dda82f; }
 }
 /* Four Needs Attention rows, not five. */
 :root.vip-biz-seaform .vip-dd-attn-list.vip-dd-attn-grid { grid-template-columns: repeat(4, 1fr); }

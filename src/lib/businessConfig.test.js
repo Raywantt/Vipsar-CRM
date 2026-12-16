@@ -45,10 +45,10 @@ describe('Seaform', () => {
     expect(s.canSetQuoteValue('production_executive')).toBe(false)
   })
 
-  it('counts a meeting as old from Quote onwards', async () => {
+  it('counts a meeting as old from Design review onwards', async () => {
     const s = await load('seaform')
-    expect(s.meetingTypeForStage('design')).toBe(s.NEW_MEETING)
-    expect(s.meetingTypeForStage('quote')).toBe(s.OLD_MEETING)
+    expect(s.meetingTypeForStage('design_development')).toBe(s.NEW_MEETING)
+    expect(s.meetingTypeForStage('design_review')).toBe(s.OLD_MEETING)
   })
 })
 

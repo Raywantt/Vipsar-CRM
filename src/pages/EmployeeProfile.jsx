@@ -66,11 +66,9 @@ const STAGE_NEXT_ACTION = {
   rfq: 'Raise RFQ',
   quote_submission: 'Submit quote',
   negotiation: 'Close negotiation',
-  enquiry: 'First call due',
-  showroom_visit: 'Book showroom visit',
-  measurement: 'Take measurements',
-  design: 'Prepare design',
-  quote: 'Submit quote',
+  site_survey: 'Survey the site',
+  design_development: 'Prepare design',
+  design_review: 'Review design with client',
   on_hold: 'Follow up when due',
 }
 

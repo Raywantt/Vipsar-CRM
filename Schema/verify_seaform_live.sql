@@ -56,7 +56,7 @@ BEGIN
   VALUES (v_site, v_client, v_exec_id, v_owner_id, 'seaform') RETURNING id INTO v_lead;
   SELECT current_stage INTO v_text FROM leads WHERE id = v_lead;
   lines := lines || format('%s T2 a new Seaform lead from the Seaform source starts at %s',
-    CASE WHEN v_text = 'enquiry' THEN 'PASS' ELSE 'FAIL' END, v_text);
+    CASE WHEN v_text = 'calling' THEN 'PASS' ELSE 'FAIL' END, v_text);
 
   BEGIN
     INSERT INTO leads (site_id, party_id, owner_employee_id, source_type) VALUES (v_site, v_client, v_exec_id, 'lixil');
@@ -84,16 +84,16 @@ BEGIN
   PERFORM set_config('request.headers', '{"x-vip-business":"seaform"}', true);
 
   BEGIN
-    UPDATE leads SET current_stage = 'design' WHERE id = v_lead;
-    lines := lines || 'PASS T6 a Seaform executive moves Enquiry to Design (no RFQ gate)'::text;
+    UPDATE leads SET current_stage = 'design_review' WHERE id = v_lead;
+    lines := lines || 'PASS T6 a Seaform executive moves Calling to Design review (no RFQ gate)'::text;
   EXCEPTION WHEN check_violation THEN
     lines := lines || format('FAIL T6 forward move refused: %s', SQLERRM);
   END;
   BEGIN
-    UPDATE leads SET current_stage = 'enquiry' WHERE id = v_lead;
+    UPDATE leads SET current_stage = 'site_survey' WHERE id = v_lead;
     lines := lines || 'FAIL T7 a Seaform executive moved a lead backwards'::text;
   EXCEPTION WHEN check_violation THEN
-    lines := lines || 'PASS T7 moving back to Enquiry is refused'::text;
+    lines := lines || 'PASS T7 moving back to Site survey is refused'::text;
   END;
   BEGIN
     UPDATE leads SET current_stage = 'rfq' WHERE id = v_lead;
@@ -157,6 +157,11 @@ BEGIN
     lines := lines || format('%s T13 a Seaform alert reaches someone in Seaform (%s); no Tostem-only owner to test with',
       CASE WHEN v_int >= 1 THEN 'PASS' ELSE 'FAIL' END, v_int);
   END IF;
+
+  SELECT count(*) INTO v_int FROM leads
+   WHERE business = 'seaform' AND current_stage IN ('enquiry','showroom_visit','measurement','design','quote');
+  lines := lines || format('%s T14 Seaform leads left on the old placeholder stages: %s',
+    CASE WHEN v_int = 0 THEN 'PASS' ELSE 'FAIL' END, v_int);
 
   SELECT count(*) INTO n_fail FROM unnest(lines) l WHERE l LIKE 'FAIL%';
   RAISE EXCEPTION E'\n=== verify_seaform_live: % FAIL ===\n%\n(nothing was saved — this error is the report)',

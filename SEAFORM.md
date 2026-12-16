@@ -52,6 +52,7 @@ the most valuable thing the CRM can show.
 | D17 | Lead sources | Scanning, Referral, Architect referral, Walk-in and **Seaform** (leads the brand passes on, Lixil's counterpart). No Lixil. |
 | D18 | Offices | **None for now**: a Seaform lead isn't asked for an office. |
 | D19 | Quote value | **Whoever works the lead** types it (there is no estimation desk). |
+| D20 | Seaform's lead stages (replaces D8's placeholder list) | **Calling, Site survey, Presentation, Design development, Design review, Quote submission, Negotiation**, with Won, Lost and On hold. A client meeting is an Old Meeting from Design review onwards. |
 
 ## 3. How the separation works (the technical shape)
 
@@ -211,6 +212,9 @@ Each phase leaves Tostem working exactly as it does today.
   follow-up, Today, Dashboard, lead page, profile, Team Report. Fixed: Today
   no longer shows the target box on Seaform. **Unchecked:** exec and
   coordinator on Seaform, My Team with people in it, a real phone.
+- **2026-12-16** — Owner confirmed the launch works and named Seaform's stages
+  (D20). App, `migration_seaform_live.sql` and `verify_seaform_live.sql`
+  changed. SQL re-run by the owner (their check passed), then deployed.
 
 ## 7. Left for later phases (don't lose these)
 
