@@ -4381,6 +4381,15 @@ Tostem's. `SEAFORM.md` holds the decisions and the build log.
   joinery on Seaform). The lists are built when the app loads, so changing
   business reloads it. **A new Tostem-only feature must be switched off there.**
 * **Quote value on Seaform is typed by whoever works the lead.**
+* **"Also with Seaform / Tostem" tag (D21).** The lead page's People card says
+  when the same client is a lead in the other business — stage and owner's
+  name only, never a way in. `other_business_leads(lead id)`
+  (`migration_other_business_leads.sql`, SECURITY DEFINER because
+  `business_scope` hides the other business) matches the lead's MAIN party by
+  record, by mobile (last 10 digits) or by site — **never the architect or
+  referrer**, who sit on dozens of leads in both. Fails soft to no tag until the
+  migration runs. Every role that can open the lead sees it, desk roles
+  included.
 * **A migration that re-creates a lead trigger must keep the Seaform branch**
   (see `migration_seaform_live.sql` under Outstanding migrations).
 
@@ -4527,6 +4536,12 @@ it leaves orphaned Auth logins to clean up by hand; scripting that risks
 removing your own login.
 
 ### Outstanding migrations
+
+* **`migration_other_business_leads.sql`** (2026-12-17, **not yet run**; safe
+  before or after the deploy — the app shows no tag until it runs) — adds
+  `other_business_leads(integer)` for the "Also with" tag. No table, column or
+  policy change. Check with `Schema/verify_other_business_leads.sql` (rolls
+  itself back; needs an owner who works in both businesses).
 
 * **`migration_seaform_live.sql`** (2026-12-16, **run and verified live the
   same day** — `verify_seaform_live.sql` 0 FAIL, T1–T13; see `SEAFORM.md`) — Seaform's source, products, stages

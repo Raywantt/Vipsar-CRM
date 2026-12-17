@@ -17,7 +17,8 @@ import { fetchActiveSalesExecs } from '../lib/employeeQueries'
 import { fetchActiveBdms } from '../lib/bdmQueries'
 import { fetchAreas, fetchProducts } from '../lib/lookupQueries'
 import { useCachedQuery } from '../hooks/useCachedQuery'
-import { fetchLeadAfterRfqMove, fetchLeadDetail } from '../lib/leadDetailQueries'
+import { fetchLeadAfterRfqMove, fetchLeadDetail, fetchOtherBusinessLeads } from '../lib/leadDetailQueries'
+import { describeOtherBusinessLeads } from '../lib/otherBusiness'
 import { fetchRfqsForLead } from '../lib/rfqQueries'
 import LeadFollowUpsCard from '../components/LeadFollowUpsCard'
 import LeadRfqCard from '../components/LeadRfqCard'
@@ -231,6 +232,10 @@ function LeadDetail() {
   // accepts a fetch that only calls a stamped function with arguments.
   const withManagerActivity = seesManagerActivityOnLeads(employee?.role)
   const detailQuery = useCachedQuery(['lead', id], () => fetchLeadDetail(id, withManagerActivity))
+  // The same client in the OTHER business — a tag, never a way in (D5). Its own
+  // small query so a failure or a missing migration costs the tag, not the page.
+  const alsoWithQuery = useCachedQuery(['lead', id, 'also-with'], () => fetchOtherBusinessLeads(id))
+  const alsoWith = describeOtherBusinessLeads(alsoWithQuery.result?.data)
   const execsQuery = useCachedQuery(['dash', 'active-execs'], fetchActiveSalesExecs)
   const areasQuery = useCachedQuery(['lookup', 'areas'], fetchAreas)
   const productsQuery = useCachedQuery(['lookup', 'products'], fetchProducts)
@@ -802,6 +807,25 @@ function LeadDetail() {
   const ownerSub = [lead.employees?.office_location, ownerSince ? `since ${shortDate(ownerSince)}` : null]
     .filter(Boolean)
     .join(' · ')
+  // The same client in the other business (D5): one row, built once, drawn in
+  // the People card wherever there is a rail and as a card of its own on the
+  // read-only page that has none — so every role that can open the lead sees it.
+  const alsoWithRow = alsoWith && (
+    <div className="vip-l2-prow vip-l2-alsowith">
+      <span className="vip-l2-pic">
+        <FeedIcon name="people" size={16} />
+      </span>
+      <div className="vip-l2-pmain">
+        <span className="vip-l2-k">{alsoWith.title}</span>
+        {alsoWith.lines.map((l) => (
+          <span key={l.key} className="vip-l2-pline">
+            <b>{l.stage}</b>
+            <span className="vip-l2-psub"> · {l.owner}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  )
   const rail = (
     <div className="vip-stack">
       <div className="vip-card vip-l2-people">
@@ -879,6 +903,8 @@ function LeadDetail() {
             </a>
           )}
         </div>
+
+        {alsoWithRow}
 
         {siteContacts.length > 0 && (
           <div className="vip-l2-prow">
@@ -1484,6 +1510,11 @@ function LeadDetail() {
       <div className="vip-l2 vip-narrow" data-tab={tab}>
         {pageHead}
         <div className="vip-stack">
+          {alsoWithRow && (
+            <div className="vip-card vip-l2-people" data-l2tab="overview">
+              {alsoWithRow}
+            </div>
+          )}
           {mainContent}
           {/* A manager sets the quote value on a team lead here — the Sales
               progress card where an owner types it is a rep's, and they never

@@ -169,3 +169,13 @@ export async function fetchLeadDetail(id, withManagerActivity = false) {
     error: null,
   }
 }
+
+// "Also with Seaform / Tostem" (SEAFORM.md D5, Schema/migration_other_business_leads.sql):
+// the other-business leads of this lead's client, as business / stage / owner
+// name rows. Fails SOFT to "none" — until that migration has run, or if the
+// read fails, the lead page simply shows no tag; it must never turn an
+// otherwise good page into an error.
+export async function fetchOtherBusinessLeads(leadId) {
+  const { data, error } = await supabase.rpc('other_business_leads', { p_lead_id: Number(leadId) })
+  return { data: error ? [] : (data ?? []), error: null }
+}

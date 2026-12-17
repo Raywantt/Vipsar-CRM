@@ -53,6 +53,7 @@ the most valuable thing the CRM can show.
 | D18 | Offices | **None for now**: a Seaform lead isn't asked for an office. |
 | D19 | Quote value | **Whoever works the lead** types it (there is no estimation desk). |
 | D20 | Seaform's lead stages (replaces D8's placeholder list) | **Calling, Site survey, Presentation, Design development, Design review, Quote submission, Negotiation**, with Won, Lost and On hold. A client meeting is an Old Meeting from Design review onwards. |
+| D21 | "Also with …" tag, first piece of Phase 4 (2026-12-17) | A lead shows **"Also with Seaform · Design review · Gunjan"** (other business, stage, owner's name) when the same client is a lead there. **Same client = the lead's main party, a party record with the same mobile (last 10 digits), or the same site** — never the architect or referrer. Shown to **everyone who can open the lead**, on the lead page only (People card; a card of its own on the read-only page). Tag only, never a way in. |
 
 ## 3. How the separation works (the technical shape)
 
@@ -215,6 +216,12 @@ Each phase leaves Tostem working exactly as it does today.
 - **2026-12-16** — Owner confirmed the launch works and named Seaform's stages
   (D20). App, `migration_seaform_live.sql` and `verify_seaform_live.sql`
   changed. SQL re-run by the owner (their check passed), then deployed.
+- **2026-12-17** — The 6 sheet leads imported (Gunjan owns them; Tostem copies
+  left alone, owner's call). Phase 4 started with the "Also with" tag (D21):
+  `Schema/migration_other_business_leads.sql` + `verify_other_business_leads.sql`,
+  `src/lib/otherBusiness.js`, one line in `LeadDetail.jsx`. **Database step not
+  yet run; the app shows no tag until it is.** Still to build in Phase 4:
+  passing a lead across (D6), the "Both" view (D3), Raghav's screens across both.
 
 ## 7. Left for later phases (don't lose these)
 
