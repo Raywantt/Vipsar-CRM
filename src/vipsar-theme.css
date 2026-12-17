@@ -6875,3 +6875,192 @@ html:has(.vip-biz-choose), html:has(.vip-biz-choose) body { background: #1d1c1a;
 @media (max-width: 1023.98px) {
   :root.vip-biz-seaform .vip-fab { background: #6e3b7a; box-shadow: 0 6px 16px rgba(110, 59, 122, .35), 0 0 0 5px var(--vip-nav-bg); }
 }
+
+/* ===========================================================================
+   49. Brand v2 — RFQ desk (screen 13, 2026-12). `.vip-rd`, the "RFQ desk ·
+       phone 1 / 2" and "RFQ desk · desktop" boards. (Numbered 49 because the
+       old RFQ desk is section 47; the old `.vip-rfqdesk-*` classes still style
+       the markup underneath, this only restyles it inside `.vip-rd`.)
+   Built on section 37's `.vip-e2` rows (the wrapper carries both). A phone
+   shows ONE lane at a time behind a three-way switch; from 1024px all three
+   sit side by side and the switch goes. The two figure tables become small
+   cards on a phone with CSS only (each cell carries a data-label); from 1024px
+   they are tables. The date range (DateRangeSelector / PeriodStepper) is
+   restyled here, scoped to `.vip-rd`, so Dashboard, BDM Dashboard and
+   Architect Network keep their old look until their own screens are done.
+   Rules that set `display` on a phone-only / desktop-only piece sit inside the
+   media query that owns it. Tokens only, so dark follows.
+   =========================================================================== */
+.vip-rd { gap: 14px; }
+.vip-rd .vip-report-section {
+  margin: 8px 2px -4px; padding: 0; font: 700 15px var(--vip-sans); letter-spacing: 0; color: var(--vip-ink);
+}
+
+/* Lanes ------------------------------------------------------------------ */
+.vip-rd-hint { margin: 0; padding: 0 16px 10px; font-size: 12.5px; color: var(--vip-muted); }
+.vip-rd-empty { margin: 0; padding: 4px 16px 16px; font-size: 14px; color: var(--vip-muted); }
+.vip-rd .vip-rfqdesk-lanes { gap: 14px; }
+.vip-rd .vip-rfq-rows { border-top: 0; }
+.vip-rd .vip-rfq-qrow:first-child { border-top: 1px solid var(--vip-line-soft); }
+.vip-rd .vip-dd-more-row {
+  display: block; width: 100%; margin: 0; padding: 13px 16px 14px;
+  border: 0; border-top: 1px solid var(--vip-line-soft); background: none; text-align: left;
+  font: 600 14px var(--vip-sans); color: var(--vip-v2-link, var(--vip-teal));
+}
+.vip-rd .vip-dd-more-row:hover { color: var(--vip-v2-link, var(--vip-teal)); text-decoration: underline; }
+.vip-rd-tabs .vip-t2-count { min-width: 20px; height: 20px; font-size: 11.5px; }
+@media (max-width: 1023.98px) {
+  /* The switch already names the lane and counts it. */
+  .vip-rd-lane-off { display: none; }
+  .vip-rd-lane-head { display: none; }
+  .vip-rd .vip-rd-lane .vip-rd-hint { padding-top: 14px; }
+}
+@media (min-width: 1024px) {
+  .vip-rd.vip-wide { max-width: 1180px; }
+  .vip-rd .vip-rfqdesk-lanes { align-items: start; }
+}
+
+/* "Sent back, waiting on the exec" -------------------------------------- */
+.vip-rd .vip-rfqdesk-sentback { padding: 0; }
+.vip-rd .vip-rfqdesk-sentback-btn { min-height: 52px; padding: 0 16px; font-size: 15px; }
+.vip-rd .vip-rfqdesk-sentback-count { color: var(--vip-v2-link, var(--vip-teal)); }
+.vip-rd .vip-rfqdesk-sentback-btn:disabled .vip-rfqdesk-sentback-count { color: var(--vip-muted); }
+.vip-rd .vip-rfqdesk-sentback .vip-rfq-rows { border-top: 1px solid var(--vip-line-soft); }
+
+/* Cards in the grid + their links ---------------------------------------- */
+.vip-rd .vip-t2-card-head .vip-rd-link { padding: 0; font-size: 14px; }
+.vip-rd .vip-rfqdesk-head-end { gap: 12px; }
+.vip-rd .vip-t2-count.vip-rd-count-warn { background: var(--vip-status-warn-soft); color: var(--vip-status-warn-ink); }
+.vip-rd .vip-t2-count.vip-rd-count-quiet { background: var(--vip-track); color: var(--vip-muted); }
+.vip-rd .vip-rfqdesk-kv { padding: 0; }
+.vip-rd .vip-rfqdesk-kv-row { padding: 12px 16px; font-size: 14px; }
+.vip-rd .vip-rfqdesk-kv-row:first-child { border-top: 1px solid var(--vip-line-soft); }
+.vip-rd .vip-rfqdesk-kv-row b { font-size: 15px; }
+.vip-rd .vip-rd-grid { gap: 14px; align-items: start; }
+.vip-rd .vip-rd-grid > .vip-t2-card { min-width: 0; }
+.vip-rd .vip-rfq-rows .vip-rfq-qrow:first-child { border-top: 1px solid var(--vip-line-soft); }
+
+/* The four tiles, in one white card -------------------------------------- */
+.vip-rd-tiles.vip-t2-hero { padding: 12px; }
+.vip-rd-tiles .vip-t2-hero-done { flex: 1 1 auto; padding: 0; border: 0; }
+.vip-rd-tiles .vip-dd-kpi-tile { position: relative; padding: 12px 28px 12px 12px; }
+.vip-rd-tiles .vip-dd-kpi-tile::after {
+  content: '›'; position: absolute; top: 8px; right: 12px; font-size: 18px; line-height: 1; color: var(--vip-faint);
+}
+.vip-rd-tiles .vip-dd-kpi-static::after { content: none; }
+.vip-rd-tiles .vip-dd-kpi-label { font-weight: 500; }
+@media (min-width: 1024px) {
+  .vip-rd-tiles.vip-t2-hero { padding: 14px; }
+  .vip-rd-tiles .vip-dd-kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .vip-rd-tiles .vip-dd-kpi-value { font-size: 28px; }
+}
+
+/* The two tables ---------------------------------------------------------- */
+.vip-rd .vip-rfqdesk-table-wrap { overflow: visible; }
+.vip-rd .vip-rd-table { font-size: 14px; }
+.vip-rd .vip-rd-table .vip-rfqdesk-rowbtn { font-size: 15px; font-weight: 600; color: var(--vip-ink); }
+.vip-rd .vip-rd-table .vip-rfqdesk-rowbtn:hover { color: var(--vip-v2-link, var(--vip-teal)); }
+:root.vip-v2 .vip-rd .vip-rd-table tbody th a { color: var(--vip-ink); font-size: 15px; font-weight: 600; text-decoration: none; }
+:root.vip-v2 .vip-rd .vip-rd-table tbody th a:hover { color: var(--vip-v2-link, var(--vip-teal)); }
+:root.vip-v2 .vip-rd .vip-rfqdesk-muted th a { color: var(--vip-muted); }
+.vip-rd .vip-rd-table .vip-rfqdesk-sub { margin-top: 2px; font-size: 12.5px; color: var(--vip-muted); }
+.vip-rd .vip-rd-go { color: var(--vip-faint); }
+.vip-rd .vip-rd-go svg { display: block; }
+.vip-rd .vip-rd-share .vip-rfqdesk-rowbtn { font-size: 14px; font-weight: 600; color: var(--vip-ink); }
+.vip-rd .vip-rfqdesk-muted .vip-rfqdesk-rowbtn,
+.vip-rd .vip-rfqdesk-muted a { color: var(--vip-muted); }
+.vip-rd .vip-rfqdesk-click:hover th, .vip-rd .vip-rfqdesk-click:hover td { background: none; }
+
+@media (max-width: 1023.98px) {
+  .vip-rd .vip-rd-table thead { display: none; }
+  .vip-rd .vip-rd-table, .vip-rd .vip-rd-table tbody { display: block; }
+  .vip-rd .vip-rd-table tr {
+    position: relative; display: grid; column-gap: 12px; row-gap: 8px;
+    padding: 12px 44px 12px 16px; border-top: 1px solid var(--vip-line-soft);
+  }
+  .vip-rd .vip-rd-table .vip-rfqdesk-total { border-top-color: var(--vip-line); }
+  .vip-rd .vip-rd-table th, .vip-rd .vip-rd-table td {
+    display: block; padding: 0; border: 0; text-align: left; white-space: normal; background: none;
+  }
+  .vip-rd .vip-rd-table td[data-label] { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .vip-rd .vip-rd-table td[data-label]::before {
+    content: attr(data-label); display: block; margin-bottom: 2px;
+    font-size: 11.5px; font-weight: 500; color: var(--vip-muted);
+  }
+  .vip-rd .vip-rfqdesk-total th, .vip-rd .vip-rfqdesk-total td { font-weight: 700; }
+  .vip-rd .vip-rd-table-turn tr { grid-template-columns: 1fr 1.3fr .7fr; }
+  .vip-rd .vip-rd-table-turn tbody th { grid-column: 1 / -1; }
+  .vip-rd .vip-rd-table-sb tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vip-rd .vip-rd-table-sb tbody th { grid-area: 1 / 1 / 2 / 3; min-width: 0; }
+  .vip-rd .vip-rd-table-sb td.vip-rd-share { grid-area: 1 / 3 / 2 / 4; text-align: right; }
+  .vip-rd .vip-rd-table td.vip-rd-go { position: absolute; top: 14px; right: 14px; }
+}
+@media (min-width: 1024px) {
+  .vip-rd .vip-rd-table th, .vip-rd .vip-rd-table td {
+    padding: 0 12px; height: 54px; vertical-align: middle; border-top: 1px solid var(--vip-line-soft);
+  }
+  .vip-rd .vip-rd-table thead th {
+    height: 38px; border-top: 0; font: 600 11.5px var(--vip-sans); letter-spacing: 0; text-transform: none; color: var(--vip-faint);
+  }
+  .vip-rd .vip-rd-table th:first-child { padding-left: 16px; }
+  .vip-rd .vip-rd-table th:first-child,
+  .vip-rd .vip-rd-table tbody th { text-align: left; }
+  .vip-rd .vip-rd-table td, .vip-rd .vip-rd-table thead th:not(:first-child) { text-align: right; }
+  .vip-rd .vip-rd-table td:last-child, .vip-rd .vip-rd-table th:last-child { padding-right: 16px; }
+  .vip-rd .vip-rd-table .vip-rd-go, .vip-rd .vip-rd-table .vip-rd-go-col { width: 24px; padding-left: 0; text-align: right; }
+  .vip-rd .vip-rd-table .vip-rd-go svg { margin-left: auto; }
+  .vip-rd .vip-rfqdesk-total th, .vip-rd .vip-rfqdesk-total td { border-top-color: var(--vip-line); }
+  .vip-rd .vip-rfqdesk-click:hover th, .vip-rd .vip-rfqdesk-click:hover td { background: var(--vip-surface-soft); }
+}
+
+/* The date range, in the new look (this page only) ------------------------ */
+.vip-rd .vip-stack-s { display: flex; flex-direction: column; gap: 12px; }
+.vip-rd .vip-seg.vip-seg-outline {
+  gap: 4px; padding: 4px; border: 0; border-radius: 12px; background: var(--vip-track);
+}
+.vip-rd .vip-seg-outline .vip-seg-btn {
+  min-height: 40px; border-radius: 9px; font: 600 14px var(--vip-sans); color: var(--vip-muted);
+}
+.vip-rd .vip-seg-outline .vip-seg-btn.vip-active {
+  background: var(--vip-surface); color: var(--vip-v2-link, var(--vip-teal));
+  box-shadow: 0 1px 2px rgba(27, 29, 34, .12), 0 2px 6px rgba(27, 29, 34, .06);
+}
+.vip-rd .vip-period-stepper { flex-wrap: nowrap; gap: 10px; justify-content: space-between; }
+.vip-rd .vip-period-stepper .vip-day-nav { flex: 1 1 auto; min-width: 0; gap: 8px; }
+.vip-rd .vip-period-stepper .vip-iconbtn {
+  width: 40px; height: 40px; flex: 0 0 40px; border-radius: 12px;
+  background: var(--vip-surface); color: var(--vip-ink); font-size: 20px;
+  box-shadow: var(--vip-v2-shadow, none); border: 1px solid var(--vip-v2-card-edge, var(--vip-line));
+}
+.vip-rd .vip-period-stepper .vip-period-picker {
+  flex: 1 1 auto; min-width: 0; border: 0; background: none;
+}
+.vip-rd .vip-period-stepper .vip-period-picker-label { padding: 10px 6px; font: 600 15px var(--vip-sans); color: var(--vip-ink); }
+.vip-rd .vip-day-stamp { font-size: 12.5px; color: var(--vip-muted); white-space: nowrap; }
+.vip-rd .vip-day-live-dot { background: var(--vip-won); }
+.vip-rd .vip-grid-2 { gap: 12px; }
+.vip-rd .vip-field { font-size: 12.5px; font-weight: 500; color: var(--vip-muted); }
+.vip-rd .vip-field .vip-input {
+  min-height: 44px; border: 0; border-radius: 12px; background: var(--vip-surface);
+  box-shadow: var(--vip-v2-shadow, none); outline: 1px solid var(--vip-v2-card-edge, var(--vip-line)); outline-offset: -1px;
+  font: 600 15px var(--vip-sans); color: var(--vip-ink);
+}
+@media (max-width: 1023.98px) {
+  /* ‹ date › on the left, the live note under it */
+  .vip-rd .vip-period-stepper { flex-direction: column; align-items: stretch; gap: 8px; }
+  .vip-rd .vip-period-stepper .vip-day-stamp { justify-content: center; }
+}
+@media (min-width: 1024px) {
+  /* The switch and the stepper on one line; custom From / To beside the switch. */
+  .vip-rd .vip-stack-s { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+  .vip-rd .vip-seg.vip-seg-outline { width: 470px; flex: 0 0 auto; }
+  .vip-rd .vip-period-stepper { flex: 0 0 auto; width: auto; gap: 14px; }
+  .vip-rd .vip-period-stepper .vip-day-nav { flex: 0 0 auto; }
+  .vip-rd .vip-period-stepper .vip-period-picker { flex: 0 0 auto; min-width: 150px; }
+  .vip-rd .vip-grid-2 { width: 330px; }
+}
+/* The error lines (queues / figures): a soft rust bar, as drawn. */
+.vip-rd > .vip-error {
+  margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--vip-lost-soft); color: var(--vip-lost);
+  font-size: 14px; font-weight: 600;
+}

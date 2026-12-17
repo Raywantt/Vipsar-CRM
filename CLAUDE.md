@@ -1216,6 +1216,7 @@ the hook.
   unchanged (the empty text still says "from Settings"). Not changed: who sees
   whom, the team query, the link to `/employees/:id`. The old `.vip-team-*`
   classes stay: TeamTodayPanel and TeamReport still use them.
+* **Screen 13 — RFQ desk, `RfqDesk.jsx` (`/rfq-desk`, owner only), section 49 (`.vip-rd`, on top of `.vip-e2`'s rows):** calls `useBrandV2Page()`. A phone shows ONE lane at a time behind a three-way switch ("Technical | Estimation | With Lixil", each with a count; the lane cards are hidden with CSS, not unmounted); from 1024px all three sit side by side and the switch goes. Lane hint reads "Nearly late from N working days, late from M". Turnaround and Send-backs are the same `<table>` markup: a table from 1024px, below it each row is a small card (CSS only, `data-label` on each cell, a separate `.vip-rd-go` chevron cell). The four KPI tiles sit in one white card (`.vip-rd-tiles`, reusing `DayKpiStrip`). The date range (`DateRangeSelector` / `PeriodStepper`) is restyled in section 49 **scoped to `.vip-rd`** (pill switch, ‹ › stepper, From/To fields; switch + stepper on one line from 1024px) — Dashboard, BDM Dashboard and Architect Network keep the old look until their own screens are done; when they are, move that block out from under `.vip-rd`. The `DrilldownPanel` popups were NOT redrawn (they get restyled with the Dashboard's Reports tab). Every figure still opens its popup; exec names still link to `/employees/:id`. Check the owner at phone and desktop (other roles can't reach the page).
 * **Follow-ups numbers on v2 Todays:** the Follow-ups tile shows ONE number
   (done), with "N still open" in the line under it, like every other tile
   (owner's pick, option D; exec, BDM, owner, manager, coordinator). Home and
@@ -2234,7 +2235,14 @@ files had each hand-rolled their own identically-broken copy.
   attempted (an employee with no subscribed device is retried next run, never
   silently marked notified), and prunes any subscription a send 404/410s
   against. `due_date`/`due_time` have no timezone, so it treats them as IST
-  explicitly, defaulting to 09:00.
+  explicitly, defaulting to **10:00** (owner's ruling, 2026-12-17). **An
+  overdue reminder nags once a day at that same time of day** (its own
+  `due_time`, else 10:00) — `dueInstantToday()` anchors it to today. It used to
+  compare against the stale due date, so every overdue reminder became eligible
+  on the first cron run after IST midnight and the whole company got a burst of
+  "Nd overdue" pushes at ~12:05 am. **Only reminders are timed; assignment, RFQ
+  and BDM-pool pushes go out the moment their row is written, any hour (owner's
+  ruling) — don't add quiet hours to the notifications drain.**
 * VAPID public half lives in `.env` as `VITE_VAPID_PUBLIC_KEY` (safe
   client-side, that's the point of VAPID); the private half is a Supabase
   Edge Function secret, never committed.

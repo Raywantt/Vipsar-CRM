@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useBrandV2Page } from '../hooks/useBrandV2Page'
 import { usePersistedFilterState } from '../hooks/usePersistedFilterState'
 import { usePeriodOffset } from '../hooks/usePeriodOffset'
 import { useCachedQuery } from '../hooks/useCachedQuery'
@@ -8,6 +9,7 @@ import RfqQueueRow from '../components/RfqQueueRow'
 import ShowMoreRows from '../components/ShowMoreRows'
 import { DayKpiStrip } from '../components/DayReviewHeader'
 import DrilldownPanel from '../components/DrilldownPanel'
+import { LaIcon } from '../components/LogActivityIcons'
 import { buildRfqPanel } from '../lib/rfqDeskPanels'
 import { useProductMap } from '../hooks/useProductMap'
 import { fetchRfqDeskLive, fetchRfqDeskPeriod } from '../lib/rfqQueries'
@@ -43,6 +45,13 @@ import { errorMessage } from '../lib/errorMessage'
 // ruling, 2026-10-06 — rfqDeskPanels.js): the strip tiles, each turnaround
 // row, each send-back row, and the cards' "Details ›". The lanes don't — a
 // lane already is its list.
+//
+// Brand v2 (screen 13, 2026-12; canvas "RFQ desk · phone 1 / 2" and "desktop",
+// wrapper .vip-rd on top of .vip-e2's rows). A phone shows ONE lane at a time
+// behind a three-way switch (the lane cards are hidden with CSS, not unmounted,
+// so each keeps its own "+N more"); from 1024px all three sit side by side and
+// the switch goes. The two tables are one set of <table> markup: from 1024px a
+// table, below it each row is a small card (CSS only, data-label on each cell).
 
 const STORAGE_KEY = 'vip-filters:rfq-desk'
 const LANE_ROWS = 5
@@ -62,24 +71,32 @@ function shortDay(value) {
 // different clocks side by side.
 function laneHint(status) {
   const limits = RFQ_WAIT_LIMITS[status]
-  return limits ? `amber ${limits.warn} · red ${limits.late} working days` : null
+  return limits ? `Nearly late from ${limits.warn} working ${limits.warn === 1 ? 'day' : 'days'}, late from ${limits.late}` : null
 }
 
-function Lane({ lane, rows, loading }) {
+// The phone's lane switch says "Technical", the card itself "Technical check".
+const TAB_LABEL = { 'Technical check': 'Technical' }
+
+function Lane({ lane, rows, loading, active }) {
   const [shown, setShown] = useState(LANE_ROWS)
   return (
-    <section className="vip-card vip-rfqdesk-lane" aria-labelledby={`vip-rfqdesk-lane-${lane.key}`}>
-      <div className="vip-card-head">
-        <h2 id={`vip-rfqdesk-lane-${lane.key}`} className="vip-card-title">
-          {lane.title}
-        </h2>
-        {!loading && <span className="vip-rfq-count">{rows.length}</span>}
+    <section
+      className={`vip-t2-card vip-rd-lane${active ? '' : ' vip-rd-lane-off'}`}
+      aria-labelledby={`vip-rfqdesk-lane-${lane.key}`}
+    >
+      <div className="vip-t2-card-head vip-rd-lane-head">
+        <div className="vip-t2-card-title-wrap">
+          <h2 id={`vip-rfqdesk-lane-${lane.key}`} className="vip-t2-card-title">
+            {lane.title}
+          </h2>
+          {!loading && <span className="vip-t2-count">{rows.length}</span>}
+        </div>
       </div>
-      <p className="vip-rfqdesk-hint">{laneHint(lane.key)}</p>
+      <p className="vip-rd-hint">{laneHint(lane.key)}</p>
       {loading ? (
-        <p className="vip-empty">Loading…</p>
+        <p className="vip-empty vip-rd-empty">Loading…</p>
       ) : rows.length === 0 ? (
-        <p className="vip-empty">Nothing waiting.</p>
+        <p className="vip-empty vip-rd-empty">Nothing waiting.</p>
       ) : (
         <div className="vip-rfq-rows">
           {rows.slice(0, shown).map((rfq) => (
@@ -105,7 +122,7 @@ function WaitingOnExec({ rows, loading }) {
   const [open, setOpen] = useState(false)
   const count = rows.length
   return (
-    <section className="vip-card vip-rfqdesk-sentback">
+    <section className="vip-t2-card vip-rfqdesk-sentback">
       <button
         type="button"
         className="vip-rfqdesk-sentback-btn"
@@ -132,23 +149,26 @@ function WaitingOnExec({ rows, loading }) {
 
 function TurnaroundCard({ steps, rangeLabel, onOpen }) {
   return (
-    <section className="vip-card" aria-labelledby="vip-rfqdesk-turn">
-      <div className="vip-card-head">
-        <h2 id="vip-rfqdesk-turn" className="vip-card-title">
+    <section className="vip-t2-card" aria-labelledby="vip-rfqdesk-turn">
+      <div className="vip-t2-card-head">
+        <h2 id="vip-rfqdesk-turn" className="vip-t2-card-title">
           Turnaround
         </h2>
       </div>
-      <p className="vip-rfqdesk-hint">
+      <p className="vip-rd-hint">
         Steps finished {rangeLabel}. Working time — Sundays don't count; under a day reads in hours.
       </p>
       <div className="vip-rfqdesk-table-wrap">
-        <table className="vip-rfqdesk-table">
+        <table className="vip-rfqdesk-table vip-rd-table vip-rd-table-turn">
           <thead>
             <tr>
               <th scope="col">Step</th>
               <th scope="col">Typical</th>
               <th scope="col">Slowest 1 in 10</th>
               <th scope="col">RFQs</th>
+              <th scope="col" className="vip-rd-go-col">
+                <span className="vip-sr-only">Open</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -160,13 +180,16 @@ function TurnaroundCard({ steps, rangeLabel, onOpen }) {
               >
                 <th scope="row">
                   <button type="button" className="vip-rfqdesk-rowbtn" onClick={(e) => { e.stopPropagation(); onOpen(`turnaround:${s.key}`) }}>
-                    {s.label} ›
+                    {s.label}
                   </button>
                   <span className="vip-rfqdesk-sub">{s.span}</span>
                 </th>
-                <td>{turnaroundLabel(s.medianMs)}</td>
-                <td>{turnaroundLabel(s.slowMs)}</td>
-                <td>{s.count}</td>
+                <td data-label="Typical">{turnaroundLabel(s.medianMs)}</td>
+                <td data-label="Slowest 1 in 10">{turnaroundLabel(s.slowMs)}</td>
+                <td data-label="RFQs">{s.count}</td>
+                <td className="vip-rd-go" aria-hidden="true">
+                  <LaIcon name="chev" size={16} />
+                </td>
               </tr>
             ))}
           </tbody>
@@ -178,25 +201,25 @@ function TurnaroundCard({ steps, rangeLabel, onOpen }) {
 
 function SendBacksCard({ rows, rangeLabel, onOpen }) {
   return (
-    <section className="vip-card" aria-labelledby="vip-rfqdesk-sb">
-      <div className="vip-card-head">
-        <h2 id="vip-rfqdesk-sb" className="vip-card-title">
+    <section className="vip-t2-card" aria-labelledby="vip-rfqdesk-sb">
+      <div className="vip-t2-card-head">
+        <h2 id="vip-rfqdesk-sb" className="vip-t2-card-title">
           Send-backs by exec
         </h2>
         {rows.length > 0 && (
-          <button type="button" className="vip-dd-open-link" onClick={() => onOpen('sentBack', { step: 'sent_back' })}>
+          <button type="button" className="vip-t2-link vip-rd-link" onClick={() => onOpen('sentBack', { step: 'sent_back' })}>
             Details ›
           </button>
         )}
       </div>
-      <p className="vip-rfqdesk-hint">
+      <p className="vip-rd-hint">
         Of the RFQs each exec raised {rangeLabel}. One still with the desk may yet be sent back.
       </p>
       {rows.length === 0 ? (
-        <p className="vip-empty">No RFQs raised {rangeLabel}.</p>
+        <p className="vip-empty vip-rd-empty">No RFQs raised {rangeLabel}.</p>
       ) : (
         <div className="vip-rfqdesk-table-wrap">
-          <table className="vip-rfqdesk-table">
+          <table className="vip-rfqdesk-table vip-rd-table vip-rd-table-sb">
             <thead>
               <tr>
                 <th scope="col">Exec</th>
@@ -208,6 +231,9 @@ function SendBacksCard({ rows, rangeLabel, onOpen }) {
                   Estimation
                 </th>
                 <th scope="col">Share</th>
+                <th scope="col" className="vip-rd-go-col">
+                  <span className="vip-sr-only">Open</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -226,18 +252,21 @@ function SendBacksCard({ rows, rangeLabel, onOpen }) {
                       r.name
                     )}
                   </th>
-                  <td>{r.raised}</td>
-                  <td>{r.technical || '—'}</td>
-                  <td>{r.estimation || '—'}</td>
-                  <td>
+                  <td data-label="Raised">{r.raised}</td>
+                  <td data-label="Technical">{r.technical || '—'}</td>
+                  <td data-label="Estimation">{r.estimation || '—'}</td>
+                  <td className="vip-rd-share">
                     <button
                       type="button"
                       className="vip-rfqdesk-rowbtn"
                       aria-label={`${r.name}'s RFQs`}
                       onClick={(e) => { e.stopPropagation(); onOpen('raised', { exec: r.id != null ? String(r.id) : '' }) }}
                     >
-                      {shareLabel(r.sentBack, r.raised)} ›
+                      {shareLabel(r.sentBack, r.raised)}
                     </button>
+                  </td>
+                  <td className="vip-rd-go" aria-hidden="true">
+                    <LaIcon name="chev" size={16} />
                   </td>
                 </tr>
               ))}
@@ -254,26 +283,26 @@ function BouncedCard({ bounced, rangeLabel, onOpen }) {
   const [shown, setShown] = useState(5)
   const { list, approved } = bounced
   return (
-    <section className="vip-card" aria-labelledby="vip-rfqdesk-bounce">
-      <div className="vip-card-head">
-        <h2 id="vip-rfqdesk-bounce" className="vip-card-title">
+    <section className="vip-t2-card" aria-labelledby="vip-rfqdesk-bounce">
+      <div className="vip-t2-card-head">
+        <h2 id="vip-rfqdesk-bounce" className="vip-t2-card-title">
           Sent back after approval
         </h2>
         <span className="vip-rfqdesk-head-end">
-          <span className={list.length ? 'vip-rfq-count vip-rfqdesk-count-warn' : 'vip-rfq-count'}>{list.length}</span>
+          <span className={list.length ? 'vip-t2-count vip-rd-count-warn' : 'vip-t2-count vip-rd-count-quiet'}>{list.length}</span>
           {list.length > 0 && (
-            <button type="button" className="vip-dd-open-link" onClick={() => onOpen('bounced')}>
+            <button type="button" className="vip-t2-link vip-rd-link" onClick={() => onOpen('bounced')}>
               Details ›
             </button>
           )}
         </span>
       </div>
-      <p className="vip-rfqdesk-hint">
+      <p className="vip-rd-hint">
         Approved at the technical check, then sent back by estimation — {list.length} of {approved} approved{' '}
         {rangeLabel}.
       </p>
       {list.length === 0 ? (
-        <p className="vip-empty">None {rangeLabel}.</p>
+        <p className="vip-empty vip-rd-empty">None {rangeLabel}.</p>
       ) : (
         <div className="vip-rfq-rows">
           {list.slice(0, shown).map((r) => (
@@ -310,18 +339,18 @@ function PriceRevisionsCard({ summary, rangeLabel, onOpen }) {
     ['Withdrawn', summary.withdrawn],
   ]
   return (
-    <section className="vip-card" aria-labelledby="vip-rfqdesk-pr">
-      <div className="vip-card-head">
-        <h2 id="vip-rfqdesk-pr" className="vip-card-title">
+    <section className="vip-t2-card" aria-labelledby="vip-rfqdesk-pr">
+      <div className="vip-t2-card-head">
+        <h2 id="vip-rfqdesk-pr" className="vip-t2-card-title">
           Price revisions
         </h2>
         {summary.started > 0 && (
-          <button type="button" className="vip-dd-open-link" onClick={() => onOpen('priceRevisions')}>
+          <button type="button" className="vip-t2-link vip-rd-link" onClick={() => onOpen('priceRevisions')}>
             Details ›
           </button>
         )}
       </div>
-      <p className="vip-rfqdesk-hint">Re-quotes started when Lixil changed its prices, {rangeLabel}, and where each is now.</p>
+      <p className="vip-rd-hint">Re-quotes started when Lixil changed its prices, {rangeLabel}, and where each is now.</p>
       <div className="vip-rfqdesk-kv">
         {rows.map(([label, value]) => (
           <div key={label} className="vip-rfqdesk-kv-row">
@@ -335,7 +364,9 @@ function PriceRevisionsCard({ summary, rangeLabel, onOpen }) {
 }
 
 function RfqDesk() {
+  useBrandV2Page()
   const [panel, setPanel] = useState(null)
+  const [laneTab, setLaneTab] = useState(RFQ_LANES[0].key) // phone only: which lane shows
   const productMap = useProductMap()
 
   // ---- Right now ----
@@ -421,7 +452,7 @@ function RfqDesk() {
     : null
 
   return (
-    <div className="vip-wide vip-stack">
+    <div className="vip-wide vip-t2 vip-e2 vip-rd">
       <DrilldownPanel panel={panel} onClose={() => setPanel(null)} />
       <div className="vip-report-section">Right now</div>
       {liveError && (
@@ -429,9 +460,23 @@ function RfqDesk() {
           Couldn't load the queues: {liveError}
         </p>
       )}
+      <div className="vip-seg vip-e2-seg vip-rd-tabs" role="group" aria-label="Show lane">
+        {RFQ_LANES.map((lane) => (
+          <button
+            key={lane.key}
+            type="button"
+            className={`vip-seg-btn${laneTab === lane.key ? ' vip-active' : ''}`}
+            aria-pressed={laneTab === lane.key}
+            onClick={() => setLaneTab(lane.key)}
+          >
+            {TAB_LABEL[lane.title] ?? lane.title}
+            <span className="vip-t2-count">{liveLoading ? '…' : (lanes[lane.key] ?? []).length}</span>
+          </button>
+        ))}
+      </div>
       <div className="vip-rfqdesk-lanes">
         {RFQ_LANES.map((lane) => (
-          <Lane key={lane.key} lane={lane} rows={lanes[lane.key] ?? []} loading={liveLoading} />
+          <Lane key={lane.key} lane={lane} rows={lanes[lane.key] ?? []} loading={liveLoading} active={laneTab === lane.key} />
         ))}
       </div>
       <WaitingOnExec rows={waiting} loading={liveLoading} />
@@ -458,8 +503,12 @@ function RfqDesk() {
         <p className="vip-empty">Loading…</p>
       ) : (
         <>
-          <DayKpiStrip kpis={kpis} />
-          <div className="vip-report-grid">
+          <section className="vip-t2-card vip-t2-hero vip-rd-tiles" aria-label="Over the period, in numbers">
+            <div className="vip-t2-hero-done">
+              <DayKpiStrip kpis={kpis} />
+            </div>
+          </section>
+          <div className="vip-report-grid vip-rd-grid">
             <TurnaroundCard steps={figures.steps} rangeLabel={rangeLabel} onOpen={openPanel} />
             <SendBacksCard rows={figures.sendBacks} rangeLabel={rangeLabel} onOpen={openPanel} />
             <BouncedCard bounced={figures.bounced} rangeLabel={rangeLabel} onOpen={openPanel} />
