@@ -68,6 +68,20 @@ const ASSIGNMENT_BATCH_LIMIT = 50
 // not, for three weeks. Follow-up reminders were unaffected (separate drain).
 const ASSIGNMENT_MAX_AGE_HOURS = 48
 
+// QUIET HOURS (owner's ruling, 2026-12-17): 11 pm to 8 am IST. During this
+// window the alert drain (assignments, RFQ desk, BDM updates, pool nudges)
+// sends nothing; the rows simply stay unsent and go out on the first run after
+// the window ends. A night's wait is far inside ASSIGNMENT_MAX_AGE_HOURS, so
+// nothing is lost to expiry. Follow-up REMINDERS are not held: each has its own
+// time (default 10:00) and the person chose it.
+const QUIET_START_HOUR = 23
+const QUIET_END_HOUR = 8
+
+function isQuietHours(now) {
+  const hour = new Date(now.getTime() + IST_OFFSET_MS).getUTCHours()
+  return hour >= QUIET_START_HOUR || hour < QUIET_END_HOUR
+}
+
 // PostgREST caps any single response at max-rows (1,000 on this project,
 // same limit CLAUDE.md's "Querying Supabase" section documents for the app
 // itself) whether or not a .limit() was asked for — silently, with no error
@@ -743,7 +757,12 @@ Deno.serve(async (req) => {
   // instant call after a save is no reason to look for day-old pool leads.
   // Queued BEFORE the drain, so its pushes go out in this same run.
   if (only === null) results.poolNudges = await queuePoolNudges(supabase, now)
-  if (only !== 'followups') results.assignments = await drainAssignments(supabase, now)
+  // Held overnight, not dropped: the rows stay unsent and the first run after
+  // 8 am IST delivers them. The browser's instant call after a reassignment
+  // lands here too, so a lead assigned at 11:30 pm waits until morning.
+  if (only !== 'followups') {
+    results.assignments = isQuietHours(now) ? { sent: 0, processed: 0, held: 'quiet-hours' } : await drainAssignments(supabase, now)
+  }
 
   const sent = (results.followUps?.sent ?? 0) + (results.assignments?.sent ?? 0)
   const processed = (results.followUps?.processed ?? 0) + (results.assignments?.processed ?? 0)

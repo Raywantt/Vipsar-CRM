@@ -2240,9 +2240,15 @@ files had each hand-rolled their own identically-broken copy.
   `due_time`, else 10:00) — `dueInstantToday()` anchors it to today. It used to
   compare against the stale due date, so every overdue reminder became eligible
   on the first cron run after IST midnight and the whole company got a burst of
-  "Nd overdue" pushes at ~12:05 am. **Only reminders are timed; assignment, RFQ
-  and BDM-pool pushes go out the moment their row is written, any hour (owner's
-  ruling) — don't add quiet hours to the notifications drain.**
+  "Nd overdue" pushes at ~12:05 am. **Reminders are timed (their own time, else
+  10:00). Assignment, RFQ, BDM and pool pushes go out the moment their row is
+  written EXCEPT during quiet hours, 11 pm – 8 am IST (owner's ruling,
+  2026-12-17; first said "any hour", then asked for quiet hours after the
+  midnight pushes).** `isQuietHours()` gates the whole `drainAssignments` call, so
+  the browser's instant call after a reassignment is held too; the rows stay
+  unsent and the first run after 8 am delivers them (a night's wait is far inside
+  the 48-hour expiry). **Reminders are NOT held** — they carry a time the person
+  chose. Tune `QUIET_START_HOUR` / `QUIET_END_HOUR` in the function.
 * **⚠️ A row nobody can deliver must never sit in the oldest-first batch
   (outage, 2026-11-26 → 2026-12-17).** `drainAssignments` takes the 50 oldest
   unsent `notifications`, and a row for someone with no subscribed phone is left
