@@ -556,5 +556,6 @@ owner judges the team on are quietly editable.
 2. **Documenting the Edge Function's schedule and secrets** so push is reproducible
    from source (§6.6). Out of scope for this feature, but it's how push silently
    dies in a rebuild.
-3. **Reminder time-of-day.** `due_time` is optional and defaults to 09:00 IST.
-   Nobody has asked to change it; noted so it's a decision rather than an accident.
+3. **Reminder time-of-day.** `due_time` is optional and defaults to **10:00 IST** (changed from 09:00 on
+   2026-12-17 at the owner's word). An overdue reminder repeats daily at that same time
+   of day, not at midnight.

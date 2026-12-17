@@ -2243,6 +2243,27 @@ files had each hand-rolled their own identically-broken copy.
   "Nd overdue" pushes at ~12:05 am. **Only reminders are timed; assignment, RFQ
   and BDM-pool pushes go out the moment their row is written, any hour (owner's
   ruling) — don't add quiet hours to the notifications drain.**
+* **⚠️ A row nobody can deliver must never sit in the oldest-first batch
+  (outage, 2026-11-26 → 2026-12-17).** `drainAssignments` takes the 50 oldest
+  unsent `notifications`, and a row for someone with no subscribed phone is left
+  unsent on purpose. Four people (Vishal Kumar, Raghav Gupta, Vipul Sharma,
+  Aanchal Tripathi) never subscribed, their rows reached 50, and from then on no
+  assignment / RFQ / BDM / pool push reached ANYONE — Harjot had 49 unsent
+  `rfq_new`, Harpreet 30 `rfq_approved`, both with a phone. Reminders ran on
+  their own drain and were fine. Fixed in the function: rows older than
+  `ASSIGNMENT_MAX_AGE_HOURS` (48) are stamped handled without a push, and the
+  fetch is restricted to employees who have a `push_subscriptions` row. **A new
+  notification drain must do both**, and the in-app card (reads `seen_at`, not
+  `notified_at`) is what keeps an expired or undeliverable one visible.
+  Pushes now go out `urgency: 'high'`, and a failure other than 404/410 is
+  logged (`push failed: employee …, status …`) — check the function's logs
+  before guessing why someone missed one.
+  **Not done:** re-saving a phone's subscription when the app opens (a phone
+  whose push address changed stays unreachable until its owner toggles
+  Notifications in Profile), and unsubscribing on logout (a shared phone keeps
+  its previous owner's subscription). Both touch `push_subscriptions` RLS, which
+  is own-row with no owner exception, so a naive upsert onto another person's
+  row would fail — design it before building it.
 * VAPID public half lives in `.env` as `VITE_VAPID_PUBLIC_KEY` (safe
   client-side, that's the point of VAPID); the private half is a Supabase
   Edge Function secret, never committed.

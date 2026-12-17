@@ -41,10 +41,11 @@ webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey)
 // due_date/due_time have no timezone (same as every other date column in
 // this schema) — VIPSAR is an India-based dealership (the app's own date
 // formatting is en-IN throughout), so due instants are computed as IST
-// (UTC+5:30) explicitly. A follow-up with no due_time defaults to 09:00 IST.
+// (UTC+5:30) explicitly. A follow-up with no due_time defaults to 10:00 IST
+// (owner's ruling, 2026-12-17 — was 09:00).
 const IST_OFFSET = '+05:30'
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000
-const DEFAULT_DUE_TIME = '09:00:00'
+const DEFAULT_DUE_TIME = '10:00:00'
 
 // One run never sends more than this many assignment pushes. A bulk
 // reassignment done without SET LOCAL app.skip_assignment_notifications
@@ -52,6 +53,20 @@ const DEFAULT_DUE_TIME = '09:00:00'
 // burst; the cap turns that into a slow trickle somebody can notice and
 // stop, rather than a phone that will not stop buzzing.
 const ASSIGNMENT_BATCH_LIMIT = 50
+
+// A notification still unsent after this long is stamped as handled WITHOUT a
+// push (2026-12-17). "You were assigned a lead" arriving days late is worse
+// than not arriving — the in-app card on Today still shows it, because that
+// reads the row and ignores notified_at.
+//
+// ⚠️ This and the reachable-employees filter in drainAssignments exist because
+// of a real outage: the drain takes the 50 OLDEST unsent rows, and a row for
+// someone with no subscribed phone is deliberately left unsent so it retries
+// once they subscribe. Four people never subscribed, their rows piled up at
+// the front, and from 2026-11-26 the oldest 50 were ALL rows nobody could
+// deliver — so no assignment, RFQ, BDM or pool push reached anyone, devices or
+// not, for three weeks. Follow-up reminders were unaffected (separate drain).
+const ASSIGNMENT_MAX_AGE_HOURS = 48
 
 // PostgREST caps any single response at max-rows (1,000 on this project,
 // same limit CLAUDE.md's "Querying Supabase" section documents for the app
@@ -143,10 +158,27 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
-function isDue(followUp, now) {
+// When a reminder should buzz TODAY. A reminder due today or later buzzes at
+// its own due_time (default 10:00 IST). One already past its date buzzes at
+// that same time of day, TODAY — not at the stale date's instant.
+//
+// ⚠️ That second half is the 2026-12-17 midnight fix. alreadyNotifiedToday()
+// flips at IST midnight, and an overdue reminder's real due instant is long
+// past, so the old `dueInstant <= now` made every overdue reminder in the
+// company eligible on the first cron run after 00:00 IST — a burst of "Nd
+// overdue" pushes in the middle of the night, where the comment said "every
+// morning". Anchoring the overdue case to today's due time is what makes the
+// daily nag land at 10:00 (or the person's own time) instead.
+function dueInstantToday(followUp, now) {
   const timePart = followUp.due_time ?? DEFAULT_DUE_TIME
-  const dueInstant = new Date(`${followUp.due_date}T${timePart}${IST_OFFSET}`)
-  return dueInstant <= now
+  const today = istToday(now)
+  // due_date is a DATE column, so 'YYYY-MM-DD' strings compare as dates.
+  const day = followUp.due_date < today ? today : followUp.due_date
+  return new Date(`${day}T${timePart}${IST_OFFSET}`)
+}
+
+function isDue(followUp, now) {
+  return dueInstantToday(followUp, now) <= now
 }
 
 // Today's date in IST as YYYY-MM-DD. Used both to bound the fetch and to
@@ -193,6 +225,22 @@ async function fetchSubscriptionsFor(supabase, employeeIds) {
   return groupSubscriptions(data)
 }
 
+// 'high' asks the push service to deliver at once. At the default ('normal')
+// an Android phone in battery-saving (Doze) mode may hold the message for a
+// long time — the opposite of a lead-assigned alert.
+const PUSH_OPTIONS = { urgency: 'high' }
+
+// The push service's host only (fcm.googleapis.com, web.push.apple.com …) —
+// enough to tell Android from iPhone in the logs without writing a device's
+// private endpoint URL into them.
+function endpointHost(endpoint) {
+  try {
+    return new URL(endpoint).host
+  } catch {
+    return 'unknown-host'
+  }
+}
+
 // Returns how many devices accepted the push (0 = nothing went out, which is
 // what the caller tests before stamping notified_at). Dead endpoints
 // (404/410) are collected into deadEndpoints for the caller to prune.
@@ -200,7 +248,11 @@ async function pushToDevices(subscriptions, payload, deadEndpoints) {
   let sent = 0
   for (const sub of subscriptions) {
     try {
-      await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload)
+      await webpush.sendNotification(
+        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+        payload,
+        PUSH_OPTIONS
+      )
       sent++
     } catch (err) {
       // 404/410 = the subscription is dead (browser data cleared, device
@@ -208,6 +260,14 @@ async function pushToDevices(subscriptions, payload, deadEndpoints) {
       // wasting a request on it.
       if (err?.statusCode === 404 || err?.statusCode === 410) {
         deadEndpoints.push(sub.endpoint)
+      } else {
+        // Every other failure used to vanish without a trace (a rejected key,
+        // a rate limit, the push service down), so "X never got it" could not
+        // be investigated. Now it is in the function's logs.
+        const reason = String(err?.body ?? err?.message ?? err).slice(0, 200)
+        console.error(
+          `push failed: employee ${sub.employee_id}, status ${err?.statusCode ?? 'none'}, ${endpointHost(sub.endpoint)}, ${reason}`
+        )
       }
     }
   }
@@ -541,7 +601,35 @@ function utcStamp(value) {
   return new Date(/(?:Z|[+-]\d{2}:?\d{2})$/.test(s) ? s : `${s.replace(' ', 'T')}Z`)
 }
 
-async function drainAssignments(supabase) {
+async function drainAssignments(supabase, now) {
+  const kinds = [...ASSIGNMENT_KINDS, ...RFQ_KINDS]
+
+  // 1. Expire the stale ones (see ASSIGNMENT_MAX_AGE_HOURS). notified_at, not a
+  //    new column, because that is what already means "the push side is done
+  //    with this row" — the RFQ pre-launch rows below are stamped the same way.
+  //    created_at is a naive UTC TIMESTAMP, so an ISO string compares correctly
+  //    (queuePoolNudges does the same).
+  const expireBefore = new Date(now.getTime() - ASSIGNMENT_MAX_AGE_HOURS * 60 * 60 * 1000)
+  const { error: expireError } = await supabase
+    .from('notifications')
+    .update({ notified_at: now.toISOString() })
+    .in('kind', kinds)
+    .is('notified_at', null)
+    .lt('created_at', expireBefore.toISOString())
+  // Not fatal: the fetch below still runs, it just may meet old rows.
+  if (expireError) console.error(`expiring old notifications failed: ${expireError.message}`)
+
+  // 2. Only look at people who have a phone to push to. A row for anyone else
+  //    cannot be delivered, and leaving it in the oldest-first batch is exactly
+  //    how the queue jammed. Their rows stay unsent (still retried the moment
+  //    they subscribe, within the 48 hours) and simply aren't fetched.
+  //    push_subscriptions is a handful of rows per employee, far under the
+  //    1,000-row cap.
+  const { data: subscribed, error: subscribedError } = await supabase.from('push_subscriptions').select('employee_id')
+  if (subscribedError) return { sent: 0, processed: 0, error: subscribedError.message }
+  const reachableIds = [...new Set((subscribed ?? []).map((s) => s.employee_id))]
+  if (!reachableIds.length) return { sent: 0, processed: 0 }
+
   const { data: pending, error: fetchError } = await supabase
     .from('notifications')
     .select(
@@ -549,7 +637,8 @@ async function drainAssignments(supabase) {
         'leads(id, owner_employee_id, order_value, parties!party_id(name), sites(nickname, locality), owner:employees!owner_employee_id(name)), ' +
         'rfqs(kind, revision, window_count, segments, sent_back_from, send_back_note, quote_value, quote_ref, raised_by:employees!raised_by_employee_id(name))'
     )
-    .in('kind', [...ASSIGNMENT_KINDS, ...RFQ_KINDS])
+    .in('kind', kinds)
+    .in('employee_id', reachableIds)
     .is('notified_at', null)
     .order('created_at', { ascending: true })
     .limit(ASSIGNMENT_BATCH_LIMIT)
@@ -654,7 +743,7 @@ Deno.serve(async (req) => {
   // instant call after a save is no reason to look for day-old pool leads.
   // Queued BEFORE the drain, so its pushes go out in this same run.
   if (only === null) results.poolNudges = await queuePoolNudges(supabase, now)
-  if (only !== 'followups') results.assignments = await drainAssignments(supabase)
+  if (only !== 'followups') results.assignments = await drainAssignments(supabase, now)
 
   const sent = (results.followUps?.sent ?? 0) + (results.assignments?.sent ?? 0)
   const processed = (results.followUps?.processed ?? 0) + (results.assignments?.processed ?? 0)
