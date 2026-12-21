@@ -4718,15 +4718,14 @@ removing your own login.
 * **`migration_post_sales_step3.sql`** (2026-12-21, **run and verified live
   the same day** — `verify_post_sales_step3.sql` T01–T17 all PASS, 0 FAIL, as
   real test sessions; it runs BEFORE the app deploy, and keeps every column the
-  previous build reads) — visit outcomes on `order_visits` (numbered, one
+  previous build reads. App pushed and `send-followup-reminders` redeployed the
+  same day) — visit outcomes on `order_visits` (numbered, one
   planned per order), `order_record_visit()` / `order_set_next_visit()`, a
   re-created `coordinator_orders()` with visit facts, and `bdm_order_lead()` +
   one `orders` SELECT policy for the BDM-deals coordinator (P27). **Re-running
   `migration_post_sales_step2.sql` puts the old `coordinator_orders()` back —
   re-run this file after it.** Check with `Schema/verify_post_sales_step3.sql`
-  (rolls itself back; needs the test exec, coordinator and BDM logins). Still
-  to do with the deploy: redeploy `send-followup-reminders` (the documents
-  alert now opens the lead).
+  (rolls itself back; needs the test exec, coordinator and BDM logins).
 
 * **`migration_post_sales_step2.sql`** (2026-12-21, **run and verified live
   the same day** — `verify_post_sales_step2.sql` T01–T19 all PASS, 0 FAIL, as

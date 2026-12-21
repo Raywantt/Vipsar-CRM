@@ -9,7 +9,7 @@ measurement) are designed below (§6) from the team's visit workbook. Step 2
 (documents + the first visit) is LIVE in the app, 2026-12-21 — migration run
 and verified (19/19), Edge Function redeployed (§6). Step 3 (the visit log and
 the whole journey on the lead page) is BUILT, 2026-12-21; migration run and
-verified (17/17), app not yet deployed (§6).** The owner explains the process step by step; this file collects
+verified (17/17), app pushed and the Edge Function redeployed (§6).** The owner explains the process step by step; this file collects
 the rulings.
 
 Seaform is out of scope: every piece here is switched off for it in
