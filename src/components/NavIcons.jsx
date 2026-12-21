@@ -123,18 +123,6 @@ export function IconOrders({ className = 'vip-nav-icon', ...rest }) {
   )
 }
 
-// Won orders (coordinator, owner — post-sales Step 2): a clipboard with a tick,
-// the documents collected before the first site visit.
-export function IconWonOrders({ className = 'vip-nav-icon', ...rest }) {
-  return (
-    <svg {...baseProps(className)} {...rest}>
-      <path d="M7 3.5H5.5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-12a1 1 0 0 0-1-1H13" />
-      <path d="M7.5 2.5h5v2.5h-5Z" />
-      <path d="m7.3 11 1.9 1.9 3.6-3.8" />
-    </svg>
-  )
-}
-
 // Booked orders (Estimation Executive, owner) — a box with a tick: an order
 // confirmed by its booking amount.
 export function IconBooked({ className = 'vip-nav-icon', ...rest }) {

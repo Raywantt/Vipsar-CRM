@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useBrandV2Page } from '../hooks/useBrandV2Page'
 import { useCachedQuery } from '../hooks/useCachedQuery'
-import { DayKpiStrip } from '../components/DayReviewHeader'
+import { DayKpiStrip } from './DayReviewHeader'
 import { fetchCoordinatorOrders } from '../lib/orderQueries'
 import {
   ORDER_DOCUMENTS,
@@ -20,8 +19,8 @@ import { errorMessage } from '../lib/errorMessage'
 import { invalidateAllQueries } from '../lib/queryCache'
 import { territoryLabel } from '../lib/territoryOptions'
 
-// Won orders (POST-SALES.md §6) — the sales coordinator's and the owner's
-// organiser of won deals. A first draft by Claude Code; Claude Design will
+// Orders (/orders) for the owner and the sales coordinators (POST-SALES.md §6)
+// — the organiser of won deals. A first draft by Claude Code; Claude Design will
 // redraw it.
 //
 // One read (coordinator_orders(): the orders the caller handles, P9) makes four
@@ -94,8 +93,7 @@ function RowMeta({ order, list }) {
   return <span className="vip-wo-visitline vip-wo-status-ok">Everything's in — set the visit</span>
 }
 
-function WonOrders() {
-  useBrandV2Page()
+function OrderStages() {
   const [phoneList, setPhoneList] = useState('waiting')
 
   const query = useCachedQuery(['orders', 'coordinator'], fetchCoordinatorOrders)
@@ -198,4 +196,4 @@ function WonOrders() {
   )
 }
 
-export default WonOrders
+export default OrderStages

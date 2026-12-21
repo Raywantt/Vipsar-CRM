@@ -161,8 +161,9 @@ export function canSeeRfqDesk(role) {
 //   canCorrectBooking  — change a token already recorded
 //                        (order_correct_booking): owners only (P13)
 //   canSeeOrders       — the accountant's orders list (accountant_orders())
-//   canSeeBookedOrders — the Estimation Executive's Booked orders list (P6);
-//                        the owner too, who sees every order
+//   canSeeBookedOrders — the Estimation Executive's Booked orders list (P6).
+//                        Not the owner, whose Orders page already lists the
+//                        booked deals (owner's ruling, 2026-12-21)
 export function isAccountant(role) {
   return role === ROLES.ACCOUNTANT
 }
@@ -180,7 +181,7 @@ export function canSeeOrders(role) {
 }
 
 export function canSeeBookedOrders(role) {
-  return CONFIG.postSales === true && (role === ROLES.ESTIMATION_EXECUTIVE || role === ROLES.OWNER)
+  return CONFIG.postSales === true && role === ROLES.ESTIMATION_EXECUTIVE
 }
 
 // Post-sales Step 2 (POST-SALES.md §6): the Won orders page — tick the two

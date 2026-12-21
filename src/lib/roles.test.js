@@ -318,7 +318,7 @@ describe('the accountant and post-sales', () => {
     expect(rolesWith(canSeeOrders).sort()).toEqual([ROLES.ACCOUNTANT, ROLES.OWNER].sort())
   })
 
-  it('lists booked orders for the Estimation Executive and an owner (P6)', () => {
-    expect(rolesWith(canSeeBookedOrders).sort()).toEqual([ROLES.ESTIMATION_EXECUTIVE, ROLES.OWNER].sort())
+  it('lists booked orders for the Estimation Executive only (P6)', () => {
+    expect(rolesWith(canSeeBookedOrders)).toEqual([ROLES.ESTIMATION_EXECUTIVE])
   })
 })

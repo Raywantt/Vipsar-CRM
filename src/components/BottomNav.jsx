@@ -25,7 +25,6 @@ import {
   IconArchitect,
   IconBooked,
   IconOrders,
-  IconWonOrders,
   IconBell,
   IconGrid,
   IconHome,
@@ -118,16 +117,11 @@ function BottomNav() {
   // Post-sales (POST-SALES.md). Orders: the owner's link to the accountant's
   // screen — the accountant has no link, that screen IS her Today. Its phone
   // path is a tile on the owner's Dashboard (same function).
-  const showOrdersLink = canSeeOrdersFor(employee?.role) && !isAccountant(employee?.role)
-  // Booked orders: ONE flag. Where it sits follows the bar's shape: for the
-  // Estimation Executive (no sales Dashboard) it is a tab at both widths, her
-  // bar being Today + Booked orders; for the owner it is a side-rail link and
-  // a Dashboard tile, since a phone bar of five has no room (tabRoutes.js's
-  // isTabRoute follows the same split).
+  const showOrdersLink =
+    (canSeeOrdersFor(employee?.role) && !isAccountant(employee?.role)) || canHandleOrdersFor(employee?.role)
+  // Booked orders: the Estimation Executive's tab at both widths, her bar being
+  // Today + Booked orders (tabRoutes.js's isTabRoute follows the same split).
   const canSeeBookedOrders = canSeeBookedOrdersFor(employee?.role)
-  // Won orders (post-sales Step 2): coordinators and owners. A side-rail link;
-  // its phone path is a tile on the Dashboard (same function).
-  const canHandleOrders = canHandleOrdersFor(employee?.role)
   // The sales Dashboard (Reports / All Leads / Follow-ups) and Search. Every
   // sales role has both; the RFQ-desk roles (RFQ-DESK.md) have Search only
   // (Step 2) — taken away again 2026-10-06, so their bar is Today alone. One
@@ -292,12 +286,6 @@ function BottomNav() {
           <NavLink to="/orders" className={extraTabClass} title="Orders">
             <IconOrders />
             <span className="vip-nav-label">Orders</span>
-          </NavLink>
-        )}
-        {canHandleOrders && (
-          <NavLink to="/won-orders" className={extraTabClass} title="Won orders">
-            <IconWonOrders />
-            <span className="vip-nav-label">Won orders</span>
           </NavLink>
         )}
         {canSeeBookedOrders && (

@@ -234,8 +234,8 @@ changes the invoke URL and would silently break the configured cron.
 sales_manager** — `canSeeTeamReport`), `/architects/:id` (every role),
 `/architects` (**BDM only**), `/network`, `/firms/:id`, `/firms/by-name` and
 `/rfq-desk` (**owner only**), `/orders` (**owner + accountant** — `canSeeOrders`)
-`/booked-orders` (**owner + estimation exec** — `canSeeBookedOrders`) and
-`/won-orders` (**owner + sales coordinator** — `canHandleOrders`). There is no
+`/booked-orders` (**estimation exec** — `canSeeBookedOrders`) and
+`/won-orders` (now only a redirect to `/orders`, which **sales coordinators** also open — `canHandleOrders`). There is no
 `/settings` or `/account` route; both merged into `/profile`.
 
 **Every `allowedRoles` is derived from a `roles.js` capability** —
@@ -4262,6 +4262,15 @@ read it and its lead (read-only, the RFQ desk's page). Load-bearing:
     reads "Record ₹25,000"; the date is never typed); a booked one on its facts
     and token, an **owner** also gets **Correct** (same form, pre-filled,
     "Save correction"). Then a success card. Nothing in it links to the lead.
+  - **ONE Orders screen (owner's ruling, 2026-12-21: "three screens with the
+    same data" — don't add a second orders page).** `/orders` for the owner
+    and the coordinators is `OrderStages.jsx` (Waiting · Ready · Site visits ·
+    Ready to measure; rows open the lead) — the former Won orders screen
+    exactly (owner: no booking-amount button, no money figure on it). So the
+    owner has no screen to record or correct a booking amount; don't add one
+    without asking. The accountant's Today is
+    unchanged. There is no Won orders page; the Step 3 text below that names
+    `/won-orders` means this. The bullet that follows is history.
   - **`/orders`** (`canSeeOrders`): the same board for the owner — a side-rail
     link (`showOrdersLink`, hidden for the accountant, whose Today it is) and a
     phone Dashboard tile.
@@ -4269,9 +4278,9 @@ read it and its lead (read-only, the RFQ desk's page). Load-bearing:
     booked order, latest booked first, each row a link to the lead (the desk's
     read-only page). The token is not shown there. **For the Estimation
     Executive it is a tab at both widths** (her bar: Today + Booked orders);
-    for the owner a side-rail link + a Dashboard tile, drilled with a back
-    button — `tabRoutes.js`'s `isTabRoute(pathname, role)` (AppNav and
-    ProtectedRoute now call it instead of `TAB_ROUTES.has`).
+    **the owner has no Booked orders** (removed at their word, 2026-12-21 —
+    their Orders page lists the booked deals). AppNav and ProtectedRoute call
+    `tabRoutes.js`'s `isTabRoute(pathname, role)` instead of `TAB_ROUTES.has`.
   - **Verified 2026-12-21 as the owner** at 375px and 1280px, light and dark:
     the real reads (both empty, switch off) and the layout with sample rows
     held in that tab's memory only (nothing written); the owner's phone bar is

@@ -98,7 +98,6 @@ import {
   canSeeArchitectNetwork as canSeeArchitectNetworkFor,
   canSeeRfqDesk as canSeeRfqDeskFor,
   canSeeOrders as canSeeOrdersFor,
-  canSeeBookedOrders as canSeeBookedOrdersFor,
   canHandleOrders as canHandleOrdersFor,
   canSeeBdmFollowUps,
   canSeeTeamDirectory as canSeeTeamDirectoryFor,
@@ -162,10 +161,9 @@ function Dashboard() {
   // same function (BDM.md Step 6).
   const canSeeArchitectNetwork = canSeeArchitectNetworkFor(employee?.role)
   const canSeeRfqDesk = canSeeRfqDeskFor(employee?.role)
-  // Post-sales (POST-SALES.md): the owner's phone paths to Orders and Booked
-  // orders (their desktop paths are side-rail links reading the same functions).
+  // Post-sales (POST-SALES.md): the owner's phone path to Orders (the desktop
+  // path is a side-rail link reading the same function).
   const canSeeOrders = canSeeOrdersFor(employee?.role)
-  const canSeeBookedOrders = canSeeBookedOrdersFor(employee?.role)
   // Won orders (post-sales Step 2) — the phone path for coordinators and owners.
   const canHandleOrders = canHandleOrdersFor(employee?.role)
   const [searchParams] = useSearchParams()
@@ -1112,29 +1110,11 @@ function Dashboard() {
               <div className="vip-tile-chevron" aria-hidden="true">›</div>
             </Link>
           )}
-          {canSeeOrders && (
+          {(canSeeOrders || canHandleOrders) && (
             <Link to="/orders" className="vip-tile vip-only-mobile" style={{ textDecoration: 'none' }}>
               <div>
                 <div className="vip-tile-label">Orders</div>
-                <div className="vip-tile-desc">Booking amounts for won deals</div>
-              </div>
-              <div className="vip-tile-chevron" aria-hidden="true">›</div>
-            </Link>
-          )}
-          {canHandleOrders && (
-            <Link to="/won-orders" className="vip-tile vip-only-mobile" style={{ textDecoration: 'none' }}>
-              <div>
-                <div className="vip-tile-label">Won orders</div>
                 <div className="vip-tile-desc">Documents and site visits</div>
-              </div>
-              <div className="vip-tile-chevron" aria-hidden="true">›</div>
-            </Link>
-          )}
-          {canSeeBookedOrders && (
-            <Link to="/booked-orders" className="vip-tile vip-only-mobile" style={{ textDecoration: 'none' }}>
-              <div>
-                <div className="vip-tile-label">Booked orders</div>
-                <div className="vip-tile-desc">What estimation sees once the booking amount is in</div>
               </div>
               <div className="vip-tile-chevron" aria-hidden="true">›</div>
             </Link>

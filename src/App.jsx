@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { queryClient, persistOptions } from './lib/queryClient'
 import { AuthProvider } from './contexts/AuthContext'
@@ -28,7 +28,6 @@ import RfqDesk from './pages/RfqDesk'
 import TeamReport from './pages/TeamReport'
 import Orders from './pages/Orders'
 import BookedOrders from './pages/BookedOrders'
-import WonOrders from './pages/WonOrders'
 import {
   canCreateLead,
   canLogActivity,
@@ -242,7 +241,7 @@ function App() {
             element={
               // Post-sales (POST-SALES.md): the accountant's orders screen for
               // the owner. The accountant herself has it as her Today.
-              <ProtectedRoute allowedRoles={rolesWith(canSeeOrders)}>
+              <ProtectedRoute allowedRoles={rolesWith((r) => canSeeOrders(r) || canHandleOrders(r))}>
                 <Orders />
               </ProtectedRoute>
             }
@@ -250,22 +249,14 @@ function App() {
           <Route
             path="/booked-orders"
             element={
-              // Post-sales: the Estimation Executive's Booked orders (and the owner).
+              // Post-sales: the Estimation Executive's Booked orders.
               <ProtectedRoute allowedRoles={rolesWith(canSeeBookedOrders)}>
                 <BookedOrders />
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/won-orders"
-            element={
-              // Post-sales: the coordinator's Won orders — every won deal they
-              // handle, by where it stands (and the owner's).
-              <ProtectedRoute allowedRoles={rolesWith(canHandleOrders)}>
-                <WonOrders />
-              </ProtectedRoute>
-            }
-          />
+          {/* The old Won orders address: now part of Orders. */}
+          <Route path="/won-orders" element={<Navigate to="/orders" replace />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         </ErrorBoundary>

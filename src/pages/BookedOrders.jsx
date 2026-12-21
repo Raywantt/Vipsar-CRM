@@ -11,9 +11,9 @@ import { territoryLabel } from '../lib/territoryOptions'
 
 // Booked orders (/booked-orders) — post-sales Step 1 (POST-SALES.md §4; brief
 // screen 4). The Estimation Executive's own page (owner's pick, 2026-12-21:
-// its own page, with a link in her side rail and her phone bar), also open to
-// the owner. View only for now (P6). A first draft by Claude Code; Claude
-// Design will redraw it.
+// its own page, with a link in her side rail and her phone bar). Not the
+// owner's: their Orders page already lists the booked deals. View only for
+// now (P6). A first draft by Claude Code; Claude Design will redraw it.
 //
 // Every order whose booking amount is recorded, latest booked first. RLS
 // decides the rows (orders_estimation_select: booked, her own test kind) and
