@@ -4279,8 +4279,9 @@ read it and its lead (read-only, the RFQ desk's page). Load-bearing:
   scope, P12/P13/P14, the Estimation Executive's read before and after the
   token). The Edge Function carrying the `order_won` push is deployed
   (2026-12-21). **Not yet exercised:** that push on a real phone, and any screen.
-* **Step 2 — the two documents and the first site visit (built 2026-12-21,
-  NOT yet run or deployed; POST-SALES.md §6, rulings P15–P24).**
+* **Step 2 — the two documents and the first site visit (built, deployed,
+  migration run and verified 2026-12-21; switch still OFF; POST-SALES.md §6,
+  rulings P15–P24).**
   `migration_post_sales_step2.sql`: `orders` gains the two ticks
   (`joinery_details_*`, `design_sheet_*`), `order_visits` (one row per visit;
   Step 2 writes the `initial` one), `site_engineers` (Priyanshu, Vishal, Sunil —
@@ -4318,8 +4319,9 @@ read it and its lead (read-only, the RFQ desk's page). Load-bearing:
     show on Today's `AssignedLeadsCard` (heading becomes "N updates for you").
   - **Verified 2026-12-21** in the browser as the owner (1280px, 375px) with
     sample rows held in the tab's memory only, and the coordinator's rail link +
-    phone tile on 5182. **Not driven:** the migration (not run), a real tick or
-    visit save, the pushes. Office names on the order screens (Step 1's too) now
+    phone tile on 5182; the database half by `verify_post_sales_step2.sql`
+    (T01–T19 PASS). **Not driven:** a real tick or visit save from the screens,
+    the pushes on a real phone. Office names on the order screens (Step 1's too) now
     go through `territoryLabel` — they printed the raw "ludhiana".
 
 ### Data isolation — audited, don't re-litigate
@@ -4687,16 +4689,17 @@ removing your own login.
 
 ### Outstanding migrations
 
-* **`migration_post_sales_step2.sql`** (2026-12-21, **not yet run — run it
-  AFTER the deploy that carries Step 2's app code**, the opposite of the usual
-  order: it takes `booking_amount/_mode/_note` out of the `orders` table grant,
-  and the previous build selects them). Post-sales Step 2 (see Roles →
+* **`migration_post_sales_step2.sql`** (2026-12-21, **run and verified live
+  the same day** — `verify_post_sales_step2.sql` T01–T19 all PASS, 0 FAIL, as
+  real test sessions; it ran AFTER the Step 2 deploy, the opposite of the usual
+  order, because it takes `booking_amount/_mode/_note` out of the `orders`
+  table grant and the previous build selected them). Post-sales Step 2 (see Roles →
   Accountant). Re-creates `orders_from_won()` and `notifications_kind_check` —
   **re-run it straight after any re-run of `migration_post_sales.sql`** (which
   also puts the full table grant back). Check with
   `Schema/verify_post_sales_step2.sql` (rolls itself back; needs the test exec
-  and coordinator logins). Then redeploy `send-followup-reminders` (the two new
-  pushes).
+  and coordinator logins). `send-followup-reminders` redeployed with the two
+  new pushes the same day (an invoke as the owner ran clean).
 
 * **`migration_post_sales.sql`** (2026-12-21, **run and verified live the
   same day** — `verify_post_sales.sql` T01–T21 all PASS, 0 FAIL, as real test

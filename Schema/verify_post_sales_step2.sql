@@ -134,7 +134,9 @@ BEGIN
     v_o.joinery_details_received_by);
 
   PERFORM order_tick_document(v_order, 'joinery_details', true);
+  PERFORM set_config('role', 'none', true);   -- order_events is owner-only: count as admin
   SELECT count(*) INTO v_int FROM order_events WHERE order_id = v_order AND event = 'document_ticked';
+  PERFORM set_config('role', 'authenticated', true);
   lines := lines || format('%s T06 ticking again changes nothing (%s event)', CASE WHEN v_int = 1 THEN 'PASS' ELSE 'FAIL' END, v_int);
 
   v_o := order_tick_document(v_order, 'joinery_details', false);
@@ -170,14 +172,18 @@ BEGIN
   lines := lines || format('%s T10 an engineer not on the list is refused', CASE WHEN v_ok THEN 'PASS' ELSE 'FAIL' END);
 
   v_v := order_set_first_visit(v_order, (now() AT TIME ZONE 'Asia/Kolkata')::date + 3, v_eng);
+  PERFORM set_config('role', 'none', true);   -- notifications are own-row: count as admin
   SELECT count(*) INTO v_int FROM notifications WHERE lead_id = v_lead AND kind = 'order_visit_set' AND employee_id = v_exec_id;
+  PERFORM set_config('role', 'authenticated', true);
   lines := lines || format('%s T11 visit set: initial, planned, exec = lead owner %s, exec alerted (%s)',
     CASE WHEN v_v.kind = 'initial' AND v_v.status = 'planned' AND v_v.sales_exec_id = v_exec_id AND v_int = 1 THEN 'PASS' ELSE 'FAIL' END,
     v_v.sales_exec_id = v_exec_id, v_int);
 
   v_v := order_set_first_visit(v_order, (now() AT TIME ZONE 'Asia/Kolkata')::date + 5, v_eng);
+  PERFORM set_config('role', 'none', true);
   SELECT count(*) INTO v_int FROM order_visits WHERE order_id = v_order;
   SELECT count(*) INTO v_num FROM notifications WHERE lead_id = v_lead AND kind = 'order_visit_set';
+  PERFORM set_config('role', 'authenticated', true);
   lines := lines || format('%s T12 changing the date moves the same visit (%s rows) and alerts again (%s)',
     CASE WHEN v_int = 1 AND v_num = 2 AND v_v.changed_by = v_sc_id THEN 'PASS' ELSE 'FAIL' END, v_int, v_num);
 

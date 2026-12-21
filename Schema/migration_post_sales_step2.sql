@@ -15,7 +15,7 @@
 --     login). The sales exec on that visit is the lead's owner, and is
 --     alerted (P7) — 'order_visit_set'. Changing the date or the engineer
 --     alerts them again.
---   * Who is "the order's coordinator" (P9): the sales coordinator of the
+--   * Who is "the order's coordinatodone whatr" (P9): the sales coordinator of the
 --     lead's owner (employees.coordinator_id); for a BDM's own deal, the one
 --     named in post_sales_settings.bdm_orders_coordinator_id (Harsimran
 --     Kaur); for an owner's own deal, the owners. Any owner can act on any
@@ -491,7 +491,7 @@ RETURNS TABLE (
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT o.id, o.lead_id,
          p.name, p.mobile,
-         s.nickname, s.locality, s.house_no, a.name,
+         s.nickname, s.locality, s.house_no, a.area_name,
          l.office_territory,
          l.order_value,
          o.won_at,
@@ -502,7 +502,8 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
          o.design_sheet_received_at, ds.name,
          v.id, v.status, v.planned_for, v.site_engineer_id, se.name, vx.name,
          v.set_at, vs.name, v.changed_at,
-         (current_employee_role() = 'owner' OR ow.coordinator_id = current_employee_id()),
+         -- COALESCE: a BDM has no coordinator_id, and NULL = id is NULL, not false.
+         (current_employee_role() = 'owner' OR COALESCE(ow.coordinator_id = current_employee_id(), false)),
          o.is_test
     FROM orders o
     JOIN leads l            ON l.id = o.lead_id

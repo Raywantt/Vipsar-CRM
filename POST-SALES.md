@@ -6,8 +6,8 @@ Function deployed, the first-draft screens built and deployed (commit
 `bb8e5f1`). Claude Design will redraw the screens from
 `POST-SALES-DESIGN-BRIEF.md`. **Steps 2–4 (documents, site visits, final
 measurement) are designed below (§6) from the team's visit workbook. Step 2
-(documents + the first visit) is BUILT, 2026-12-21 — not yet run or deployed
-(§6, "Step 2 — built").** The owner explains the process step by step; this file collects the
+(documents + the first visit) is LIVE in the app, 2026-12-21 — migration run
+and verified (19/19), Edge Function redeployed; switch still OFF (§6).** The owner explains the process step by step; this file collects the
 rulings.
 
 Seaform is out of scope: every piece here is switched off for it in
