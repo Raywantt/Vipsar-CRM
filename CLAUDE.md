@@ -100,6 +100,18 @@ target on approval; Needs Attention's "RFQs back with the exec"). See Roles →
 Production Executive / Estimation Executive. The owner's **RFQ Desk** screen
 (Step 7) is built (2026-10-06).
 
+**Phase 13, post-sales, STARTED 2026-12-21** (`POST-SALES.md`, repo root —
+read it before touching anything after a deal is won). Tostem only. Step 1
+(Won → the accountant records the booking amount → the order reaches the
+Estimation Executive) is built **without screens**: the database
+(`migration_post_sales.sql`, run and verified live 2026-12-21, switch OFF), the role, the rules and
+queries, **plus first-draft screens built 2026-12-21 at the owner's word**
+("make the screens, Claude Design will make them better later"): the
+accountant's Today / the owner's `/orders`, the order panel, and
+`/booked-orders`. Claude Design will redraw them from
+`POST-SALES-DESIGN-BRIEF.md` — don't polish them in passing.
+See Roles → Accountant.
+
 **Deliberately not built — don't add as a side effect of unrelated work:**
 
 - A **`plans`-table screen.** The table has full RLS and zero UI anywhere.
@@ -166,7 +178,8 @@ src/
                 Search, DashboardRoute (→ Dashboard | BdmDashboard), NewRoute
                 (→ LeadQuickCapture | BdmNew), LeadDetail, EmployeeProfile,
                 MyTeam, ActivityLog, MyArchitects, ArchitectProfile,
-                ArchitectNetwork, FirmProfile, RfqDesk, TeamReport, NotFound
+                ArchitectNetwork, FirmProfile, RfqDesk, TeamReport, Orders
+                (+ AccountantToday), BookedOrders, NotFound
   contexts/     AuthContext (session + employee lookup);
                 HeaderContext (dynamic {title, sub} override for AppNav)
   hooks/        useOnlineStatus.js, useIsMobile.js (the 1024px breakpoint as
@@ -220,7 +233,8 @@ changes the invoke URL and would silently break the configured cron.
 `/team` (**owner + sales_manager**), `/team-report` (**owner + sales_coordinator +
 sales_manager** — `canSeeTeamReport`), `/architects/:id` (every role),
 `/architects` (**BDM only**), `/network`, `/firms/:id`, `/firms/by-name` and
-`/rfq-desk` (**owner only**). There is no
+`/rfq-desk` (**owner only**), `/orders` (**owner + accountant** — `canSeeOrders`)
+and `/booked-orders` (**owner + estimation exec** — `canSeeBookedOrders`). There is no
 `/settings` or `/account` route; both merged into `/profile`.
 
 **Every `allowedRoles` is derived from a `roles.js` capability** —
@@ -1925,6 +1939,22 @@ no per-lead setting:
   one extra step: an activity or reminder can be anchored on a **party with
   no lead at all**, which `leadDisplayName` knows nothing about.
 
+#### Telling a client's leads apart (`src/lib/leadLabel.js`, 2026-12-17)
+
+A client can have several leads, and renaming the client renames them all
+(one `parties` row), so a lead is told from its siblings by a **label the CRM
+works out, never one anyone types**: the products if they differ, the site if
+it differs, then "started 23 Nov", then "#id" — whatever it takes for no two to
+read alike. A client with one lead gets no label. Drawn as a muted line beside
+the name on **the lead page (a tag), All leads' phone rows and Search**; the
+desktop All leads table has Site and Product columns already, so it draws none.
+`useLeadLabels(partyIds)` reads every lead of those clients in one
+`fetchLeadSiblings` call (the viewer's own RLS and business only, so a client's
+other-business lead is the "Also with" line's job, not this). Same client = the
+same `party_id` record; duplicate records of one person are not joined. A typed
+"lead name" that would override the label was discussed and **not built** — add
+it only if two identical leads (same product and site) turn out to be common.
+
 ### Meeting buckets (`src/lib/meetingBucket.js`)
 
 Every Client Meeting belongs to one of two umbrellas, decided by the CRM when
@@ -3610,7 +3640,7 @@ original `<input>`, untouched.
 
 ### Roles
 
-Seven roles — five sales roles plus the two RFQ-desk roles below.
+Eight roles — five sales roles, the two RFQ-desk roles and the accountant below.
 **`src/lib/roles.js` is canonical** (`ROLE_OPTIONS`/`ROLE_LABELS`/
 `roleLabel()`/`canHaveCoordinator()`, plus one function per capability) —
 adding the third role found the same label table hand-rolled in four files,
@@ -4186,6 +4216,69 @@ one choice hides itself. Load-bearing:
   `DECISION_SELECT` (the queue row + `sent_back_by`, `lixil_raised_by`,
   `quote_received_by`).
 
+#### Accountant (post-sales — Step 1 built 2026-12-21, no screens yet)
+
+`accountant` ("Accountant", Jaspreet Kaur). **`POST-SALES.md` (repo root) is
+the plan and its §2 the owner's rulings (P1–P14).** The flow: a Tostem lead
+marked Won while the switch is on → the `orders_from_won` trigger on `leads`
+opens an **order** (one per lead) and alerts every active accountant
+(`order_won`) → she records ONE booking amount (amount, payment mode, note; the
+CRM stamps the time) → the order is **booked** and the Estimation Executive can
+read it and its lead (read-only, the RFQ desk's page). Load-bearing:
+* **Order details only (P14).** She has no policy on `leads`, `parties`,
+  `sites` or even `orders`; her one read is `accountant_orders()` (SECURITY
+  DEFINER), which returns the naming fields `orders.js`'s `orderLeadName()`
+  feeds to `leadName.js`, the lead's CURRENT `order_value`, won date, owner,
+  office and the token. `canOpenLeads` excludes her. A push opens Today, never
+  a lead.
+* **No order value on the order (P12)** — the final quotation keeps changing
+  until dispatch, so every read joins `leads.order_value`.
+* **Writes only through `order_record_booking()`** (accountant or owner, once)
+  and **`order_correct_booking()`** (owner only, P13). The table grants
+  nothing; `order_events` is the append-only money trail (owner reads it).
+  `roles.js`' `canRecordBooking` / `canCorrectBooking` / `canSeeOrders` /
+  `canSeeBookedOrders` mirror them; `supabaseFetch`'s `WRITE_RPC` names
+  `order_*`.
+* **A won deal is never reopened (P11)**; if one ever is, its order stays.
+* **Tostem only** — the trigger skips Seaform, `CONFIG.postSales` gates the
+  flags, `orders` has `business_scope`.
+* **The screens (first draft, 2026-12-21; theme section 54, wrapper `.vip-or`).**
+  Owner's picks: Booked orders is **its own page**, the owner reaches the
+  accountant's screen through **a new Orders page**, and her Today has **a
+  3-figure strip**.
+  - **Her Today = `AccountantToday` (`Orders.jsx`)**: greeting bar, then
+    `OrdersBoard` — strip (Waiting · Booked this month · Received this month,
+    `ordersMonthStats`, by the token's recorded time), then "Waiting for
+    booking amount" (longest waiting first) and "Booked" (latest first, 20 at a
+    time). Phone: a Waiting/Booked switch (`.vip-e2-seg`); desktop: side by
+    side (`.vip-e2-cols`). One read, `fetchAccountantOrders`.
+  - **`OrderPanel`** (`.vip-dd-panel`): a waiting order opens on the Record
+    form (amount on the number keypad, four mode buttons, note; the button
+    reads "Record ₹25,000"; the date is never typed); a booked one on its facts
+    and token, an **owner** also gets **Correct** (same form, pre-filled,
+    "Save correction"). Then a success card. Nothing in it links to the lead.
+  - **`/orders`** (`canSeeOrders`): the same board for the owner — a side-rail
+    link (`showOrdersLink`, hidden for the accountant, whose Today it is) and a
+    phone Dashboard tile.
+  - **`/booked-orders`** (`canSeeBookedOrders`, `BookedOrders.jsx`): every
+    booked order, latest booked first, each row a link to the lead (the desk's
+    read-only page). The token is not shown there. **For the Estimation
+    Executive it is a tab at both widths** (her bar: Today + Booked orders);
+    for the owner a side-rail link + a Dashboard tile, drilled with a back
+    button — `tabRoutes.js`'s `isTabRoute(pathname, role)` (AppNav and
+    ProtectedRoute now call it instead of `TAB_ROUTES.has`).
+  - **Verified 2026-12-21 as the owner** at 375px and 1280px, light and dark:
+    the real reads (both empty, switch off) and the layout with sample rows
+    held in that tab's memory only (nothing written); the owner's phone bar is
+    unchanged. **Not driven:** a real save (no order exists while the switch
+    is off), the accountant's own session (no test login) and the Estimation
+    Executive's session (not signed in on its port).
+* **The database half is verified live** (2026-12-21, `verify_post_sales.sql`
+  T01–T21: switch off/on, Tostem only, one order and one alert per win, test
+  scope, P12/P13/P14, the Estimation Executive's read before and after the
+  token). The Edge Function carrying the `order_won` push is deployed
+  (2026-12-21). **Not yet exercised:** that push on a real phone, and any screen.
+
 ### Data isolation — audited, don't re-litigate
 
 A full audit traced "a sales exec only sees their own data and only changes
@@ -4466,6 +4559,12 @@ with no error. The layered order is:
    `migration_rls_per_row_fixes.sql` — and **must be re-run straight after any
    re-run of them**, or a manager's visit stops counting as a touch for the
    lead's exec and coordinator. See Outstanding migrations.
+11. `migration_post_sales.sql` (2026-12-21) — re-creates `employees_role_check`
+   (8 roles), `notifications_kind_check` (+ `order_won`) and `desk_lead_ids()`
+   (+ booked orders). **Re-run it straight after any re-run of
+   `migration_bdm_role.sql`, `migration_rfq_desk_roles.sql`,
+   `migration_rfq_desk.sql` or `migration_rfq_desk_in_process.sql`**, which put
+   the narrower versions back.
 
 **The BDM migrations re-install functions other files also define.**
 Re-running `migration_coordinator_can_manage_manager.sql`,
@@ -4529,7 +4628,9 @@ halves changed together, or the app offers an option that fails to save:
 `activities.meeting_location` ↔ `meetingLocationOptions.js`,
 `rfqs.segments` + `activities.rfq_segments` ↔ `rfqDesk.js`'s
 `RFQ_SEGMENT_OPTIONS` (pinned by `rfqDesk.test.js`, which reads
-`migration_rfq_desk.sql` and `migration_products_portfolio_part_b.sql`). Adding an
+`migration_rfq_desk.sql` and `migration_products_portfolio_part_b.sql`),
+`orders.booking_mode` + `order_check_booking_input()` ↔ `orders.js`'s
+`BOOKING_MODES` (pinned by `orders.test.js`). Adding an
 activity type needs **two** CHECKs widened — `activities.activity_type` *and*
 `follow_ups.activity_type`, since `FollowUpForm`'s chip picker reads the same
 list and would otherwise offer a chip that fails to save on any reminder.
@@ -4540,6 +4641,17 @@ it leaves orphaned Auth logins to clean up by hand; scripting that risks
 removing your own login.
 
 ### Outstanding migrations
+
+* **`migration_post_sales.sql`** (2026-12-21, **run and verified live the
+  same day** — `verify_post_sales.sql` T01–T21 all PASS, 0 FAIL, as real test
+  sessions; switch still OFF, nothing fires until it is turned on) — post-sales Step 1: the `accountant` role, `post_sales_settings`
+  (switch, `live_from` NULL = off), `orders` + `order_events`, the
+  `orders_from_won` trigger on `leads`, `order_record_booking()` /
+  `order_correct_booking()`, `accountant_orders()`, `order_won` alerts and the
+  widened `desk_lead_ids()`. Check with `Schema/verify_post_sales.sql` (rolls
+  itself back; borrows the test Production Executive as the accountant). The
+  Edge Function with the `order_won` push was deployed 2026-12-21 (version 14;
+  an invoke as the owner ran clean, 0 waiting).
 
 * **`migration_other_business_leads.sql`** (2026-12-17, **not yet run**; safe
   before or after the deploy — the app shows no tag until it runs) — adds

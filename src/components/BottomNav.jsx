@@ -10,6 +10,9 @@ import {
   canSeeMyArchitects as canSeeMyArchitectsFor,
   canSeeArchitectNetwork as canSeeArchitectNetworkFor,
   canSeeRfqDesk as canSeeRfqDeskFor,
+  canSeeOrders as canSeeOrdersFor,
+  canSeeBookedOrders as canSeeBookedOrdersFor,
+  isAccountant,
   canSeeSalesDashboard as canSeeSalesDashboardFor,
   canSearch as canSearchFor,
   createActionLabel,
@@ -19,6 +22,8 @@ import {
 import {
   IconActivity,
   IconArchitect,
+  IconBooked,
+  IconOrders,
   IconBell,
   IconGrid,
   IconHome,
@@ -108,6 +113,16 @@ function BottomNav() {
   // The RFQ Desk (owner only, RFQ-DESK.md Step 7). Its mobile path is a tile
   // on the owner's Dashboard, which reads the same function.
   const canSeeRfqDesk = canSeeRfqDeskFor(employee?.role)
+  // Post-sales (POST-SALES.md). Orders: the owner's link to the accountant's
+  // screen — the accountant has no link, that screen IS her Today. Its phone
+  // path is a tile on the owner's Dashboard (same function).
+  const showOrdersLink = canSeeOrdersFor(employee?.role) && !isAccountant(employee?.role)
+  // Booked orders: ONE flag. Where it sits follows the bar's shape: for the
+  // Estimation Executive (no sales Dashboard) it is a tab at both widths, her
+  // bar being Today + Booked orders; for the owner it is a side-rail link and
+  // a Dashboard tile, since a phone bar of five has no room (tabRoutes.js's
+  // isTabRoute follows the same split).
+  const canSeeBookedOrders = canSeeBookedOrdersFor(employee?.role)
   // The sales Dashboard (Reports / All Leads / Follow-ups) and Search. Every
   // sales role has both; the RFQ-desk roles (RFQ-DESK.md) have Search only
   // (Step 2) — taken away again 2026-10-06, so their bar is Today alone. One
@@ -266,6 +281,22 @@ function BottomNav() {
           <NavLink to="/rfq-desk" className={extraTabClass} title="RFQ Desk">
             <IconRfqDesk />
             <span className="vip-nav-label">RFQ Desk</span>
+          </NavLink>
+        )}
+        {showOrdersLink && (
+          <NavLink to="/orders" className={extraTabClass} title="Orders">
+            <IconOrders />
+            <span className="vip-nav-label">Orders</span>
+          </NavLink>
+        )}
+        {canSeeBookedOrders && (
+          <NavLink
+            to="/booked-orders"
+            className={canSeeSalesDashboard ? extraTabClass : tabClass}
+            title="Booked orders"
+          >
+            <IconBooked />
+            <span className="vip-nav-label">Booked orders</span>
           </NavLink>
         )}
         {canSearch && (

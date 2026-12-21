@@ -97,6 +97,8 @@ import { todayISO } from '../lib/followupDates'
 import {
   canSeeArchitectNetwork as canSeeArchitectNetworkFor,
   canSeeRfqDesk as canSeeRfqDeskFor,
+  canSeeOrders as canSeeOrdersFor,
+  canSeeBookedOrders as canSeeBookedOrdersFor,
   canSeeBdmFollowUps,
   canSeeTeamDirectory as canSeeTeamDirectoryFor,
   canSeeTeamReport as canSeeTeamReportFor,
@@ -159,6 +161,10 @@ function Dashboard() {
   // same function (BDM.md Step 6).
   const canSeeArchitectNetwork = canSeeArchitectNetworkFor(employee?.role)
   const canSeeRfqDesk = canSeeRfqDeskFor(employee?.role)
+  // Post-sales (POST-SALES.md): the owner's phone paths to Orders and Booked
+  // orders (their desktop paths are side-rail links reading the same functions).
+  const canSeeOrders = canSeeOrdersFor(employee?.role)
+  const canSeeBookedOrders = canSeeBookedOrdersFor(employee?.role)
   const [searchParams] = useSearchParams()
 
   // No more in-page tab buttons — Reports/All leads is chosen purely by
@@ -1099,6 +1105,24 @@ function Dashboard() {
               <div>
                 <div className="vip-tile-label">RFQ Desk</div>
                 <div className="vip-tile-desc">Technical check, estimation and Lixil</div>
+              </div>
+              <div className="vip-tile-chevron" aria-hidden="true">›</div>
+            </Link>
+          )}
+          {canSeeOrders && (
+            <Link to="/orders" className="vip-tile vip-only-mobile" style={{ textDecoration: 'none' }}>
+              <div>
+                <div className="vip-tile-label">Orders</div>
+                <div className="vip-tile-desc">Booking amounts for won deals</div>
+              </div>
+              <div className="vip-tile-chevron" aria-hidden="true">›</div>
+            </Link>
+          )}
+          {canSeeBookedOrders && (
+            <Link to="/booked-orders" className="vip-tile vip-only-mobile" style={{ textDecoration: 'none' }}>
+              <div>
+                <div className="vip-tile-label">Booked orders</div>
+                <div className="vip-tile-desc">What estimation sees once the booking amount is in</div>
               </div>
               <div className="vip-tile-chevron" aria-hidden="true">›</div>
             </Link>

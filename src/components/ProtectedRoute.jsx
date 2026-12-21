@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { Navigate, useLocation } from 'react-router-dom'
 import { useIsRestoring } from '@tanstack/react-query'
 import { useAuth } from '../contexts/AuthContext'
-import { TAB_ROUTES } from '../lib/tabRoutes'
+import { isTabRoute } from '../lib/tabRoutes'
 import { queryClient } from '../lib/queryClient'
 import { SPLASH_FADE_MS, takeSplashStart, holdSplash, hasFirstLoadPending } from '../lib/splashTiming'
 import AppNav from './AppNav'
@@ -202,7 +202,7 @@ function ProtectedRoute({ allowedRoles, children }) {
   // TAB_ROUTES) hides the mobile tab bar entirely below 1024px, replaced by
   // each page's own sticky action bar or nothing (see vipsar-theme.css's
   // .vip-drilled rules) — the ≥1024px sidebar is unaffected either way.
-  const isDrilled = !TAB_ROUTES.has(location.pathname)
+  const isDrilled = !isTabRoute(location.pathname, employee.role)
 
   return (
     <>

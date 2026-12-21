@@ -117,6 +117,10 @@ const ASSIGNMENT_KINDS = [
   'bdm_lead_assigned',
   'bdm_lead_won',
   'bdm_lead_lost',
+  // Post-sales (POST-SALES.md): a Tostem deal was won → every active
+  // accountant. Written by orders_from_won() in
+  // Schema/migration_post_sales.sql; no row exists until its switch is on.
+  'order_won',
 ]
 const POOL_KINDS = new Set(['bdm_pool_lead', 'bdm_pool_nudge'])
 
@@ -292,6 +296,18 @@ async function pruneDeadEndpoints(supabase, deadEndpoints) {
   if (deadEndpoints.length) {
     await supabase.from('push_subscriptions').delete().in('endpoint', deadEndpoints)
   }
+}
+
+// "21 Dec" in IST for a notifications.created_at — a naive TIMESTAMP holding
+// a UTC wall clock (no zone on the wire), so the Z is added before parsing.
+function istDayLabel(stamp) {
+  if (!stamp) return null
+  const text = String(stamp)
+  const utc = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(text) ? text : `${text}Z`)
+  if (Number.isNaN(utc.getTime())) return null
+  const ist = new Date(utc.getTime() + IST_OFFSET_MS)
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  return `${ist.getUTCDate()} ${months[ist.getUTCMonth()]}`
 }
 
 // The same client-name -> site-nickname -> locality fallback chain every
@@ -485,6 +501,22 @@ function assignmentPayload(n, lossReasonByLead) {
 
   const who = n.actor?.name
   const name = leadName(n.leads)
+
+  if (n.kind === 'order_won') {
+    // To the accountant (POST-SALES.md P1, P7): client, order value, the day it
+    // was won. She opens no lead page (P14), so it opens Today, where her
+    // orders will be. The value is the lead's at the moment of the push — the
+    // same moment, near enough, as the win.
+    const value = n.leads?.order_value != null ? `₹${Number(n.leads.order_value).toLocaleString('en-IN')}` : null
+    const day = istDayLabel(n.created_at)
+    return {
+      title: 'Deal won — booking amount to record',
+      body: [name, value, day ? `won ${day}` : null].filter(Boolean).join(' · '),
+      url: '/',
+      tag: `order-won-${n.lead_id ?? n.id}`,
+      requireInteraction: true,
+    }
+  }
 
   if (n.kind === 'bdm_pool_lead' || n.kind === 'bdm_pool_nudge') {
     // To an owner. Opens Today, where the pool card is — assigning happens

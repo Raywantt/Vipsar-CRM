@@ -26,6 +26,8 @@ import ArchitectNetwork from './pages/ArchitectNetwork'
 import FirmProfile from './pages/FirmProfile'
 import RfqDesk from './pages/RfqDesk'
 import TeamReport from './pages/TeamReport'
+import Orders from './pages/Orders'
+import BookedOrders from './pages/BookedOrders'
 import {
   canCreateLead,
   canLogActivity,
@@ -33,6 +35,8 @@ import {
   canOpenEmployeeProfiles,
   canSeeArchitectNetwork,
   canSeeRfqDesk,
+  canSeeOrders,
+  canSeeBookedOrders,
   canOpenLeads,
   canSearch,
   canSeeMyArchitects,
@@ -55,6 +59,8 @@ const EVERY_ROLE = [
   'business_development_manager',
   'production_executive',
   'estimation_executive',
+  // POST-SALES.md: Today (her orders screen, AccountantToday) and Profile.
+  'accountant',
 ]
 
 function App() {
@@ -226,6 +232,25 @@ function App() {
               // The owner's RFQ Desk — owner only (canSeeRfqDesk, RFQ-DESK.md Step 7).
               <ProtectedRoute allowedRoles={rolesWith(canSeeRfqDesk)}>
                 <RfqDesk />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/orders"
+            element={
+              // Post-sales (POST-SALES.md): the accountant's orders screen for
+              // the owner. The accountant herself has it as her Today.
+              <ProtectedRoute allowedRoles={rolesWith(canSeeOrders)}>
+                <Orders />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/booked-orders"
+            element={
+              // Post-sales: the Estimation Executive's Booked orders (and the owner).
+              <ProtectedRoute allowedRoles={rolesWith(canSeeBookedOrders)}>
+                <BookedOrders />
               </ProtectedRoute>
             }
           />

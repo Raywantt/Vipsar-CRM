@@ -112,6 +112,28 @@ export function IconRfqDesk({ className = 'vip-nav-icon', ...rest }) {
   )
 }
 
+// Orders (owner — the accountant's screen, POST-SALES.md) — a receipt with a
+// rupee line: a booking amount being recorded.
+export function IconOrders({ className = 'vip-nav-icon', ...rest }) {
+  return (
+    <svg {...baseProps(className)} {...rest}>
+      <path d="M5 2.5h10v15l-2-1.3-1.7 1.3-1.3-1.3-1.3 1.3L7 16.2 5 17.5Z" />
+      <path d="M7.8 6.5h4.4M7.8 9h4.4M9.4 6.5c1.6 0 1.6 2.5 0 2.5H7.8l3.2 3.4" />
+    </svg>
+  )
+}
+
+// Booked orders (Estimation Executive, owner) — a box with a tick: an order
+// confirmed by its booking amount.
+export function IconBooked({ className = 'vip-nav-icon', ...rest }) {
+  return (
+    <svg {...baseProps(className)} {...rest}>
+      <path d="M3.5 6.5 10 3l6.5 3.5v7L10 17l-6.5-3.5Z" />
+      <path d="M3.5 6.5 10 10l6.5-3.5M10 10v7" />
+    </svg>
+  )
+}
+
 // Team Report (owner, coordinator, manager) — a sheet with a small bar chart
 // on it: figures you take away, distinct from the Dashboard's grid of tiles.
 export function IconReport({ className = 'vip-nav-icon', ...rest }) {

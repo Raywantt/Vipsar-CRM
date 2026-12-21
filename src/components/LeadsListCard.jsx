@@ -31,6 +31,7 @@ import LeadExportPanel from './LeadExportPanel'
 import MultiSelectFilter from './MultiSelectFilter'
 import { LaIcon } from './LogActivityIcons'
 import { CONFIG } from '../lib/businessConfig'
+import { useLeadLabels } from '../hooks/useLeadLabels'
 
 // "touched today" / "Nd ago", turning "Nd silent" + red past STALE_DAYS —
 // same threshold attention.js already uses elsewhere, not a second
@@ -334,6 +335,10 @@ function LeadsListCard({ showOwnerFilter, employees, title, ownerScopeIds, manag
     return [...firstLeads, ...moreHere.leads.filter((l) => !seen.has(l.id))]
   }, [firstLeads, moreHere.leads])
   const hasMore = !loading && !error && !moreHere.done && leads.length < totalCount
+  // A client with more than one lead gets a short label on each phone row
+  // (leadLabel.js). The desktop table has Site and Product columns of its own
+  // that already tell them apart, so it draws none.
+  const leadLabels = useLeadLabels(leads.map((l) => l.party_id))
 
 
   // "Download Excel" — the owner, plus anyone the owner has switched it on for
@@ -881,6 +886,7 @@ function LeadsListCard({ showOwnerFilter, employees, title, ownerScopeIds, manag
                     <div className="vip-ll-r1">
                       <span className="vip-ll-name">
                         <span className="vip-ll-name-text">{partyLabel(lead)}</span>
+                        {leadLabels.get(lead.id) && <span className="vip-lead-label">{leadLabels.get(lead.id)}</span>}
                         <BdmChip bdmEmployeeId={lead.bdm_employee_id} />
                         {isWonImportLead(lead) && <span className="vip-role-tag">Imported won lead</span>}
                       </span>

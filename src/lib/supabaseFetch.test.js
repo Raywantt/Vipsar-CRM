@@ -18,6 +18,11 @@ describe('isWriteRequest', () => {
     expect(isWriteRequest(`${base}/rpc/rfq_send_back`, 'POST')).toBe(true)
     expect(isWriteRequest(`${base}/rpc/rfq_withdraw?select=*`, 'POST')).toBe(true)
     expect(isWriteRequest(`${base}/rpc/delete_lead_totally`, 'POST')).toBe(true)
+    // Post-sales (Schema/migration_post_sales.sql): the token actions write,
+    // the accountant's list is a read.
+    expect(isWriteRequest(`${base}/rpc/order_record_booking`, 'POST')).toBe(true)
+    expect(isWriteRequest(`${base}/rpc/order_correct_booking`, 'POST')).toBe(true)
+    expect(isWriteRequest(`${base}/rpc/accountant_orders`, 'POST')).toBe(false)
   })
 
   it('matches a writing function by its whole name, not a prefix of another', () => {

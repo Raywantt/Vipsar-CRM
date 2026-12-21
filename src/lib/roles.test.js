@@ -23,6 +23,11 @@ import {
   canReviewRfqs,
   canEstimateRfqs,
   canSeeRfqDesk,
+  canRecordBooking,
+  canCorrectBooking,
+  canSeeOrders,
+  canSeeBookedOrders,
+  isAccountant,
   carriesOwnLeads,
   createActionLabel,
   isBdm,
@@ -260,5 +265,60 @@ describe('canSeeTeamReport', () => {
     for (const role of [ROLES.SALES_EXECUTIVE, ROLES.BDM, ROLES.PRODUCTION_EXECUTIVE, ROLES.ESTIMATION_EXECUTIVE, 'mystery_role', undefined]) {
       expect(canSeeTeamReport(role)).toBe(false)
     }
+  })
+})
+
+// POST-SALES.md: the accountant. Until her screens exist she gets Today (a
+// "being set up" card) and Profile — no lead, no sales screen (P14: order
+// details only). Each post-sales action mirrors its SQL function's role test.
+describe('the accountant and post-sales', () => {
+  it('is offered in the role dropdowns, with its name', () => {
+    expect(ROLE_OPTIONS.map((o) => o.value)).toContain('accountant')
+    expect(roleLabel(ROLES.ACCOUNTANT)).toBe('Accountant')
+    expect(isAccountant(ROLES.ACCOUNTANT)).toBe(true)
+    expect(isAccountant(ROLES.OWNER)).toBe(false)
+  })
+
+  it('gets no sales capability and cannot open a lead', () => {
+    for (const can of [
+      canCreateLead,
+      canLogActivity,
+      canSeeTeamDirectory,
+      canSeeTeamReport,
+      canOpenEmployeeProfiles,
+      canSeeMyArchitects,
+      canSeeArchitectNetwork,
+      canSeeBdmFollowUps,
+      canOpenArchitectProfiles,
+      canSeeSalesDashboard,
+      canSearch,
+      canOpenLeads,
+      carriesOwnLeads,
+      canHaveCoordinator,
+      canHaveManager,
+      canReviewRfqs,
+      canEstimateRfqs,
+      canSeeRfqDesk,
+      isRfqDeskRole,
+    ]) {
+      expect(can(ROLES.ACCOUNTANT)).toBe(false)
+    }
+    expect(canExportLeads(ROLES.ACCOUNTANT)).toBe(false)
+  })
+
+  it('records a token: the accountant and an owner (order_record_booking)', () => {
+    expect(rolesWith(canRecordBooking).sort()).toEqual([ROLES.ACCOUNTANT, ROLES.OWNER].sort())
+  })
+
+  it('corrects a recorded token: owners only (P13, order_correct_booking)', () => {
+    expect(rolesWith(canCorrectBooking)).toEqual([ROLES.OWNER])
+  })
+
+  it('lists orders for the accountant and an owner (accountant_orders)', () => {
+    expect(rolesWith(canSeeOrders).sort()).toEqual([ROLES.ACCOUNTANT, ROLES.OWNER].sort())
+  })
+
+  it('lists booked orders for the Estimation Executive and an owner (P6)', () => {
+    expect(rolesWith(canSeeBookedOrders).sort()).toEqual([ROLES.ESTIMATION_EXECUTIVE, ROLES.OWNER].sort())
   })
 })

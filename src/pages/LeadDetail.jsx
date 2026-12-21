@@ -19,6 +19,7 @@ import { fetchAreas, fetchProducts } from '../lib/lookupQueries'
 import { useCachedQuery } from '../hooks/useCachedQuery'
 import { fetchLeadAfterRfqMove, fetchLeadDetail, fetchOtherBusinessLeads } from '../lib/leadDetailQueries'
 import { describeOtherBusinessLeads } from '../lib/otherBusiness'
+import { useLeadLabels } from '../hooks/useLeadLabels'
 import { fetchRfqsForLead } from '../lib/rfqQueries'
 import LeadFollowUpsCard from '../components/LeadFollowUpsCard'
 import LeadRfqCard from '../components/LeadRfqCard'
@@ -236,6 +237,8 @@ function LeadDetail() {
   // small query so a failure or a missing migration costs the tag, not the page.
   const alsoWithQuery = useCachedQuery(['lead', id, 'also-with'], () => fetchOtherBusinessLeads(id))
   const alsoWith = describeOtherBusinessLeads(alsoWithQuery.result?.data)
+  // This lead's automatic label when its client has other leads (leadLabel.js).
+  const leadLabels = useLeadLabels(lead?.party_id != null ? [lead.party_id] : NO_ROWS)
   const execsQuery = useCachedQuery(['dash', 'active-execs'], fetchActiveSalesExecs)
   const areasQuery = useCachedQuery(['lookup', 'areas'], fetchAreas)
   const productsQuery = useCachedQuery(['lookup', 'products'], fetchProducts)
@@ -1094,8 +1097,10 @@ function LeadDetail() {
       {headValueSub && <span className="vip-l2-k">{headValueSub}</span>}
     </div>
   )
+  const leadLabel = leadLabels.get(lead.id) ?? null
   const tags = (
     <>
+      {leadLabel && <span className="vip-l2-tag" title="Tells this lead apart from this client's other leads">{leadLabel}</span>}
       <BdmChip bdmEmployeeId={lead.bdm_employee_id} />
       {isWonImportLead(lead) && (
         <span className="vip-role-tag" title="Booked order keyed in from the owner's order sheet">Imported won lead</span>
@@ -1184,7 +1189,7 @@ function LeadDetail() {
             {leadSubtitle && <span className="vip-l2-sub">{leadSubtitle}</span>}
           </div>
         </div>
-        {(showStatusPill || lead.bdm_employee_id != null || isWonImportLead(lead)) && <div className="vip-l2-tags">{tags}</div>}
+        {(showStatusPill || leadLabel || lead.bdm_employee_id != null || isWonImportLead(lead)) && <div className="vip-l2-tags">{tags}</div>}
         <div className="vip-l2-facts">
           <div className="vip-l2-fact">
             <span className="vip-l2-k">Stage</span>

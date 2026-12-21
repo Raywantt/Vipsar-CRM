@@ -29,6 +29,12 @@ export const ROLES = {
   // Detail and Profile, nothing else (isRfqDeskRole).
   PRODUCTION_EXECUTIVE: 'production_executive',
   ESTIMATION_EXECUTIVE: 'estimation_executive',
+  // Post-sales (POST-SALES.md, repo root): told when a deal is won, records
+  // the booking amount (token). Owns no leads and opens no lead page (P14) —
+  // she reads order details only, through accountant_orders(). Until her
+  // screens are built she gets a "being set up" Today and Profile, nothing
+  // else.
+  ACCOUNTANT: 'accountant',
 }
 
 // Order is deliberate: it's the order these appear in every dropdown, running
@@ -42,6 +48,7 @@ export const ROLE_OPTIONS = [
   { value: ROLES.BDM, label: 'Business Development Manager' },
   { value: ROLES.PRODUCTION_EXECUTIVE, label: 'Production Executive' },
   { value: ROLES.ESTIMATION_EXECUTIVE, label: 'Estimation Executive' },
+  { value: ROLES.ACCOUNTANT, label: 'Accountant' },
   { value: ROLES.OWNER, label: 'Owner' },
 ]
 
@@ -143,6 +150,37 @@ export function canEstimateRfqs(role) {
 
 export function canSeeRfqDesk(role) {
   return CONFIG.rfqDesk && role === ROLES.OWNER
+}
+
+// Post-sales Step 1 (POST-SALES.md §4). Each mirrors the role test inside its
+// SQL function (Schema/migration_post_sales.sql STEP 6–8), which is the real
+// boundary — these only decide which controls a screen offers. Tostem only:
+// Seaform has no post-sales flow (CONFIG.postSales).
+//   canRecordBooking   — record an order's token (order_record_booking):
+//                        the accountant, and an owner covering for her
+//   canCorrectBooking  — change a token already recorded
+//                        (order_correct_booking): owners only (P13)
+//   canSeeOrders       — the accountant's orders list (accountant_orders())
+//   canSeeBookedOrders — the Estimation Executive's Booked orders list (P6);
+//                        the owner too, who sees every order
+export function isAccountant(role) {
+  return role === ROLES.ACCOUNTANT
+}
+
+export function canRecordBooking(role) {
+  return CONFIG.postSales === true && (role === ROLES.ACCOUNTANT || role === ROLES.OWNER)
+}
+
+export function canCorrectBooking(role) {
+  return CONFIG.postSales === true && role === ROLES.OWNER
+}
+
+export function canSeeOrders(role) {
+  return CONFIG.postSales === true && (role === ROLES.ACCOUNTANT || role === ROLES.OWNER)
+}
+
+export function canSeeBookedOrders(role) {
+  return CONFIG.postSales === true && (role === ROLES.ESTIMATION_EXECUTIVE || role === ROLES.OWNER)
 }
 
 export function canCreateLead(role) {

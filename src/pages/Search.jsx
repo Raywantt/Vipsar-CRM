@@ -14,6 +14,7 @@ import { portfolioTag } from '../lib/architectStats'
 import { useAuth } from '../contexts/AuthContext'
 import EmployeeLink from '../components/EmployeeLink'
 import BdmChip from '../components/BdmChip'
+import { useLeadLabels } from '../hooks/useLeadLabels'
 import { LaIcon } from '../components/LogActivityIcons'
 
 const SEARCH_DEBOUNCE_MS = 350
@@ -96,6 +97,8 @@ function Search() {
   const [term, setTerm] = usePersistedFilterState(FILTERS_STORAGE_KEY, 'term', '')
   const [results, setResults] = useState({ sites: [], leads: [] })
   const [searching, setSearching] = useState(false)
+  // A client with more than one lead gets a short label on each (leadLabel.js).
+  const leadLabels = useLeadLabels(results.leads.map((l) => l.party_id))
 
   // Server-side now — see fetchRecentParties/searchParties in
   // partyQueries.js. `parties` holds whichever of the two is currently
@@ -271,6 +274,7 @@ function Search() {
                       <div className="vip-sr-main">
                         <div className="vip-sr-rt">
                           {leadTitle(lead)}
+                          {leadLabels.get(lead.id) && <span className="vip-lead-label">{leadLabels.get(lead.id)}</span>}
                           <BdmChip bdmEmployeeId={lead.bdm_employee_id} />
                         </div>
                         {leadSubline(lead) && <div className="vip-sr-rs">{leadSubline(lead)}</div>}

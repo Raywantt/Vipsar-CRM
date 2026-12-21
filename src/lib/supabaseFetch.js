@@ -245,9 +245,11 @@ function warnIfSilentlyTruncated(input, init, response) {
 // single Dashboard load. The functions that DO write are named here instead:
 // the RFQ desk's actions (every rfq_* function — Schema/migration_rfq_desk.sql
 // STEP 8: an approval moves the lead's stage and stamps rfq_raised, a quote
-// sets its quote value) and Delete lead. A new writing function belongs in
-// this list, or every screen keeps its pre-write copy until its next refresh.
-const WRITE_RPC = /\/rest\/v1\/rpc\/(rfq_\w+|delete_lead_totally)(?:[?/]|$)/
+// sets its quote value), post-sales' token actions (order_record_booking,
+// order_correct_booking — Schema/migration_post_sales.sql) and Delete lead. A
+// new writing function belongs in this list, or every screen keeps its
+// pre-write copy until its next refresh.
+const WRITE_RPC = /\/rest\/v1\/rpc\/(rfq_\w+|order_\w+|delete_lead_totally)(?:[?/]|$)/
 
 export function isWriteRequest(url, method) {
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return false

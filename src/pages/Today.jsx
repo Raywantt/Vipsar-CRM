@@ -7,6 +7,7 @@ import ManagerToday from './ManagerToday'
 import BdmToday from './BdmToday'
 import ProductionToday from './ProductionToday'
 import EstimationToday from './EstimationToday'
+import { AccountantToday } from './Orders'
 
 // `/` is one route serving a different screen per role.
 //
@@ -37,6 +38,9 @@ import EstimationToday from './EstimationToday'
 //                       queue (RFQ-DESK.md Step 4).
 //   estimation_executive — EstimationToday: waiting for estimation + with
 //                       Lixil (RFQ-DESK.md Step 5).
+//   accountant        — AccountantToday (Orders.jsx): waiting for a booking
+//                       amount + booked (POST-SALES.md Step 1). A first draft;
+//                       Claude Design will redraw it.
 //
 // EVERY ROLE IS NAMED. This used to end in a bare `return <Home />`, which
 // silently handed any role nobody had thought about an exec's screen and an
@@ -58,6 +62,8 @@ function Today() {
       return <ProductionToday />
     case ROLES.ESTIMATION_EXECUTIVE:
       return <EstimationToday />
+    case ROLES.ACCOUNTANT:
+      return <AccountantToday />
     default:
       return (
         <div className="vip-narrow">

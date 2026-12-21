@@ -7064,3 +7064,84 @@ html:has(.vip-biz-choose), html:has(.vip-biz-choose) body { background: #1d1c1a;
   margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--vip-lost-soft); color: var(--vip-lost);
   font-size: 14px; font-weight: 600;
 }
+
+/* ---------- Lead labels (leadLabel.js, 2026-12-17) ----------
+   The short line that tells one of a client's leads from another ("Kitchen",
+   "Wardrobes · Jalandhar"). Muted, never wider than the name beside it. Tokens only. */
+.vip-lead-label {
+  margin-left: 6px; min-width: 0; max-width: 60%;
+  color: var(--vip-muted); font-weight: 500; font-size: .86em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.vip-ll-name .vip-lead-label,
+.vip-ll-party .vip-lead-label { margin-left: 0; }
+
+
+/* ===========================================================================
+   54. Post-sales Step 1 — Orders (accountant's Today, the owner's /orders),
+       the order panel and Booked orders (2026-12-21; OrdersBoard.jsx,
+       OrderPanel.jsx, BookedOrders.jsx; wrapper .vip-or). A first draft by
+       Claude Code on the owner's word; Claude Design will redraw it. Built
+       from the Estimation Today's pieces (.vip-e2-seg / .vip-e2-cols, section
+       37), the Today cards (.vip-t2-*) and Log activity's success card and
+       fact rows (.vip-la-done / .vip-la-fact, section 39). Tokens only.
+   =========================================================================== */
+.vip-or { display: flex; flex-direction: column; gap: 18px; }
+.vip-t2-hero.vip-or-month { flex-direction: column; gap: 10px; }
+/* Three figures (owner's pick), so three columns at every width. */
+.vip-or-month .vip-dd-kpi-grid.vip-dd-kpi-grid-4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vip-or-month .vip-dd-kpi-value { font-size: 22px; }
+@media (max-width: 1023.98px) {
+  .vip-or-month .vip-dd-kpi-tile { padding: 10px; }
+  .vip-or-month .vip-dd-kpi-value { font-size: 19px; }
+}
+
+/* Rows: two lines — name + amount, then the facts joined by a dot. A whole
+   row is the tap target (a button on Orders, a link on Booked orders). */
+.vip-or-rows { display: flex; flex-direction: column; }
+.vip-or-row,
+a.vip-or-row,
+a.vip-or-row:visited,
+a.vip-or-row:hover {
+  display: flex; flex-direction: column; gap: 4px; width: 100%;
+  padding: 13px 16px; border: 0; border-top: 1px solid var(--vip-line-soft);
+  background: none; text-align: left; cursor: pointer; color: var(--vip-ink);
+  font: inherit; text-decoration: none;
+}
+div.vip-or-row { cursor: default; }
+.vip-or-row:hover { background: var(--vip-v2-tile, var(--vip-surface-soft)); }
+.vip-or-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
+.vip-or-row-name {
+  font-size: 15px; font-weight: 600; color: var(--vip-ink); min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.vip-or-row-amt { font-size: 15px; font-weight: 700; color: var(--vip-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vip-or-row-meta { display: flex; flex-wrap: wrap; font-size: 13px; color: var(--vip-muted); }
+.vip-or-row-meta > * + *::before { content: '·'; margin: 0 6px; }
+
+/* The order panel. */
+.vip-or-panel .vip-or-card { display: flex; flex-direction: column; gap: 4px; }
+.vip-or-panel .vip-la-fact:first-child { border-top: 0; }
+.vip-or-card-title { margin: 6px 0 0; font: 600 15px var(--vip-display); color: var(--vip-ink); }
+.vip-or-form {
+  display: flex; flex-direction: column; gap: 14px;
+  padding: 14px; border-radius: 12px; background: var(--vip-v2-tile, var(--vip-surface-soft));
+}
+.vip-or-form .vip-nl-opts .vip-nl-opt { background: var(--vip-surface); }
+.vip-or-form .vip-nl-opts .vip-nl-opt.vip-nl-opt-on { background: var(--vip-v2-tint, var(--vip-teal-soft)); }
+.vip-or-quiet { margin: 0; font-size: 12.5px; color: var(--vip-muted); line-height: 1.45; }
+.vip-or-foot { display: flex; flex-direction: column; gap: 10px; }
+.vip-or-foot-btns { display: flex; justify-content: flex-end; gap: 8px; }
+.vip-or-foot-btns .vip-btn { min-height: 42px; border-radius: 12px; padding: 0 16px; font-weight: 600; }
+.vip-or-done { padding: 6px 0 0; display: flex; flex-direction: column; gap: 14px; }
+@media (max-width: 1023.98px) {
+  .vip-or-form .vip-input { font-size: 16px; }
+  /* Save pinned to the bottom of the full-screen panel on a phone. */
+  .vip-or-form .vip-or-foot {
+    position: sticky; bottom: calc(-30px - env(safe-area-inset-bottom));
+    margin: 0 -14px -14px; padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+    background: var(--vip-surface); box-shadow: 0 -1px 0 var(--vip-line-soft);
+    border-radius: 0 0 12px 12px;
+  }
+  .vip-or-form .vip-or-foot-btns .vip-btn { flex: 1; }
+}

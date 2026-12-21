@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useHeaderOverride } from '../contexts/HeaderContext'
 import { getInitials } from '../lib/initials'
-import { TAB_ROUTES } from '../lib/tabRoutes'
+import { isTabRoute } from '../lib/tabRoutes'
 import { canSearch, createActionLabel } from '../lib/roles'
 import { useSyncState } from '../hooks/useCachedQuery'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
@@ -28,6 +28,8 @@ const ROUTE_HEADERS = {
   '/architects': { title: 'My Architects', sub: 'Your architect portfolio' },
   '/network': { title: 'Architect Network', sub: 'BDMs and every architect' },
   '/rfq-desk': { title: 'RFQ Desk', sub: 'Technical check, estimation and Lixil' },
+  '/orders': { title: 'Orders', sub: 'Booking amounts for won deals' },
+  '/booked-orders': { title: 'Booked orders', sub: 'Booking amount received' },
 }
 
 function routeHeader(pathname) {
@@ -62,7 +64,7 @@ function AppNav() {
   const { title: staticTitle, sub: staticSub } = routeHeader(location.pathname)
   const title = override?.title ?? staticTitle
   const sub = override?.sub ?? staticSub
-  const showBack = !TAB_ROUTES.has(location.pathname)
+  const showBack = !isTabRoute(location.pathname, employee?.role)
 
   return (
     <header className="vip-header">

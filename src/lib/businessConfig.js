@@ -21,6 +21,9 @@ const CONFIGS = {
     offices: true,
     targets: true,
     joinery: true,
+    // Won → token → Booked orders (POST-SALES.md). The database opens orders
+    // for Tostem leads only (orders_from_won).
+    postSales: true,
   },
   seaform: {
     stages: ['calling', 'site_survey', 'presentation', 'design_development', 'design_review', 'quote_submission', 'negotiation', 'on_hold', 'won', 'lost'],
@@ -33,6 +36,7 @@ const CONFIGS = {
     offices: false,
     targets: false,
     joinery: false,
+    postSales: false,
   },
 }
 
