@@ -6877,9 +6877,9 @@ html:has(.vip-biz-choose), html:has(.vip-biz-choose) body { background: #1d1c1a;
 }
 
 /* ===========================================================================
-   49. Brand v2 — RFQ desk (screen 13, 2026-12). `.vip-rd`, the "RFQ desk ·
-       phone 1 / 2" and "RFQ desk · desktop" boards. (Numbered 49 because the
-       old RFQ desk is section 47; the old `.vip-rfqdesk-*` classes still style
+   53. Brand v2 — RFQ desk (screen 13, 2026-12). `.vip-rd`, the "RFQ desk ·
+       phone 1 / 2" and "RFQ desk · desktop" boards. (The old RFQ desk is
+       section 47; the old `.vip-rfqdesk-*` classes still style
        the markup underneath, this only restyles it inside `.vip-rd`.)
    Built on section 37's `.vip-e2` rows (the wrapper carries both). A phone
    shows ONE lane at a time behind a three-way switch; from 1024px all three

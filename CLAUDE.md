@@ -4,6 +4,10 @@ Start every reply with my name (Code Genius).
 
 Guidance for Claude Code when working in this repository.
 
+**Building or redesigning a screen? Read `DESIGN-LANGUAGE.md` first** (the Brand v2
+look, the pieces to reuse, and the build order). `NEW-SCREEN-PROMPT.md` is the
+starter prompt for the whole process.
+
 ## IMPORTANT — ask before you build
 
 **Ask clarifying questions whenever a request leaves real room for
@@ -1216,7 +1220,7 @@ the hook.
   unchanged (the empty text still says "from Settings"). Not changed: who sees
   whom, the team query, the link to `/employees/:id`. The old `.vip-team-*`
   classes stay: TeamTodayPanel and TeamReport still use them.
-* **Screen 13 — RFQ desk, `RfqDesk.jsx` (`/rfq-desk`, owner only), section 49 (`.vip-rd`, on top of `.vip-e2`'s rows):** calls `useBrandV2Page()`. A phone shows ONE lane at a time behind a three-way switch ("Technical | Estimation | With Lixil", each with a count; the lane cards are hidden with CSS, not unmounted); from 1024px all three sit side by side and the switch goes. Lane hint reads "Nearly late from N working days, late from M". Turnaround and Send-backs are the same `<table>` markup: a table from 1024px, below it each row is a small card (CSS only, `data-label` on each cell, a separate `.vip-rd-go` chevron cell). The four KPI tiles sit in one white card (`.vip-rd-tiles`, reusing `DayKpiStrip`). The date range (`DateRangeSelector` / `PeriodStepper`) is restyled in section 49 **scoped to `.vip-rd`** (pill switch, ‹ › stepper, From/To fields; switch + stepper on one line from 1024px) — Dashboard, BDM Dashboard and Architect Network keep the old look until their own screens are done; when they are, move that block out from under `.vip-rd`. The `DrilldownPanel` popups were NOT redrawn (they get restyled with the Dashboard's Reports tab). Every figure still opens its popup; exec names still link to `/employees/:id`. Check the owner at phone and desktop (other roles can't reach the page).
+* **Screen 13 — RFQ desk, `RfqDesk.jsx` (`/rfq-desk`, owner only), section 53 (`.vip-rd`, on top of `.vip-e2`'s rows):** calls `useBrandV2Page()`. A phone shows ONE lane at a time behind a three-way switch ("Technical | Estimation | With Lixil", each with a count; the lane cards are hidden with CSS, not unmounted); from 1024px all three sit side by side and the switch goes. Lane hint reads "Nearly late from N working days, late from M". Turnaround and Send-backs are the same `<table>` markup: a table from 1024px, below it each row is a small card (CSS only, `data-label` on each cell, a separate `.vip-rd-go` chevron cell). The four KPI tiles sit in one white card (`.vip-rd-tiles`, reusing `DayKpiStrip`). The date range (`DateRangeSelector` / `PeriodStepper`) is restyled in section 53 **scoped to `.vip-rd`** (pill switch, ‹ › stepper, From/To fields; switch + stepper on one line from 1024px) — Dashboard, BDM Dashboard and Architect Network keep the old look until their own screens are done; when they are, move that block out from under `.vip-rd`. The `DrilldownPanel` popups were NOT redrawn (they get restyled with the Dashboard's Reports tab). Every figure still opens its popup; exec names still link to `/employees/:id`. Check the owner at phone and desktop (other roles can't reach the page).
 * **Follow-ups numbers on v2 Todays:** the Follow-ups tile shows ONE number
   (done), with "N still open" in the line under it, like every other tile
   (owner's pick, option D; exec, BDM, owner, manager, coordinator). Home and
