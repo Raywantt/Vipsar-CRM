@@ -92,9 +92,35 @@ export function mergeManagerActivity(activities, managerRows) {
   return [...activities, ...extra].sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0))
 }
 
+// The coordinator named for BDM deals may OPEN a BDM won deal's lead, read
+// only (P27, Schema/migration_post_sales_step3.sql). Deliberately not a policy
+// on `leads` — that would put those deals in the coordinator's lists and
+// booked figures — so the page's ordinary read finds nothing and this function
+// answers instead, in the same shape. Null for everyone else, and before the
+// migration has run.
+async function fetchBdmOrderLead(leadId) {
+  const { data, error } = await supabase.rpc('bdm_order_lead', { p_lead_id: Number(leadId) })
+  if (error || !data) return null
+  const withFirms = await attachFirms([data.otherParty, data.referrerParty].filter(Boolean))
+  const byId = new Map(withFirms.map((p) => [p.id, p]))
+  return {
+    ...data,
+    otherParty: data.otherParty ? (byId.get(data.otherParty.id) ?? data.otherParty) : null,
+    referrerParty: data.referrerParty ? (byId.get(data.referrerParty.id) ?? data.referrerParty) : null,
+    activities: [],
+    ownerHistory: [],
+    followUps: [],
+    rfqs: [],
+    orderViewOnly: true,
+  }
+}
+
 export async function fetchLeadDetail(id, withManagerActivity = false) {
   const { data: lead, error } = await supabase.from('leads').select(LEAD_SELECT).eq('id', id).single()
-  if (error) return { data: null, error }
+  if (error) {
+    const viewOnly = error.code === 'PGRST116' ? await fetchBdmOrderLead(id) : null
+    return viewOnly ? { data: viewOnly, error: null } : { data: null, error }
+  }
 
   const [
     partyRes,

@@ -535,13 +535,14 @@ function assignmentPayload(n, lossReasonByLead, visitByLead = new Map()) {
   }
 
   if (n.kind === 'order_docs_due') {
-    // To the order's coordinator (P7, P9). Opens Won orders, where the two
-    // documents are ticked — a BDM deal's coordinator can't open its lead.
+    // To the order's coordinator (P7, P9). Opens the lead, where "After the
+    // win" holds the two documents (P25; a BDM deal's coordinator may open it,
+    // P27).
     const owner = n.leads?.owner?.name
     return {
       title: 'Deal won — collect the two documents',
       body: [name, owner ? `from ${owner}` : null, 'Planned Joinery Details + Design Sheet'].filter(Boolean).join(' · '),
-      url: '/won-orders',
+      url: n.lead_id ? `/leads/${n.lead_id}` : '/',
       tag: `order-docs-${n.lead_id ?? n.id}`,
       requireInteraction: true,
     }

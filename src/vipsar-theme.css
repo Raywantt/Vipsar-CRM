@@ -7148,13 +7148,23 @@ div.vip-or-row { cursor: default; }
 
 /* ===========================================================================
    55. Post-sales Step 2 — Won orders (`.vip-wo`, POST-SALES.md §6)
-       The coordinator's page: three lists (Waiting / Ready / Visit set) and the
-       order panel with the two document switches and the first visit. A first
-       draft built on section 54's pieces; Claude Design will redraw it.
+       The coordinator's page: four lists (Waiting / Ready / Site visits /
+       Ready to measure), each row opening the lead's "After the win" (section
+       56). The .vip-wo-doc / -status / -saved rules below are used there. A
+       first draft built on section 54's pieces; Claude Design will redraw it.
        Tokens only.
    =========================================================================== */
+/* Four lists to switch between on a phone: tighter buttons, or the fourth
+   pokes out of the control at 375px. */
+.vip-wo .vip-e2-seg .vip-seg-btn { gap: 4px; padding: 0 2px; font-size: 13.5px; min-width: 0; }
+/* Four figures (section 54 sets three for Orders): 2x2 on a phone. */
+.vip-wo .vip-or-month .vip-dd-kpi-grid.vip-dd-kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 1024px) {
-  .vip-wo .vip-e2-cols.vip-wo-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vip-wo .vip-or-month .vip-dd-kpi-grid.vip-dd-kpi-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .vip-wo .vip-e2-cols.vip-wo-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1280px) {
+  .vip-wo .vip-e2-cols.vip-wo-cols { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .vip-wo-marks { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--vip-muted); }
 .vip-wo-mark { white-space: nowrap; }
@@ -7175,5 +7185,83 @@ div.vip-or-row { cursor: default; }
   margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 13.5px;
   background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-ink);
 }
-.vip-wo-open { align-self: flex-start; margin-top: 4px; }
-.vip-wo-panel .vip-or-card + .vip-or-card { margin-top: 10px; }
+
+/* ===========================================================================
+   56. Post-sales Step 3 — "After the win" on the lead page (POST-SALES.md §6,
+       P25/P26; LeadOrderCard.jsx + OrderForms.jsx): the next step, then the
+       journey as numbered steps with the site visits as cards. On a phone it is
+       the lead page's first tab. A first draft built on sections 38, 54 and 55;
+       Claude Design will redraw it. Tokens only.
+   =========================================================================== */
+.vip-aw-next {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  padding: 12px 14px; border-radius: 12px; background: var(--vip-v2-tint, var(--vip-teal-soft));
+}
+.vip-aw-next-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 180px; }
+.vip-aw-next-text b { font-size: 16px; color: var(--vip-ink); line-height: 1.35; }
+.vip-aw .vip-aw-next .vip-btn,
+.vip-aw .vip-aw-actions .vip-btn {
+  width: auto; flex: 0 0 auto; min-height: 40px; padding: 0 14px; border-radius: 12px; font-weight: 600;
+}
+.vip-aw-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.vip-aw-step { display: flex; gap: 12px; position: relative; padding-bottom: 18px; }
+.vip-aw-step:last-child { padding-bottom: 0; }
+/* The line joining one number to the next. */
+.vip-aw-step:not(:last-child)::before {
+  content: ''; position: absolute; left: 11px; top: 26px; bottom: 2px; width: 2px; background: var(--vip-line-soft);
+}
+.vip-aw-mark {
+  width: 24px; height: 24px; flex: 0 0 24px; box-sizing: border-box; border-radius: 50%;
+  display: grid; place-items: center; font-size: 12px; font-weight: 700;
+  border: 2px solid var(--vip-line); color: var(--vip-muted); background: var(--vip-surface);
+}
+.vip-aw-step-current .vip-aw-mark { border-color: var(--vip-v2-link, var(--vip-teal)); color: var(--vip-v2-link, var(--vip-teal)); }
+.vip-aw-step-done .vip-aw-mark { border-color: var(--vip-teal); background: var(--vip-teal); color: var(--vip-surface); }
+.vip-aw-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.vip-aw-title { font-size: 15px; font-weight: 600; line-height: 24px; color: var(--vip-ink); }
+.vip-aw-step-todo .vip-aw-title { color: var(--vip-muted); }
+.vip-aw-visit {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  padding: 12px 14px; border: 1px solid var(--vip-line-soft); border-radius: 12px;
+}
+.vip-aw-visit-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.vip-aw-visit-head b { font-size: 14.5px; color: var(--vip-ink); }
+.vip-aw-when { font-size: 13px; color: var(--vip-muted); }
+.vip-aw-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.vip-aw-add { align-self: flex-start; }
+.vip-aw-nextset {
+  margin: 0; padding: 12px; min-width: 0; display: flex; flex-direction: column; gap: 14px;
+  border: 1px solid var(--vip-line); border-radius: 12px;
+}
+.vip-aw-nextset legend { padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--vip-ink); }
+.vip-aw-check { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--vip-ink); }
+.vip-aw-check input { width: 18px; height: 18px; flex: 0 0 18px; }
+/* The form sits in the page, not in a side panel: no pinned footer. */
+.vip-aw .vip-or-form .vip-or-foot { position: static; margin: 0; padding: 0; background: none; box-shadow: none; }
+
+@media (max-width: 1023.98px) {
+  .vip-l2[data-tab="after"] [data-l2tab]:not([data-l2tab~="after"]) { display: none; }
+  /* Five tabs: each takes the width of its own label. */
+  .vip-l2-tabs-after .vip-l2-tabbtn { flex: 1 1 auto; white-space: nowrap; }
+  /* A step's content takes the card's full width under its number: indented
+     twice over (step, then visit card) the visit form was too narrow. */
+  .vip-aw-step:not(:last-child)::before { display: none; }
+  .vip-aw-step + .vip-aw-step { border-top: 1px solid var(--vip-line-soft); padding-top: 14px; }
+  .vip-aw-step { padding-bottom: 14px; }
+  .vip-aw-body > :not(.vip-aw-title) { margin-left: -36px; }
+  .vip-aw-visit { padding: 12px; }
+  .vip-aw .vip-or-form { padding: 10px; }
+  .vip-aw .vip-or-form .vip-or-foot-btns .vip-btn { white-space: nowrap; }
+}
+
+/* ===========================================================================
+   57. Lead detail, won: Products in scope as a small box, right column
+   (owner, 2026-12-21). One tile per product: name over its share.
+   =========================================================================== */
+.vip-l2-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.vip-l2-tile {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  padding: 16px; border-radius: 12px; background: var(--vip-track);
+}
+.vip-l2-tile .vip-l2-prod-name { flex: 0 0 auto; font-size: 13px; color: var(--vip-body); }
+.vip-l2-tile .vip-l2-prod-val { font-size: 24px; line-height: 1.15; }

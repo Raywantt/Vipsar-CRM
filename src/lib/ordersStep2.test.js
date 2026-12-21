@@ -42,25 +42,35 @@ describe('visitGateMissing — P4, in the database’s words', () => {
 })
 
 describe('wonOrderStage / splitWonOrders', () => {
-  it('waiting until the gate holds, ready, then visit set', () => {
+  it('waiting until the gate holds, ready, then visits, then ready to measure', () => {
     expect(wonOrderStage({ ...full, booking_recorded_at: null })).toBe('waiting')
     expect(wonOrderStage(full)).toBe('ready')
-    expect(wonOrderStage({ ...full, visit_id: 9, visit_status: 'planned' })).toBe('visit_set')
+    expect(wonOrderStage({ ...full, planned_for: '2026-12-30' })).toBe('visits')
+    expect(wonOrderStage({ ...full, visits_done: 1, last_ready: false })).toBe('visits')
+    expect(wonOrderStage({ ...full, visits_done: 2, last_ready: true })).toBe('measure')
+    // Another visit planned after a "ready" one puts it back under visits.
+    expect(wonOrderStage({ ...full, visits_done: 2, last_ready: true, planned_for: '2026-12-30' })).toBe('visits')
+    // Before Step 3 the function returned only the first visit.
+    expect(wonOrderStage({ ...full, visit_id: 9, visit_status: 'planned', visit_planned_for: '2026-12-30' })).toBe('visits')
     expect(hasFirstVisit({ visit_id: 9, visit_status: 'cancelled' })).toBe(false)
   })
-  it('sorts waiting/ready by the win (oldest first), visits by the day (soonest first)', () => {
+  it('sorts waiting/ready by the win (oldest first), visits unplanned first then by day', () => {
     const rows = [
       { ...full, order_id: 2, won_at: '2026-12-19T10:00:00Z' },
       { ...full, order_id: 3, won_at: '2026-12-18T10:00:00Z' },
       { order_id: 4, won_at: '2026-12-21T10:00:00Z' },
       { order_id: 5, won_at: '2026-12-10T10:00:00Z' },
-      { ...full, order_id: 6, visit_id: 1, visit_status: 'planned', visit_planned_for: '2026-12-30' },
-      { ...full, order_id: 7, visit_id: 2, visit_status: 'planned', visit_planned_for: '2026-12-24' },
+      { ...full, order_id: 6, planned_for: '2026-12-30' },
+      { ...full, order_id: 7, planned_for: '2026-12-24' },
+      { ...full, order_id: 8, visits_done: 1, last_ready: false, last_done_on: '2026-12-15' },
+      { ...full, order_id: 9, visits_done: 1, last_ready: true, last_done_on: '2026-12-20' },
+      { ...full, order_id: 10, visits_done: 3, last_ready: true, last_done_on: '2026-12-12' },
     ]
-    const { waiting, ready, visitSet } = splitWonOrders(rows)
+    const { waiting, ready, visits, measure } = splitWonOrders(rows)
     expect(waiting.map((r) => r.order_id)).toEqual([5, 4])
     expect(ready.map((r) => r.order_id)).toEqual([3, 2])
-    expect(visitSet.map((r) => r.order_id)).toEqual([7, 6])
+    expect(visits.map((r) => r.order_id)).toEqual([8, 7, 6])
+    expect(measure.map((r) => r.order_id)).toEqual([10, 9])
   })
 })
 

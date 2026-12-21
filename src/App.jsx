@@ -259,8 +259,8 @@ function App() {
           <Route
             path="/won-orders"
             element={
-              // Post-sales Step 2: the coordinator's Won orders — documents and
-              // the first site visit (and the owner's).
+              // Post-sales: the coordinator's Won orders — every won deal they
+              // handle, by where it stands (and the owner's).
               <ProtectedRoute allowedRoles={rolesWith(canHandleOrders)}>
                 <WonOrders />
               </ProtectedRoute>

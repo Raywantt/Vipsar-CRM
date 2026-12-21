@@ -138,7 +138,7 @@ function AssignedLeadsCard() {
           return (
             <Link
               key={row.id}
-              to={row.kind === 'order_docs_due' ? '/won-orders' : row.lead_id ? `/leads/${row.lead_id}` : '/'}
+              to={row.lead_id ? `/leads/${row.lead_id}` : '/'}
               className="vip-assigned-row"
               onClick={() => acknowledgeOne(row.id)}
             >

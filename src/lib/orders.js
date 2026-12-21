@@ -169,12 +169,18 @@ export function hasFirstVisit(row) {
   return row?.visit_id != null && row?.visit_status !== 'cancelled'
 }
 
-// Where an order stands on the Won orders page:
-//   'waiting'   — a document or the booking amount is still missing
-//   'ready'     — everything's in; the first visit can be set
-//   'visit_set' — the first visit is planned (or made)
+// Where an order stands on the Won orders page (four lists, P25's organiser):
+//   'waiting' — a document or the booking amount is still missing
+//   'ready'   — everything's in; the first visit can be set
+//   'visits'  — visits are under way: one is planned, or the site isn't ready
+//   'measure' — the last visit found the site ready for final measurement
+// Reads coordinator_orders()'s rows, including the ones it returned before
+// Step 3 (no visit facts — a planned first visit is then "visits").
 export function wonOrderStage(row) {
-  if (hasFirstVisit(row)) return 'visit_set'
+  if (plannedDayFor(row) != null) return 'visits'
+  if ((row?.visits_done ?? 0) > 0 || (hasFirstVisit(row) && row.visit_status === 'done')) {
+    return row.last_ready ? 'measure' : 'visits'
+  }
   return visitGateMissing(row).length === 0 ? 'ready' : 'waiting'
 }
 
@@ -186,25 +192,31 @@ function dayOf(date) {
   return Number.isNaN(d.getTime()) ? null : d
 }
 
-// The page's three lists from one read. Waiting and ready: longest since the
-// win first (the one to chase). Visit set: soonest visit first.
+// The page's four lists from one read. Waiting and ready: longest since the
+// win first (the one to chase). Visits: those with no next visit first (they
+// need one), then the soonest planned day. Ready to measure: longest ready
+// first.
 export function splitWonOrders(rows = []) {
   const waiting = []
   const ready = []
-  const visitSet = []
-  for (const r of rows) {
-    const stage = wonOrderStage(r)
-    ;(stage === 'waiting' ? waiting : stage === 'ready' ? ready : visitSet).push(r)
-  }
+  const visits = []
+  const measure = []
+  const lists = { waiting, ready, visits, measure }
+  for (const r of rows) lists[wonOrderStage(r)].push(r)
   const byWon = (a, b) => time(a.won_at) - time(b.won_at) || a.order_id - b.order_id
   waiting.sort(byWon)
   ready.sort(byWon)
-  visitSet.sort(
-    (a, b) =>
-      (dayOf(a.visit_planned_for)?.getTime() ?? 0) - (dayOf(b.visit_planned_for)?.getTime() ?? 0) ||
-      a.order_id - b.order_id
-  )
-  return { waiting, ready, visitSet }
+  const dayTime = (d) => dayOf(d)?.getTime() ?? 0
+  visits.sort((a, b) => {
+    const pa = plannedDayFor(a)
+    const pb = plannedDayFor(b)
+    if ((pa == null) !== (pb == null)) return pa == null ? -1 : 1
+    const ka = pa ?? a.last_done_on
+    const kb = pb ?? b.last_done_on
+    return dayTime(ka) - dayTime(kb) || a.order_id - b.order_id
+  })
+  measure.sort((a, b) => dayTime(a.last_done_on) - dayTime(b.last_done_on) || a.order_id - b.order_id)
+  return { waiting, ready, visits, measure }
 }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -224,11 +236,19 @@ export function visitDayLabel(date, now = new Date()) {
   return base
 }
 
-// Has a planned visit's day gone by without it being recorded? (Step 3 records
-// the visit; until then a past planned day is worth a word on the row.)
+// The day of the visit still to be made, or null. Takes a visit row
+// (order_visits), a coordinator_orders() row, or one of the latter from before
+// Step 3 (which only knew the first visit).
+export function plannedDayFor(row) {
+  if (!row) return null
+  if (row.status !== undefined) return row.status === 'planned' ? row.planned_for ?? null : null
+  if (row.planned_for) return row.planned_for
+  return row.visit_status === 'planned' ? row.visit_planned_for ?? null : null
+}
+
+// Has a planned visit's day gone by without it being recorded?
 export function isVisitOverdue(row, now = new Date()) {
-  if (row?.visit_status !== 'planned') return false
-  const d = dayOf(row.visit_planned_for)
+  const d = dayOf(plannedDayFor(row))
   if (!d) return false
   return d.getTime() < new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
 }
@@ -242,4 +262,107 @@ export function orderSiteAddress(row) {
     if (t && !parts.some((x) => x.toLowerCase() === t.toLowerCase())) parts.push(t)
   }
   return parts.length ? parts.join(', ') : null
+}
+
+// ---------------------------------------------------------------------------
+// Post-sales Step 3 — the site visit log on the lead page's "After the win"
+// (POST-SALES.md §6, P25-P27; Schema/migration_post_sales_step3.sql). The
+// `order` here is fetchOrderProgress()'s row, with its order_visits.
+
+// Whether the civil work was ready when a visit found it. The values are the
+// SQL CHECK on order_visits.civil_ready — ordersStep3.test.js reads the
+// migration to keep the two in step.
+export const CIVIL_READY_OPTIONS = [
+  { value: 'yes', label: 'Yes' },
+  { value: 'partial', label: 'Partly' },
+  { value: 'no', label: 'No' },
+]
+
+export function civilReadyLabel(value) {
+  return CIVIL_READY_OPTIONS.find((o) => o.value === value)?.label ?? '—'
+}
+
+// The visits in the order they were made or planned.
+export function visitList(order) {
+  return [...(order?.order_visits ?? [])]
+    .filter((v) => v.status !== 'cancelled')
+    .sort((a, b) => (a.visit_no ?? 0) - (b.visit_no ?? 0) || a.id - b.id)
+}
+
+export function plannedVisit(order) {
+  return visitList(order).find((v) => v.status === 'planned') ?? null
+}
+
+// The most recently made visit — what the site looks like now.
+export function lastDoneVisit(order) {
+  const done = visitList(order).filter((v) => v.status === 'done')
+  if (!done.length) return null
+  return done.reduce((best, v) =>
+    String(v.done_on) > String(best.done_on) || (v.done_on === best.done_on && (v.visit_no ?? 0) > (best.visit_no ?? 0)) ? v : best
+  )
+}
+
+// The one line at the top of "After the win": what happens next. `key` says
+// which control a handler is offered; `text` is worded for every viewer.
+export function orderNextStep(order, now = new Date()) {
+  const missing = visitGateMissing(order)
+  const planned = plannedVisit(order)
+  const last = lastDoneVisit(order)
+
+  if (planned) {
+    const label = visitDayLabel(planned.planned_for, now)
+    const n = planned.visit_no
+    if (isVisitOverdue(planned, now)) return { key: 'record', text: `Record what happened on visit ${n}`, visit: planned }
+    if (label?.startsWith('Today')) return { key: 'record', text: `Visit ${n} is today`, visit: planned }
+    return { key: 'planned', text: `Visit ${n} on ${label}`, visit: planned }
+  }
+  if (last) {
+    if (last.ready_for_measurement) return { key: 'measure', text: 'Ready for final measurement' }
+    return {
+      key: 'next',
+      text: last.next_visit_unknown ? 'Next visit not set yet — the client will call' : 'Next visit to be set',
+    }
+  }
+  if (missing.length === 0) return { key: 'first_visit', text: 'First site visit to be set' }
+
+  // Name the one document still out; "the two documents" when both are.
+  const out = ORDER_DOCUMENTS.filter((d) => !documentReceivedAt(order, d.key))
+  const docs = out.length > 1 ? 'the two documents' : out.length === 1 ? `the ${out[0].label}` : null
+  if (!order?.booking_recorded_at) {
+    return { key: 'gate', text: `Waiting for the booking amount${docs ? ` and ${docs}` : ''}` }
+  }
+  return { key: 'gate', text: `Collect ${docs} from the sales exec` }
+}
+
+// The four steps of the journey and where the order stands on each. Booking
+// amount and documents run side by side, so both can be current at once.
+export function journeySteps(order) {
+  const booked = Boolean(order?.booking_recorded_at)
+  const docs = ORDER_DOCUMENTS.every((d) => documentReceivedAt(order, d.key))
+  const last = lastDoneVisit(order)
+  const planned = plannedVisit(order)
+  const ready = Boolean(last?.ready_for_measurement) && !planned
+  const gate = booked && docs
+  return [
+    { key: 'booking', label: 'Booking amount', state: booked ? 'done' : 'current' },
+    { key: 'documents', label: 'Documents from the sales exec', state: docs ? 'done' : 'current' },
+    { key: 'visits', label: 'Site visits', state: ready ? 'done' : gate || last || planned ? 'current' : 'todo' },
+    { key: 'measure', label: 'Ready for final measurement', state: ready ? 'done' : 'todo' },
+  ]
+}
+
+// What's wrong with a visit record before it's sent, in the database's words
+// (order_record_visit). null when it's fine. `values` is the form's state;
+// `today` is 'YYYY-MM-DD'.
+export function visitRecordError(values, today) {
+  const { doneOn, engineerId, siteStage, civilReady, ready, nextDate, nextEngineerId, nextUnknown } = values ?? {}
+  if (!doneOn || doneOn > today) return 'Pick the day the visit happened — today or earlier.'
+  if (engineerId == null) return 'Pick a site engineer from the list.'
+  if (!siteStage) return 'Pick the site stage found.'
+  if (!civilReady) return 'Say whether the civil work is ready.'
+  if (ready == null) return 'Say whether the site is ready for final measurement.'
+  if (!ready && !nextUnknown && (!nextDate || nextDate < today || nextEngineerId == null)) {
+    return "The site isn't ready — set the next visit (a date from today and a site engineer), or mark it not known yet."
+  }
+  return null
 }

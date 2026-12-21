@@ -24,6 +24,7 @@ import { fetchRfqsForLead } from '../lib/rfqQueries'
 import LeadFollowUpsCard from '../components/LeadFollowUpsCard'
 import LeadRfqCard from '../components/LeadRfqCard'
 import LeadOrderCard from '../components/LeadOrderCard'
+import { fetchOrderProgress, fetchSiteEngineers } from '../lib/orderQueries'
 import { latestDeskQuote, revisionLabel } from '../lib/rfqDesk'
 import { whatsappHref } from '../lib/whatsapp'
 import { useLeadRemarks } from '../hooks/useLeadRemarks'
@@ -48,6 +49,7 @@ import { summariseRfqHistory } from '../lib/rfqKind'
 import { withSelfAssignTestOption } from '../lib/selfAssignTest'
 import { isPoolLead, sourcingArchitect } from '../lib/poolLeads'
 import {
+  canHandleOrders,
   canLogActivity,
   canOpenArchitectProfiles,
   canOpenEmployeeProfiles,
@@ -177,6 +179,9 @@ function LeadDetail() {
   // the new lead instead of keeping its old checkbox and writing it back on
   // the next Save.
   const [salesFormBump, setSalesFormBump] = useState(0)
+  // The same for Site details, when a recorded visit changes the site stage
+  // (post-sales, P20).
+  const [siteFormBump, setSiteFormBump] = useState(0)
   const [lastActivityAt, setLastActivityAt] = useState(null)
   // Mobile-only: which collapsed section (if any) is pushed open as a
   // full-screen editor, and whether the sticky action bar's ⇄ button has
@@ -186,10 +191,11 @@ function LeadDetail() {
   const [addingSite, setAddingSite] = useState(false)
   const [addSiteError, setAddSiteError] = useState(null)
   const [quickActionsSheetOpen, setQuickActionsSheetOpen] = useState(false)
-  // Phone only: which tab is showing (Overview / Quote / Activity / Details).
-  // Every section carries data-l2tab and CSS hides the others below 1024px;
-  // at desktop width everything shows and the tab bar is hidden.
-  const [tab, setTab] = useState('overview')
+  // Phone only: which tab was tapped (After the win / Overview / Quote /
+  // Activity / Details); null until one is. Every section carries data-l2tab and
+  // CSS hides the others below 1024px; at desktop width everything shows and the
+  // tab bar is hidden.
+  const [tabPicked, setTab] = useState(null)
   // A quick-actions panel opened from a card (Follow-ups' "+ Set follow-up",
   // People's "Reassign") rather than the row's own button — desktop only.
   const [quickRequest, setQuickRequest] = useState(null)
@@ -223,7 +229,7 @@ function LeadDetail() {
   const [opened, setOpened] = useState(() => ({ id, at: Date.now() }))
   if (opened.id !== id) {
     setOpened({ id, at: Date.now() })
-    setTab('overview')
+    setTab(null)
   }
   const openedAt = opened.id === id ? opened.at : Date.now()
   // The lead's exec and their coordinator also read what the exec's MANAGER
@@ -298,7 +304,7 @@ function LeadDetail() {
     // remembered one), and only for a viewer who may edit the lead — a rep
     // viewing a colleague's lead is a reader. A failure is left silent on
     // purpose: nothing the reader did caused it.
-    if (!fresh || !d.lead.site_id) return
+    if (!fresh || !d.lead.site_id || d.orderViewOnly) return
     const viewerCanEdit =
       employee?.role === 'owner' || employee?.role === 'sales_coordinator' || d.lead.owner_employee_id === employee?.id
     const unlinked = [d.otherParty, d.referrerParty].filter(
@@ -316,6 +322,25 @@ function LeadDetail() {
     // `seed` is read to decide whether to re-seed and is itself set here; the
     // early return above is what stops that from looping.
   }, [detailResult, detailUpdatedAt, id, openedAt, seed, employee?.id, employee?.role])
+
+  // A won lead's order (post-sales, POST-SALES.md) — its own small query, so
+  // there's none until the deal is won, and a failure costs the "After the win"
+  // section, not the page. On a phone that section is its own tab, opened first
+  // (P26).
+  const wantsOrder = CONFIG.postSales === true && seed.id === id && lead?.current_stage === 'won'
+  const orderQuery = useCachedQuery(['lead', id, 'order'], () => fetchOrderProgress(id), { enabled: wantsOrder })
+  const order = wantsOrder && orderQuery.result && !orderQuery.result.error ? orderQuery.result.data : null
+  const tab = tabPicked ?? (order ? 'after' : 'overview')
+  // The fixed engineer list, for the visit forms. Asked here rather than inside
+  // the section, which mounts late (once the order arrives).
+  const engineersQuery = useCachedQuery(['orders', 'site-engineers'], fetchSiteEngineers, {
+    enabled: Boolean(order) && canHandleOrders(employee?.role),
+  })
+  const siteEngineers =
+    engineersQuery.result && !engineersQuery.result.error ? engineersQuery.result.data ?? NO_ROWS : NO_ROWS
+  // The named coordinator for BDM deals opens such a lead through
+  // bdm_order_lead() (P27): to read it and work its order, nothing else.
+  const orderViewOnly = Boolean(detailResult?.data?.orderViewOnly)
 
   // Edits wait while the page shows a remembered copy that is being refreshed,
   // or whose refresh failed (the header then reads "Not updated" and the next
@@ -439,7 +464,7 @@ function LeadDetail() {
   const isBdmViewer = isBdm(employee?.role)
   const isMyPoolLead = isBdmViewer && isPoolLead(lead) && lead.bdm_employee_id === employee?.id
   const isMyHandedOffLead = isBdmViewer && !isMyLead && !isPoolLead(lead) && lead.bdm_employee_id === employee?.id
-  const canEdit = isOwner || isCoordinator || isMyLead || isMyPoolLead
+  const canEdit = !orderViewOnly && (isOwner || isCoordinator || isMyLead || isMyPoolLead)
   // The RFQ desk (RFQ-DESK.md Step 2): the Production / Estimation Executive
   // read a lead that has a desk RFQ and change nothing on it — no quick
   // actions, no Log activity, and no Call client (owner's ruling, 2026-10-06:
@@ -450,6 +475,9 @@ function LeadDetail() {
   // "no activity") would read wrong to them, and is switched off below.
   const isDeskViewer = isRfqDeskRole(employee?.role)
   const showCallClient = !isDeskViewer
+  // Neither the desk nor a view-only coordinator reads this lead's activities or
+  // remarks, so neither is shown a picture built from them.
+  const limitedViewer = isDeskViewer || orderViewOnly
 
   // A sales manager supervises without overwriting: on a team member's lead
   // they get the quick actions (stage, follow-up, reassign) but NOT the
@@ -475,7 +503,7 @@ function LeadDetail() {
   // supervisor's own team. The manager's differs in one respect by design —
   // they MAY take a team lead onto their own name, because unlike a
   // coordinator they carry a quota and work deals themselves.
-  const canReassign = isOwner || isCoordinator || isManager
+  const canReassign = !orderViewOnly && (isOwner || isCoordinator || isManager)
 
   // A sales executive may only move a lead FORWARD; walking it back is a
   // coordinator/owner action. Enforced by the owner_only_stage_change trigger
@@ -511,7 +539,7 @@ function LeadDetail() {
   // RFQ-desk roles got the link (none of the exclusions below names them) and
   // it bounced them to Today.
   const canLogActivityHere =
-    canLogActivity(employee?.role) && !isOwner && (!isBdmViewer || isMyLead)
+    canLogActivity(employee?.role) && !isOwner && !orderViewOnly && (!isBdmViewer || isMyLead)
 
   const stage = lead.current_stage ?? 'calling'
   const isWon = stage === 'won'
@@ -568,7 +596,7 @@ function LeadDetail() {
   // even when the gate comes back "not stale".
   // Never for the RFQ desk: their RLS hides the lead's activities, so "last
   // touch" would be the last stage change and call an active lead neglected.
-  const showTouchHealth = isOpen && !isOnHold && !isDeskViewer
+  const showTouchHealth = isOpen && !isOnHold && !limitedViewer
   // Every threshold below tests touchGate (floored at HISTORY_STARTS_AT) while
   // every label still prints the real touchDays. A legacy lead therefore reads
   // "Active" until its floored age crosses the line, then reports its true age
@@ -706,8 +734,8 @@ function LeadDetail() {
   // from 05:30 IST onwards.
   const closeSlipped = lead.estimated_close_date && isOpen && lead.estimated_close_date < todayISO()
   const dealStats = [
-    { label: 'Probability', value: hasProbability ? `${probability}%` : '—', sub: hasProbability ? (isWon ? 'closed' : 'set by owner') : 'not set', color: probColor },
-    { label: 'Close date', value: closeSlipped ? 'slipped' : shortDate(lead.estimated_close_date) ?? '—', sub: isWon ? 'order booked' : 'target date', color: closeSlipped ? TONE_BAD : 'var(--vip-ink)' },
+    { label: 'Probability', value: hasProbability ? `${probability}%` : '—', sub: hasProbability ? 'set by owner' : 'not set', color: probColor },
+    { label: 'Close date', value: closeSlipped ? 'slipped' : shortDate(lead.estimated_close_date) ?? '—', sub: 'target date', color: closeSlipped ? TONE_BAD : 'var(--vip-ink)' },
     {
       label: 'Last touch',
       // Real bug fixed here: this used to read `${touchDays}d` unguarded —
@@ -734,8 +762,8 @@ function LeadDetail() {
   ]
 
   // When the lead was won — the stage_history 'won' row, the same proxy
-  // computeOrderValueActuals relies on. The header's "booked" date and the
-  // Deal progress note read it. (It used to date the Quotes & orders card's
+  // computeOrderValueActuals relies on. The header's "won" date reads it.
+  // (It used to date the Quotes & orders card's
   // Order row; that card is gone — its two facts live on the RFQ card, sent
   // date, and in the header, order value once won.)
   const wonAt = stageHistory.find((h) => h.stage === 'won')?.changed_at
@@ -747,6 +775,55 @@ function LeadDetail() {
   const leadProducts = productsOf(leadProductIds(lead), productMap)
   const { shares: productShareList, unsplit: productUnsplit } = productShares(lead, dealValue)
   const shareOf = (id) => productShareList.find((x) => Number(x.productId) === Number(id))?.value ?? 0
+
+  // Read by Products in scope, Sales progress below and by the manager's card on a team lead —
+  // one answer for both.
+  const deskQuote = latestDeskQuote(rfqs)
+  const quoteCtl = quoteControl(employee?.role, deskQuote)
+
+  // Products in scope. A won lead shows it on a computer as a small box at the
+  // top of the right column (owner, 2026-12-21). An open or lost lead, a phone,
+  // and a page with no right column keep the list in the main column.
+  const productsInRail = isWon && (isMyHandedOffLead || orderViewOnly || isDeskViewer || canEdit)
+  // Which quote the money split comes from (productShares.js reads the lead's
+  // latest quote lines; the desk's latest quote is the one that sets them).
+  const productNote = deskQuote && productShareList.length > 0 && (
+    <span className="vip-card-note">split of the {revisionLabel(deskQuote)} quote</span>
+  )
+  const productUnsplitHint = productUnsplit > 0 && (
+    <p className="vip-field-hint">
+      {formatCurrencyCompact(productUnsplit)} not split by product yet — the RFQ desk's next quote splits it.
+    </p>
+  )
+  // Name and value (owner's call, 2026-12-05 — the app keeps no per-product
+  // count; the RFQ's window count is on its card). `rows` is the list, `tiles`
+  // the small box.
+  const productsCard = (look) => (
+    <div className="vip-card">
+      <div className="vip-card-head">
+        <h2 className="vip-card-title">Products in scope</h2>
+        {productNote}
+      </div>
+      {leadProducts.length === 0 ? (
+        <p className="vip-empty">No product specified yet.</p>
+      ) : (
+        <>
+          <div className={look === 'tiles' ? 'vip-l2-tiles' : 'vip-l2-prods'}>
+            {leadProducts.map((p) => {
+              const share = shareOf(p.id)
+              return (
+                <div key={p.id} className={look === 'tiles' ? 'vip-l2-tile' : 'vip-l2-prod'}>
+                  <span className="vip-l2-prod-name">{p.name}</span>
+                  <span className="vip-l2-prod-val">{share > 0 ? formatCurrencyCompact(share) : '—'}</span>
+                </div>
+              )
+            })}
+          </div>
+          {productUnsplitHint}
+        </>
+      )}
+    </div>
+  )
 
   // Mobile's collapsed-sections card (see the return below) — one summary
   // line per section, derived from data already loaded above, not a new
@@ -832,6 +909,7 @@ function LeadDetail() {
   )
   const rail = (
     <div className="vip-stack">
+      {productsInRail && <div className="vip-only-desktop">{productsCard('tiles')}</div>}
       <div className="vip-card vip-l2-people">
         <h2 className="vip-card-title">People</h2>
 
@@ -995,6 +1073,13 @@ function LeadDetail() {
     })
   }
 
+  // A recorded visit's site stage is now the site's (P20): show it, and remount
+  // Site details so a later Save there can't write the old stage back.
+  function handleSiteStage(siteStage) {
+    setSite((prev) => (prev ? { ...prev, site_stage: siteStage } : prev))
+    setSiteFormBump((n) => n + 1)
+  }
+
   // Set follow-up creates a real follow_ups row (FollowUpForm, the same flow
   // Home's "Add reminder" uses), so this receives the follow-up, not a lead.
   //
@@ -1056,11 +1141,6 @@ function LeadDetail() {
   // The latest Lixil quote the RFQ desk recorded, and what THIS viewer may do to
   // the quote value because of it (src/lib/quoteValue.js — owners and managers
   // may type one; once a desk quote is on file only the owner may replace it).
-  // Read by Products in scope, Sales progress below and by the manager's card on a team lead —
-  // one answer for both.
-  const deskQuote = latestDeskQuote(rfqs)
-  const quoteCtl = quoteControl(employee?.role, deskQuote)
-
   // ---- Page head (brand v2, screen 6): who, stage, value, owner, then the
   // actions. Spans both columns at desktop width; on a phone it is the top of
   // every tab. ----
@@ -1068,7 +1148,7 @@ function LeadDetail() {
   const headValueLabel = isWon && lead.order_value ? 'Order value' : 'Deal value'
   const headValueSub = (
     isWon
-      ? [wonAt ? `booked ${shortDate(wonAt)}` : 'booked', lead.order_value && lead.quote_value ? `quoted ${formatCurrencyCompact(lead.quote_value)}` : null]
+      ? [wonAt ? `won ${shortDate(wonAt)}` : 'won', lead.order_value && lead.quote_value ? `quoted ${formatCurrencyCompact(lead.quote_value)}` : null]
       : [
           lead.quote_sent ? 'quoted' : lead.quote_value ? 'quote not sent' : null,
           closeSlipped ? 'close date passed' : lead.estimated_close_date ? `close ${shortDate(lead.estimated_close_date)}` : null,
@@ -1083,11 +1163,12 @@ function LeadDetail() {
   const waHref = whatsappHref(party?.mobile)
   // Which phone tabs exist. Details holds the rail (people) and the detail
   // sections — a viewer who gets neither (a read-only colleague) has no tab.
-  const hasDetailsTab = canEdit || isMyHandedOffLead || isDeskViewer
+  const hasDetailsTab = canEdit || isMyHandedOffLead || limitedViewer
   const tabs = [
+    ...(order ? [['after', 'After the win']] : []),
     ['overview', 'Overview'],
     ['quote', 'Quote'],
-    ['activity', isDeskViewer ? 'History' : 'Activity'],
+    ['activity', limitedViewer ? 'History' : 'Activity'],
     ...(hasDetailsTab ? [['details', 'Details']] : []),
   ]
 
@@ -1252,7 +1333,11 @@ function LeadDetail() {
       {phoneActions}
 
       {/* Phone tabs, pinned under the app header while the page scrolls. */}
-      <div className="vip-l2-tabs vip-only-mobile" role="tablist" aria-label="Lead sections">
+      <div
+        className={order ? 'vip-l2-tabs vip-l2-tabs-after vip-only-mobile' : 'vip-l2-tabs vip-only-mobile'}
+        role="tablist"
+        aria-label="Lead sections"
+      >
         {tabs.map(([key, label]) => (
           <button
             key={key}
@@ -1271,13 +1356,30 @@ function LeadDetail() {
 
   const mainContent = (
     <div className="vip-stack">
+      {/* Post-sales (P25, P26): a won lead's journey sits first. Nothing
+          renders for a lead with no order (won before the switch, Seaform). */}
+      {order && (
+        <fieldset className="vip-lock" disabled={editsLocked || orderQuery.isFetching} data-l2tab="after">
+          <LeadOrderCard
+            key={order.id}
+            order={order}
+            viewer={employee}
+            ownerName={lead.employees?.name}
+            engineers={siteEngineers}
+            onSiteStage={handleSiteStage}
+          />
+        </fieldset>
+      )}
+
+      {/* A won lead has no Deal progress: the stage bar, probability, close date
+          and last touch are about winning it. The header says when it was won
+          (owner, 2026-12-21). */}
+      {!isWon && (
       <div className="vip-card" data-l2tab="overview">
         <div className="vip-card-head">
           <h2 className="vip-card-title">Deal progress</h2>
           <span className="vip-card-note">
-            {isWon
-              ? `closed won · ${shortDate(wonAt) ?? ''}`
-              : isOnHold
+            {isOnHold
                 ? `on hold · resumes ${shortDate(holdReview?.due_date) ?? 'no date set'}`
                 : `stage ${currentIdx + 1} of ${displayStages.length}${daysInPipeline != null ? ` · ${daysInPipeline}d in pipeline` : ''}`}
           </span>
@@ -1323,11 +1425,7 @@ function LeadDetail() {
           ))}
         </div>
       </div>
-
-      {/* Post-sales Step 2 (POST-SALES.md §6): a won lead's order progress,
-          read-only for everyone who can open the lead. Nothing renders for a
-          lead with no order. */}
-      {isWon && <LeadOrderCard leadId={lead.id} viewer={employee} />}
+      )}
 
       {/* RFQ-DESK.md Step 3 — the owner's placement: main column, under Deal
           progress. Renders nothing (and the :empty fieldset with it) on a
@@ -1359,40 +1457,8 @@ function LeadDetail() {
         />
       </fieldset>
 
-      <div className="vip-card" data-l2tab="quote">
-        <div className="vip-card-head">
-          <h2 className="vip-card-title">Products in scope</h2>
-          {/* Which quote the money split comes from (productShares.js reads
-              the lead's latest quote lines; the desk's latest quote is the
-              one that sets them). */}
-          {deskQuote && productShareList.length > 0 && (
-            <span className="vip-card-note">split of the {revisionLabel(deskQuote)} quote</span>
-          )}
-        </div>
-        {leadProducts.length === 0 ? (
-          <p className="vip-empty">No product specified yet.</p>
-        ) : (
-          <>
-            {/* Name and value (owner's call, 2026-12-05 — the app keeps no
-                per-product count; the RFQ's window count is on its card). */}
-            <div className="vip-l2-prods">
-              {leadProducts.map((p) => {
-                const share = shareOf(p.id)
-                return (
-                  <div key={p.id} className="vip-l2-prod">
-                    <span className="vip-l2-prod-name">{p.name}</span>
-                    <span className="vip-l2-prod-val">{share > 0 ? formatCurrencyCompact(share) : '—'}</span>
-                  </div>
-                )
-              })}
-            </div>
-            {productUnsplit > 0 && (
-              <p className="vip-field-hint">
-                {formatCurrencyCompact(productUnsplit)} not split by product yet — the RFQ desk's next quote splits it.
-              </p>
-            )}
-          </>
-        )}
+      <div className={productsInRail ? 'vip-only-mobile' : undefined} data-l2tab="quote">
+        {productsCard('rows')}
       </div>
 
       <fieldset className="vip-lock" disabled={editsLocked} data-l2tab="overview">
@@ -1409,7 +1475,7 @@ function LeadDetail() {
           the owner's 0A drawing. Not Remarks for the RFQ desk: their RLS
           can't read remarks, so the card would say "No remarks yet." about
           remarks that exist. */}
-      {!isDeskViewer && (
+      {!limitedViewer && (
         <fieldset className="vip-lock vip-only-desktop" disabled={editsLocked}>
           <LeadRemarks remarks={remarks} canAdd={canEdit} onAdd={addRemark} />
         </fieldset>
@@ -1420,7 +1486,7 @@ function LeadDetail() {
           activities={activities}
           stageHistory={stageHistory}
           ownerHistory={ownerHistory}
-          stageOnly={isDeskViewer}
+          stageOnly={limitedViewer}
         />
       </div>
 
@@ -1433,7 +1499,7 @@ function LeadDetail() {
           stageHistory={stageHistory}
           ownerHistory={ownerHistory}
           remarks={remarks}
-          stageOnly={isDeskViewer}
+          stageOnly={limitedViewer}
           variant="latest"
           onShowAll={() => setTab('activity')}
         />
@@ -1445,7 +1511,7 @@ function LeadDetail() {
           stageHistory={stageHistory}
           ownerHistory={ownerHistory}
           remarks={remarks}
-          stageOnly={isDeskViewer}
+          stageOnly={limitedViewer}
           variant="feed"
           canAddRemark={canEdit}
           onAddRemark={addRemark}
@@ -1480,6 +1546,26 @@ function LeadDetail() {
         <p className="vip-handoff-note">
           You brought this lead in — it's now with {lead.employees?.name ?? 'a sales executive'}. You can follow it
           here but not change it.
+        </p>
+        {pageHead}
+        <div className="vip-cols vip-l2-cols">
+          {mainContent}
+          <div className="vip-stack" data-l2tab="details">
+            {rail}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // A BDM's won deal opened by the coordinator who handles its order (P27):
+  // the full read-only page, with "After the win" as the one thing to work.
+  if (orderViewOnly) {
+    return (
+      <div className="vip-l2 vip-wide" data-tab={tab}>
+        <p className="vip-handoff-note">
+          This is {lead.employees?.name ? `${lead.employees.name}'s` : 'a business development manager\'s'} deal. You
+          handle its order under “After the win”; the lead itself you can only view.
         </p>
         {pageHead}
         <div className="vip-cols vip-l2-cols">
@@ -1706,7 +1792,7 @@ function LeadDetail() {
   }
 
   const siteDetailsEditor = site ? (
-    <SiteDetailsSection key={`site-${seed.version}`} site={site} areas={areas} onSaved={setSite} />
+    <SiteDetailsSection key={`site-${seed.version}-${siteFormBump}`} site={site} areas={areas} onSaved={setSite} />
   ) : (
     <div className="vip-card">
       <h2 className="vip-card-title">Site details</h2>

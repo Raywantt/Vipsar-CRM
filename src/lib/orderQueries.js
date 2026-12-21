@@ -105,7 +105,9 @@ export async function fetchOrderProgress(leadId) {
     .select(
       'id, lead_id, won_at, booking_recorded_at, joinery_details_received_at, design_sheet_received_at, ' +
         'joinery_by:employees!joinery_details_received_by(name), design_by:employees!design_sheet_received_by(name), ' +
-        'order_visits(id, kind, status, planned_for, site_engineers(name), exec:employees!sales_exec_id(name))'
+        'order_visits(id, visit_no, kind, status, planned_for, done_on, recorded_at, site_stage_found, civil_ready, ' +
+        'points_to_fix, ready_for_measurement, remarks, next_visit_unknown, site_engineer_id, ' +
+        'site_engineers(name), exec:employees!sales_exec_id(name), recorder:employees!recorded_by(name))'
     )
     .eq('lead_id', leadId)
     .maybeSingle()
@@ -120,6 +122,37 @@ export function tickOrderDocument(orderId, document, received) {
 // Set the first visit, or move a planned one. `date` is 'YYYY-MM-DD'.
 export function setFirstVisit(orderId, date, siteEngineerId) {
   return supabase.rpc('order_set_first_visit', {
+    p_order_id: orderId,
+    p_planned_for: date,
+    p_site_engineer_id: siteEngineerId,
+  })
+}
+
+// Post-sales Step 3 — record what a visit found. `visitId` is the planned
+// visit being recorded, or null for one that wasn't planned. The database
+// re-checks everything (order_record_visit); the site stage found also lands
+// on the lead's site (P20).
+export function recordVisit(orderId, visitId, values) {
+  const notReady = values.ready === false
+  return supabase.rpc('order_record_visit', {
+    p_order_id: orderId,
+    p_visit_id: visitId,
+    p_done_on: values.doneOn,
+    p_site_engineer_id: values.engineerId,
+    p_site_stage: values.siteStage,
+    p_civil_ready: values.civilReady,
+    p_points: values.points?.trim() ? values.points.trim() : null,
+    p_ready: values.ready,
+    p_remarks: values.remarks?.trim() ? values.remarks.trim() : null,
+    p_next_date: notReady && !values.nextUnknown ? values.nextDate : null,
+    p_next_engineer_id: notReady && !values.nextUnknown ? values.nextEngineerId : null,
+    p_next_unknown: notReady && Boolean(values.nextUnknown),
+  })
+}
+
+// Plan (or move) the visit after the last recorded one. Alerts nobody.
+export function setNextVisit(orderId, date, siteEngineerId) {
+  return supabase.rpc('order_set_next_visit', {
     p_order_id: orderId,
     p_planned_for: date,
     p_site_engineer_id: siteEngineerId,

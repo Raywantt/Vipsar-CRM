@@ -1125,7 +1125,7 @@ function Dashboard() {
             <Link to="/won-orders" className="vip-tile vip-only-mobile" style={{ textDecoration: 'none' }}>
               <div>
                 <div className="vip-tile-label">Won orders</div>
-                <div className="vip-tile-desc">Documents and the first site visit</div>
+                <div className="vip-tile-desc">Documents and site visits</div>
               </div>
               <div className="vip-tile-chevron" aria-hidden="true">›</div>
             </Link>

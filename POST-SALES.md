@@ -7,8 +7,10 @@ Function deployed, the first-draft screens built and deployed (commit
 `POST-SALES-DESIGN-BRIEF.md`. **Steps 2–4 (documents, site visits, final
 measurement) are designed below (§6) from the team's visit workbook. Step 2
 (documents + the first visit) is LIVE in the app, 2026-12-21 — migration run
-and verified (19/19), Edge Function redeployed; switch still OFF (§6).** The owner explains the process step by step; this file collects the
-rulings.
+and verified (19/19), Edge Function redeployed (§6). Step 3 (the visit log and
+the whole journey on the lead page) is BUILT, 2026-12-21; migration run and
+verified (17/17), app not yet deployed (§6).** The owner explains the process step by step; this file collects
+the rulings.
 
 Seaform is out of scope: every piece here is switched off for it in
 `businessConfig.js`.
@@ -63,6 +65,9 @@ Seaform is out of scope: every piece here is switched off for it in
 | P21 | **Site engineers: Priyanshu, Vishal, Sunil** — a fixed list in `site_engineers`, changed by SQL for now (owner, 2026-12-21). |
 | P22 | **The coordinator works on a page of their own, "Won orders"** (`/won-orders`), not on the lead page (owner, 2026-12-21). |
 | P23 | **The first visit is a date only** (no time) (owner, 2026-12-21). |
+| P25 | **The whole post-sales journey lives on the lead page** in a new "After the win" section (booking amount, documents, site-visit cards, the journey); Won orders and the accountant's screen are organisers whose rows open the lead. **Reverses P22** (owner, 2026-12-21). Built in Step 3 (§6). |
+| P26 | **Placement: the top of a won lead's page; its own first tab on a phone** (owner, 2026-12-21). |
+| P27 | **The named BDM-deals coordinator (Harsimran) may open the lead pages of BDM won deals that have an order, read-only** — needs an RLS addition and a read-only branch in LeadDetail (owner, 2026-12-21). |
 | P24 | **Everyone who can open the lead sees the order's progress** (booking amount received, documents, visit) read-only — never the amount itself (owner, 2026-12-21). |
 
 Who had no coordinator on 2026-12-21 (won deals in brackets): Aanchal
@@ -208,7 +213,7 @@ and the CRM should:
 
 **Step 2 — built 2026-12-21** (P20–P24). `Schema/migration_post_sales_step2.sql`
 + `verify_post_sales_step2.sql` (T01–T19); the app: `/won-orders`
-(`WonOrders.jsx`, `WonOrderPanel.jsx`, theme section 55), the lead page's
+(`WonOrders.jsx`, theme section 55; its side panel was retired in Step 3), the lead page's
 "After the win" card (`LeadOrderCard.jsx`), `canHandleOrders` (roles.js), the
 rules in `orders.js` (+ `ordersStep2.test.js`) and reads/actions in
 `orderQueries.js`, the two alerts on Today's card (`AssignedLeadsCard`) and as
@@ -228,15 +233,24 @@ Proposed then:
   first visit names the sales exec and the site engineer; the exec is alerted
   (P7).
 
-**Step 3 — the visit log** (`order_visits`, one row per visit).
-* Planned: date, kind (`initial` = exec + engineer; `revisit` = engineer only),
-  site engineer, the exec (initial only).
-* Done: what was found — **site stage** (P18), **civil ready** (Yes / No /
-  Partial), **points the client must correct**, **ready for final
-  measurement** (Yes / No), **expected measurement date** (a date or "not
-  known"), **remarks** — and the **next visit date**, which becomes the next
-  planned visit, so it reminds the coordinator.
-* Cancelled / moved, keeping the history.
+**Step 3 — the visit log, built 2026-12-21** (P15, P18, P20, P23, P25–P27).
+`Schema/migration_post_sales_step3.sql` + `verify_post_sales_step3.sql`; the app:
+"After the win" on the lead page (`LeadOrderCard.jsx`, `OrderForms.jsx`, theme
+section 56), `/won-orders` as four lists whose rows open the lead,
+`ordersStep3.test.js`. **Run the SQL first, then deploy, then redeploy the Edge
+Function.**
+* One `order_visits` row per visit, numbered; at most one planned.
+* First visit: date + site engineer, the lead's owner goes too (they are
+  alerted, again if it moves). Later visits: engineer only, no alert.
+* Recorded: date, engineer, site stage (the CRM's five; also updates the lead's
+  site), civil ready (Yes / Partly / No), points to fix, ready for final
+  measurement, remarks; if not ready, the next date + engineer or "not known yet
+  — client will call". A visit nobody planned can be added.
+* **Not built, and not ruled on by the owner:** an "expected measurement date"
+  field (the workbook has one; the handoff's column list left it out) and
+  cancelling a planned visit (it can only be moved).
+* **P27 is a function, not a policy:** `bdm_order_lead()` hands the named
+  coordinator that one lead read-only; her lists and figures are unchanged.
 
 **Step 4 — final measurement** (`order_measurements`, one row per lot, P16).
 * Lot (1, 2, …), date measured, measured by, number of windows, total sq ft,

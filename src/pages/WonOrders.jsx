@@ -1,11 +1,9 @@
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
+import { Link } from 'react-router-dom'
 import { useBrandV2Page } from '../hooks/useBrandV2Page'
 import { useCachedQuery } from '../hooks/useCachedQuery'
 import { DayKpiStrip } from '../components/DayReviewHeader'
-import WonOrderPanel from '../components/WonOrderPanel'
-import { fetchCoordinatorOrders, fetchSiteEngineers } from '../lib/orderQueries'
+import { fetchCoordinatorOrders } from '../lib/orderQueries'
 import {
   ORDER_DOCUMENTS,
   daysAgoLabel,
@@ -13,40 +11,41 @@ import {
   isVisitOverdue,
   orderDay,
   orderLeadName,
+  plannedDayFor,
   splitWonOrders,
   visitDayLabel,
 } from '../lib/orders'
 import { formatCurrency } from '../lib/format'
 import { errorMessage } from '../lib/errorMessage'
 import { invalidateAllQueries } from '../lib/queryCache'
-import { ROLES } from '../lib/roles'
 import { territoryLabel } from '../lib/territoryOptions'
 
-// Won orders — post-sales Step 2 (POST-SALES.md §6), the sales coordinator's
-// page (owner's pick, 2026-12-21: a page of its own) and the owner's. A first
-// draft by Claude Code; Claude Design will redraw it.
+// Won orders (POST-SALES.md §6) — the sales coordinator's and the owner's
+// organiser of won deals. A first draft by Claude Code; Claude Design will
+// redraw it.
 //
-// One read (coordinator_orders(): the orders the caller handles, P9) makes
-// three lists, the order a won deal moves through:
-//   Waiting      — a document or the booking amount is still missing
-//   Ready        — everything's in: set the first visit
-//   Visit set    — the first visit is planned (soonest first)
-// A row opens the order in the side panel (WonOrderPanel), where the
-// documents are ticked and the visit set. Laid out like the Estimation
-// Executive's Today: a switch between the lists on a phone, side by side from
-// 1024px. ?order=<id> opens one straight away (the coordinator's alert lands
-// here).
+// One read (coordinator_orders(): the orders the caller handles, P9) makes four
+// lists, the order a won deal moves through:
+//   Waiting          — a document or the booking amount is still missing
+//   Ready            — everything's in: set the first visit
+//   Site visits      — visits under way (no next date first, then soonest)
+//   Ready to measure — the last visit found the site ready
+// It only organises: a row opens the lead page, where "After the win" holds the
+// documents and the visits (owner's ruling P25). A switch between the lists on a
+// phone; two by two from 1024px, side by side from 1280px.
 
 const LISTS = [
-  { key: 'waiting', label: 'Waiting', title: 'Waiting for documents', note: 'oldest win first' },
-  { key: 'ready', label: 'Ready', title: 'Ready for the first visit', note: 'oldest win first' },
-  { key: 'visitSet', label: 'Visit set', title: 'First visit set', note: 'soonest first' },
+  { key: 'waiting', label: 'Waiting', title: 'Waiting', note: 'oldest win first' },
+  { key: 'ready', label: 'Ready', title: 'Ready for first visit', note: 'oldest win first' },
+  { key: 'visits', label: 'Visits', title: 'Site visits', note: 'no date first' },
+  { key: 'measure', label: 'Measure', title: 'Ready to measure', note: 'longest first' },
 ]
 
 const EMPTY = {
   waiting: 'Nothing waiting. A deal appears here as soon as it is marked Won.',
-  ready: 'No order is ready for its first visit yet.',
-  visitSet: 'No first visit set yet.',
+  ready: 'No order is ready for its first visit.',
+  visits: 'No site visits under way.',
+  measure: 'No site is ready for final measurement yet.',
 }
 
 function RowMeta({ order, list }) {
@@ -66,13 +65,29 @@ function RowMeta({ order, list }) {
       </span>
     )
   }
-  if (list === 'visitSet') {
+  if (list === 'visits') {
+    const day = plannedDayFor(order)
+    if (!day) {
+      return (
+        <span className="vip-wo-visitline vip-wo-status-late">
+          {order.next_visit_unknown ? 'No date yet — the client will call' : 'No next visit set'}
+        </span>
+      )
+    }
     const late = isVisitOverdue(order)
+    const engineer = order.planned_engineer_name ?? order.visit_engineer_name
     return (
       <span className={`vip-wo-visitline${late ? ' vip-wo-status-late' : ''}`}>
-        {visitDayLabel(order.visit_planned_for)}
-        {order.visit_engineer_name ? ` · ${order.visit_engineer_name}` : ''}
+        Visit {order.planned_visit_no ?? 1} · {visitDayLabel(day)}
+        {engineer ? ` · ${engineer}` : ''}
         {late ? ' · the day has passed' : ''}
+      </span>
+    )
+  }
+  if (list === 'measure') {
+    return (
+      <span className="vip-wo-visitline vip-wo-status-ok">
+        Ready{order.last_done_on ? ` · seen ${visitDayLabel(order.last_done_on)}` : ''}
       </span>
     )
   }
@@ -80,32 +95,15 @@ function RowMeta({ order, list }) {
 }
 
 function WonOrders() {
-  const { employee } = useAuth()
   useBrandV2Page()
-  const [searchParams, setSearchParams] = useSearchParams()
   const [phoneList, setPhoneList] = useState('waiting')
 
   const query = useCachedQuery(['orders', 'coordinator'], fetchCoordinatorOrders)
-  const engineersQuery = useCachedQuery(['orders', 'site-engineers'], fetchSiteEngineers)
   const result = query.result
   const rows = useMemo(() => (result && !result.error ? result.data ?? [] : null), [result])
   const loadError = result?.error ? errorMessage(result.error) : null
-  const engineers = engineersQuery.result && !engineersQuery.result.error ? engineersQuery.result.data ?? [] : []
 
   const lists = useMemo(() => splitWonOrders(rows ?? []), [rows])
-  const openId = Number(searchParams.get('order')) || null
-  const openOrder = openId != null ? (rows ?? []).find((r) => r.order_id === openId) ?? null : null
-
-  function open(id) {
-    const next = new URLSearchParams(searchParams)
-    next.set('order', String(id))
-    setSearchParams(next, { replace: true })
-  }
-  function close() {
-    const next = new URLSearchParams(searchParams)
-    next.delete('order')
-    setSearchParams(next, { replace: true })
-  }
 
   function body(list, key) {
     if (loadError && rows == null) {
@@ -125,7 +123,7 @@ function WonOrders() {
     return (
       <div className="vip-or-rows">
         {list.map((o) => (
-          <button key={o.order_id} type="button" className="vip-or-row" onClick={() => open(o.order_id)}>
+          <Link key={o.order_id} to={`/leads/${o.lead_id}`} className="vip-or-row">
             <span className="vip-or-row-top">
               <span className="vip-or-row-name">{orderLeadName(o)}</span>
               <span className="vip-or-row-amt">{formatCurrency(o.order_value)}</span>
@@ -139,14 +137,13 @@ function WonOrders() {
               <span>{o.office_territory ? territoryLabel(o.office_territory) : 'Office not set'}</span>
             </span>
             <RowMeta order={o} list={key} />
-          </button>
+          </Link>
         ))}
       </div>
     )
   }
 
-  const today = new Date()
-  const upcoming = lists.visitSet.filter((o) => !isVisitOverdue(o, today)).length
+  const count = (key) => (rows ? lists[key].length : '—')
 
   return (
     <div className="vip-wide vip-t2 vip-e2 vip-or vip-wo">
@@ -154,9 +151,10 @@ function WonOrders() {
         <div className="vip-t2-hero-done-label">Won orders right now</div>
         <DayKpiStrip
           kpis={[
-            { key: 'waiting', label: 'Waiting', value: rows ? lists.waiting.length : '—', sub: 'not all in yet' },
-            { key: 'ready', label: 'Ready', value: rows ? lists.ready.length : '—', sub: 'for the first visit' },
-            { key: 'visits', label: 'Visits set', value: rows ? upcoming : '—', sub: 'today or later' },
+            { key: 'waiting', label: 'Waiting', value: count('waiting'), sub: 'not all in yet' },
+            { key: 'ready', label: 'Ready', value: count('ready'), sub: 'for the first visit' },
+            { key: 'visits', label: 'Site visits', value: count('visits'), sub: 'under way' },
+            { key: 'measure', label: 'To measure', value: count('measure'), sub: 'site is ready' },
           ]}
         />
       </section>
@@ -196,16 +194,6 @@ function WonOrders() {
           </section>
         ))}
       </div>
-
-      {openOrder && (
-        <WonOrderPanel
-          key={openOrder.order_id}
-          order={openOrder}
-          engineers={engineers}
-          isOwnerViewer={employee?.role === ROLES.OWNER}
-          onClose={close}
-        />
-      )}
     </div>
   )
 }

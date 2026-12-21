@@ -1027,10 +1027,14 @@ the hook.
   subtitle, tags (stage, then status only when it isn't plain "Open lead",
   then health) and the value on the right; phone shows name, then one strip
   with Stage / Value / Owner. The value is **Deal value** until the lead is
-  won with an order value, then **Order value** with "booked {date} · quoted
+  won with an order value, then **Order value** with "won {date} · quoted
   ₹x". `OrderValueEdit` (owner, won) moved under it from the old Deal value
   tile, which is gone — Deal progress has three tiles now (Probability,
-  Close date, Last touch). **Quotes & orders card removed**: the sent date
+  Close date, Last touch). **A won lead (any, every role) has no Deal progress
+  card at all** (owner, 2026-12-21 — the header's date is what's left), and on a
+  computer **Products in scope is a small box at the top of the right column**
+  (`productsInRail`, one tile per product, theme section 57). Phones, open and
+  lost leads, and a page with no right column keep the list in the main column. **Quotes & orders card removed**: the sent date
   was already on the RFQ card ("Sent to client {date}"), the order value is in
   the header. Products in scope says "split of the {R1} quote" when the desk
   has a quote. **Rail** is one People card (deal owner, client, on-site
@@ -4305,24 +4309,46 @@ read it and its lead (read-only, the RFQ desk's page). Load-bearing:
     `accountant_orders()` / `coordinator_orders()`. Hence **deploy the app
     FIRST, then run the migration** (the previous build's Booked orders selects
     the amount).
-  - **Screens (first draft):** `/won-orders` (`WonOrders.jsx` +
-    `WonOrderPanel.jsx`, theme section 55): a 3-figure strip, then Waiting
-    (something missing, oldest win first) · Ready (set the visit) · Visit set
-    (soonest first; a past planned day reads "the day has passed") — a switch on
-    a phone, three columns from 1024px. The panel: facts (mobile as `tel:`, site
-    address), the token's status, the two document switches (locked once the
-    visit is set) and the visit form (date, min today; engineer buttons; the exec
-    is the lead's owner, not picked). `?order=<id>` opens one. Reached by a rail
-    link and a phone Dashboard tile (one flag, `canHandleOrders`). The lead page
-    has a read-only **"After the win"** card under Deal progress on a won lead
-    (`LeadOrderCard.jsx`; nothing when the lead has no order). Both alerts also
-    show on Today's `AssignedLeadsCard` (heading becomes "N updates for you").
+  - **Screens (first draft; the Step 2 side panel is gone, see Step 3):** both
+    alerts also show on Today's `AssignedLeadsCard` (heading becomes "N updates
+    for you"). Won orders and the lead page's section are described under Step 3.
   - **Verified 2026-12-21** in the browser as the owner (1280px, 375px) with
     sample rows held in the tab's memory only, and the coordinator's rail link +
     phone tile on 5182; the database half by `verify_post_sales_step2.sql`
     (T01–T19 PASS). **Not driven:** a real tick or visit save from the screens,
     the pushes on a real phone. Office names on the order screens (Step 1's too) now
     go through `territoryLabel` — they printed the raw "ludhiana".
+* **Step 3 — the whole journey on the lead page, and the site visit log
+  (built 2026-12-21, POST-SALES.md §6, rulings P25–P27; see Outstanding
+  migrations for whether the SQL has run).**
+  - **"After the win"** (`LeadOrderCard.jsx` + `OrderForms.jsx`, theme section
+    56): a **Next step** line, then Booking amount → Documents → Site visits
+    (cards "Visit 1, 2…") → Ready for final measurement. First thing in a won
+    lead's main column; **on a phone its own tab, opened first** (tabs: After the
+    win · Overview · Quote · Activity · Details). Nothing renders for a lead with
+    no order. **Everyone who can open the lead reads it; only `canHandleOrders`
+    (the order's coordinator or an owner) gets the switches and forms** — never
+    add the booking amount here (P24).
+  - **Visits** (`order_visits`): the first is `order_set_first_visit()` (alerts
+    the exec, again if moved); what a visit found is `order_record_visit()`
+    (date ≤ today, engineer, site stage from the CRM's five — which also writes
+    `sites.site_stage` unless a later visit already did (P20) — civil ready,
+    points to fix, ready for measurement, remarks; not ready needs a next date
+    + engineer or "not known yet — client will call"); a visit nobody planned can
+    be added; `order_set_next_visit()` plans or moves a revisit and alerts
+    nobody. At most one planned visit per order.
+  - **`/won-orders` is an organiser only**: Waiting · Ready for first visit ·
+    Site visits (no date first, then soonest) · Ready to measure; every row links
+    to the lead. A phone switches between them; 2×2 from 1024px, four columns
+    from 1280px. The rules are `splitWonOrders`/`orderNextStep`/`journeySteps`
+    in `orders.js` (+ `ordersStep3.test.js`).
+  - **The BDM-deals coordinator (P27) reads a BDM won deal's lead through
+    `bdm_order_lead()`, not a policy on `leads`** — a policy would have put those
+    deals in her All Leads, Search and booked figures. `fetchLeadDetail` falls
+    back to it when the ordinary read finds nothing and marks the page
+    `orderViewOnly`: **no edit, no quick actions, no Log, no remarks** (`canEdit`
+    and friends are all switched off by that one flag); "After the win" works as
+    for any handler. Don't widen it into a lead policy.
 
 ### Data isolation — audited, don't re-litigate
 
@@ -4688,6 +4714,19 @@ it leaves orphaned Auth logins to clean up by hand; scripting that risks
 removing your own login.
 
 ### Outstanding migrations
+
+* **`migration_post_sales_step3.sql`** (2026-12-21, **run and verified live
+  the same day** — `verify_post_sales_step3.sql` T01–T17 all PASS, 0 FAIL, as
+  real test sessions; it runs BEFORE the app deploy, and keeps every column the
+  previous build reads) — visit outcomes on `order_visits` (numbered, one
+  planned per order), `order_record_visit()` / `order_set_next_visit()`, a
+  re-created `coordinator_orders()` with visit facts, and `bdm_order_lead()` +
+  one `orders` SELECT policy for the BDM-deals coordinator (P27). **Re-running
+  `migration_post_sales_step2.sql` puts the old `coordinator_orders()` back —
+  re-run this file after it.** Check with `Schema/verify_post_sales_step3.sql`
+  (rolls itself back; needs the test exec, coordinator and BDM logins). Still
+  to do with the deploy: redeploy `send-followup-reminders` (the documents
+  alert now opens the lead).
 
 * **`migration_post_sales_step2.sql`** (2026-12-21, **run and verified live
   the same day** — `verify_post_sales_step2.sql` T01–T19 all PASS, 0 FAIL, as
