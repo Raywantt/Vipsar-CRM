@@ -1,13 +1,14 @@
 # POST-SALES.md — after a deal is won (Tostem only)
 
-Status: **Step 1 built without screens, 2026-12-21** (§4) — the migration is
-run and verified live (`verify_post_sales.sql`, 21/21 PASS), switch OFF; the screens wait for Claude Design
-(`POST-SALES-DESIGN-BRIEF.md`). Started 2026-12-21. The owner explains the
-process step by step; this file collects the rulings. **The UI/UX is the
-owner's, through Claude Design — don't build screens or styling from this
-file until the designs come back.** What can be built ahead of the designs is
-the database (tables, rules, triggers, notifications) and the pure rules in
-`src/lib/`.
+Status: **Step 1 LIVE in the app, switch OFF (2026-12-21)** (§4) — the
+migration is run and verified (`verify_post_sales.sql`, 21/21 PASS), the Edge
+Function deployed, the first-draft screens built and deployed (commit
+`bb8e5f1`). Claude Design will redraw the screens from
+`POST-SALES-DESIGN-BRIEF.md`. **Steps 2–4 (documents, site visits, final
+measurement) are designed below (§6) from the team's visit workbook. Step 2
+(documents + the first visit) is BUILT, 2026-12-21 — not yet run or deployed
+(§6, "Step 2 — built").** The owner explains the process step by step; this file collects the
+rulings.
 
 Seaform is out of scope: every piece here is switched off for it in
 `businessConfig.js`.
@@ -28,8 +29,12 @@ Seaform is out of scope: every piece here is switched off for it in
 6. **Initial site visit.** Once **both documents are ticked AND the token is
    recorded**, the coordinator can set up the initial visit of the sales exec
    and a site engineer to the client's site.
-7. **Visit details** — the coordinator fills in what the team keeps in Excel
-   today. **Waiting on the owner's sheets** (§4).
+7. **Visits** — after the first visit (exec + site engineer) the site
+   engineer goes back alone, as often as the site needs, until it is ready.
+   The coordinator records every visit (sheet "Initial site visit").
+8. **Final measurement** — once everything is sorted the site is measured one
+   last time, in one or more lots, before the dimensions go to Lixil (sheet
+   "Final measurement"). Sending to Lixil and production are a later step.
 
 ## 2. Rulings (owner, 2026-12-21)
 
@@ -49,6 +54,16 @@ Seaform is out of scope: every piece here is switched off for it in
 | P12 | **The order value follows the lead.** The final quotation often changes until the order is dispatched, so the order always shows the lead's current order value — never a copy frozen at the win. (The accountant's Won alert still names the figure at that moment.) |
 | P13 | **A recorded token can be corrected by an owner only.** Not by the accountant who recorded it. |
 | P14 | **The accountant sees order details only** — no lead page, no client phone numbers. |
+| P15 | **The coordinator makes every visit and measurement entry** (owner, 2026-12-21). Site engineers keep no login (P8); the coordinator types what they report. |
+| P16 | **Final measurement can come in several lots**, each its own entry (owner, 2026-12-21). |
+| P17 | **The ~40 sites already in the visit workbook are NOT brought in** (owner, 2026-12-21); the sheet carries on for them. Only orders opened after the switch get visits (P5). |
+| P18 | **A visit's "site stage found" is the CRM's site stage list** (DPC / FF Slab / SF Slab / Plaster / Flooring — `SITE_STAGE_OPTIONS`), not the sheet's own (owner, 2026-12-21). |
+| P19 | **Sending dimensions to Lixil, and production, are a later step** (owner, 2026-12-21). |
+| P20 | **A visit's stage found also updates the lead's site stage**; the sheet's "Finishing" is recorded as Flooring (the CRM's five stages only) (owner, 2026-12-21). Step 3. |
+| P21 | **Site engineers: Priyanshu, Vishal, Sunil** — a fixed list in `site_engineers`, changed by SQL for now (owner, 2026-12-21). |
+| P22 | **The coordinator works on a page of their own, "Won orders"** (`/won-orders`), not on the lead page (owner, 2026-12-21). |
+| P23 | **The first visit is a date only** (no time) (owner, 2026-12-21). |
+| P24 | **Everyone who can open the lead sees the order's progress** (booking amount received, documents, visit) read-only — never the amount itself (owner, 2026-12-21). |
 
 Who had no coordinator on 2026-12-21 (won deals in brackets): Aanchal
 Tripathi (31, now Mehakpreet), owners Raywant (8), Vipin Beniwal (1),
@@ -164,11 +179,74 @@ post_sales_settings SET live_from = now();`. Until then nothing fires.
 
 ## 5. Still open
 
-* **The Excel sheets** for the visit details — the owner will share them.
+* **What the client approves** at final measurement (the measurement sheet? a
+  drawing?) and **where "submitted to office" goes** (Harjot? Harpreet?) —
+  the owner: "save it for later".
 * **How long an order stays on Booked orders** — the owner will say later.
-* **Exactly which "order details" the accountant sees** — §3 proposes client
-  name, order value, won date, the lead's owner and the token; confirm with
-  the owner when the designs come back.
+* **Exactly which "order details" the accountant sees** — confirm when the
+  designs come back.
 * `Design Sheet` already exists as a loggable activity type. Ticking the
   document is separate (P3); whether the two should be linked is a question
   for later.
+
+## 6. Steps 2–4 — documents, visits, final measurement (proposed, not built)
+
+**Read from the team's workbook** (`visit .xlsx`, 2026-12-21; two sheets,
+~40 sites Aug–Dec 2026, ~117 measurement rows). What the sheet could not do,
+and the CRM should:
+* **Repeat visits were crammed into one cell** ("7-Sep / 9-Sep / 24-09"), with
+  that day's remarks stacked in the same cell — so nobody can count visits or
+  see what was found on which day. → **one entry per visit.**
+* **The Site ID was never filled in**, so rows matched only by client name
+  (repeated, misspelt) and the "days from initial visit" formula broke. → **the
+  order is the key**; client, number, address, office and salesperson come
+  from the lead, never retyped.
+* **Dates typed as text** ("WILL UPDATE", "WITH IN THIS MONTH", #VALUE!). → a
+  real date or "not known yet", nothing else; a next-visit date is a reminder.
+* **Measurement in lots** ("LOT 1", "Lot-2", "washroom windows pending, rest
+  done"). → P16.
+
+**Step 2 — built 2026-12-21** (P20–P24). `Schema/migration_post_sales_step2.sql`
++ `verify_post_sales_step2.sql` (T01–T19); the app: `/won-orders`
+(`WonOrders.jsx`, `WonOrderPanel.jsx`, theme section 55), the lead page's
+"After the win" card (`LeadOrderCard.jsx`), `canHandleOrders` (roles.js), the
+rules in `orders.js` (+ `ordersStep2.test.js`) and reads/actions in
+`orderQueries.js`, the two alerts on Today's card (`AssignedLeadsCard`) and as
+pushes (Edge Function). **⚠ Deploy the app FIRST, then run the migration**: it
+takes the booking-amount columns out of the table grant, and the previous build
+selects them on Booked orders. Then the verify script, then redeploy the Edge
+Function. Who handles a BDM's deal is `post_sales_settings.bdm_orders_coordinator_id`
+(set to Harsimran Kaur by the migration).
+
+Proposed then:
+* `orders` gains the two ticks (`joinery_details_received_at/_by`,
+  `design_sheet_received_at/_by`) through an `order_tick_document()` function:
+  the order's coordinator (P9) or an owner.
+* The coordinator's Won alert (P7) — the coordinator is told to chase the two
+  documents.
+* `order_schedule_visit()` refuses until P4 holds (both ticks + token). The
+  first visit names the sales exec and the site engineer; the exec is alerted
+  (P7).
+
+**Step 3 — the visit log** (`order_visits`, one row per visit).
+* Planned: date, kind (`initial` = exec + engineer; `revisit` = engineer only),
+  site engineer, the exec (initial only).
+* Done: what was found — **site stage** (P18), **civil ready** (Yes / No /
+  Partial), **points the client must correct**, **ready for final
+  measurement** (Yes / No), **expected measurement date** (a date or "not
+  known"), **remarks** — and the **next visit date**, which becomes the next
+  planned visit, so it reminds the coordinator.
+* Cancelled / moved, keeping the history.
+
+**Step 4 — final measurement** (`order_measurements`, one row per lot, P16).
+* Lot (1, 2, …), date measured, measured by, number of windows, total sq ft,
+  glass type / spec, measurement sheet submitted (date), client approval
+  (date), remarks. "Days from first visit" is worked out, not typed.
+* What the approval is and where the sheet is submitted: §5.
+
+**The coordinator's screen** — sites waiting for documents, visits due today or
+overdue, sites ready to measure, measurements waiting for approval (what the
+sheet's "Diljot / Harsimran daily update" did by hand).
+
+**Writes through functions, like Step 1:** only the order's coordinator (P9)
+or an owner. Tostem only. Every entry `hide_test_accounts`-scoped.

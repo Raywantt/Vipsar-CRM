@@ -7145,3 +7145,35 @@ div.vip-or-row { cursor: default; }
   }
   .vip-or-form .vip-or-foot-btns .vip-btn { flex: 1; }
 }
+
+/* ===========================================================================
+   55. Post-sales Step 2 — Won orders (`.vip-wo`, POST-SALES.md §6)
+       The coordinator's page: three lists (Waiting / Ready / Visit set) and the
+       order panel with the two document switches and the first visit. A first
+       draft built on section 54's pieces; Claude Design will redraw it.
+       Tokens only.
+   =========================================================================== */
+@media (min-width: 1024px) {
+  .vip-wo .vip-e2-cols.vip-wo-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.vip-wo-marks { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--vip-muted); }
+.vip-wo-mark { white-space: nowrap; }
+.vip-wo-mark-ok { color: var(--vip-teal); }
+.vip-wo-visitline { font-size: 13px; color: var(--vip-ink); }
+.vip-wo-status { margin: 0; font-size: 14px; color: var(--vip-muted); line-height: 1.45; }
+.vip-wo-status-ok { color: var(--vip-teal); }
+.vip-wo-status-late { color: var(--vip-v2-pace, var(--vip-lost)); }
+.vip-wo-doc {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 0; border-top: 1px solid var(--vip-line-soft);
+}
+.vip-wo-doc:first-of-type { border-top: 0; }
+.vip-wo-doc-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vip-wo-doc-name { font-size: 15px; font-weight: 600; color: var(--vip-ink); }
+.vip-wo-doc-sub { font-size: 12.5px; color: var(--vip-muted); }
+.vip-wo-saved {
+  margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 13.5px;
+  background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-ink);
+}
+.vip-wo-open { align-self: flex-start; margin-top: 4px; }
+.vip-wo-panel .vip-or-card + .vip-or-card { margin-top: 10px; }

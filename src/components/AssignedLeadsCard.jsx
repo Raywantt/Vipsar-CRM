@@ -64,6 +64,15 @@ function previewRemark(body) {
   return body.length > REMARK_PREVIEW_LEN ? `${body.slice(0, REMARK_PREVIEW_LEN).trimEnd()}…` : body
 }
 
+// What happened, per kind — the row's second line.
+function rowMeta(row) {
+  const who = row.actor?.name
+  if (row.kind === 'order_docs_due') return 'Deal won — collect the Planned Joinery Details and Design Sheet'
+  if (row.kind === 'order_visit_set') return who ? `First site visit set by ${who}` : 'First site visit set'
+  if (row.kind === 'lixil_lead_created') return who ? `New Lixil lead — from ${who}'s call` : 'New Lixil lead'
+  return who ? `Assigned by ${who}` : 'Assigned to you'
+}
+
 function AssignedLeadsCard() {
   const { employee } = useAuth()
   const [rows, setRows] = useState([])
@@ -102,7 +111,16 @@ function AssignedLeadsCard() {
     markNotificationsSeen([id])
   }
 
-  const heading = rows.length === 1 ? 'A lead was assigned to you' : `${rows.length} leads were assigned to you`
+  // Post-sales Step 2 adds two kinds that aren't an assignment, so a card
+  // holding one says "updates" rather than claiming a lead was handed over.
+  const onlyAssignments = rows.every((r) => r.kind === 'lead_assigned' || r.kind === 'lixil_lead_created')
+  const heading = onlyAssignments
+    ? rows.length === 1
+      ? 'A lead was assigned to you'
+      : `${rows.length} leads were assigned to you`
+    : rows.length === 1
+      ? 'An update for you'
+      : `${rows.length} updates for you`
 
   return (
     <div className="vip-assigned-card" role="status" aria-live="polite">
@@ -120,20 +138,14 @@ function AssignedLeadsCard() {
           return (
             <Link
               key={row.id}
-              to={row.lead_id ? `/leads/${row.lead_id}` : '/'}
+              to={row.kind === 'order_docs_due' ? '/won-orders' : row.lead_id ? `/leads/${row.lead_id}` : '/'}
               className="vip-assigned-row"
               onClick={() => acknowledgeOne(row.id)}
             >
               <span className="vip-assigned-row-main">
                 <span className="vip-assigned-lead">{leadName(row)}</span>
                 <span className="vip-assigned-meta">
-                  {row.kind === 'lixil_lead_created'
-                    ? row.actor?.name
-                      ? `New Lixil lead — from ${row.actor.name}'s call`
-                      : 'New Lixil lead'
-                    : row.actor?.name
-                      ? `Assigned by ${row.actor.name}`
-                      : 'Assigned to you'}
+                  {rowMeta(row)}
                   {when ? ` · ${when}` : ''}
                 </span>
                 {row.remark && <span className="vip-assigned-remark">"{previewRemark(row.remark)}"</span>}

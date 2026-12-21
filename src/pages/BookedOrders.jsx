@@ -7,6 +7,7 @@ import { orderDay } from '../lib/orders'
 import { formatCurrency } from '../lib/format'
 import { errorMessage } from '../lib/errorMessage'
 import { invalidateAllQueries } from '../lib/queryCache'
+import { territoryLabel } from '../lib/territoryOptions'
 
 // Booked orders (/booked-orders) — post-sales Step 1 (POST-SALES.md §4; brief
 // screen 4). The Estimation Executive's own page (owner's pick, 2026-12-21:
@@ -56,7 +57,7 @@ function BookedOrders() {
             <span className="vip-or-row-meta">
               <span>booked {orderDay(o.booking_recorded_at) ?? '—'}</span>
               <span>{lead?.owner?.name ?? 'No salesperson'}</span>
-              <span>{lead?.office_territory ?? 'Office not set'}</span>
+              <span>{lead?.office_territory ? territoryLabel(lead.office_territory) : 'Office not set'}</span>
             </span>
           )
           const top = (

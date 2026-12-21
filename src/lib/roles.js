@@ -183,6 +183,15 @@ export function canSeeBookedOrders(role) {
   return CONFIG.postSales === true && (role === ROLES.ESTIMATION_EXECUTIVE || role === ROLES.OWNER)
 }
 
+// Post-sales Step 2 (POST-SALES.md §6): the Won orders page — tick the two
+// documents and set up the first site visit. Owners and sales coordinators;
+// WHICH orders a coordinator handles (their team's, or a BDM's deals for the
+// named coordinator, P9) is order_handler_ok()'s call, in
+// Schema/migration_post_sales_step2.sql.
+export function canHandleOrders(role) {
+  return CONFIG.postSales === true && (role === ROLES.OWNER || role === ROLES.SALES_COORDINATOR)
+}
+
 export function canCreateLead(role) {
   return [ROLES.SALES_EXECUTIVE, ROLES.OWNER, ROLES.SALES_COORDINATOR, ROLES.SALES_MANAGER, ROLES.BDM].includes(role)
 }

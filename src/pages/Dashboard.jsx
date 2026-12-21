@@ -99,6 +99,7 @@ import {
   canSeeRfqDesk as canSeeRfqDeskFor,
   canSeeOrders as canSeeOrdersFor,
   canSeeBookedOrders as canSeeBookedOrdersFor,
+  canHandleOrders as canHandleOrdersFor,
   canSeeBdmFollowUps,
   canSeeTeamDirectory as canSeeTeamDirectoryFor,
   canSeeTeamReport as canSeeTeamReportFor,
@@ -165,6 +166,8 @@ function Dashboard() {
   // orders (their desktop paths are side-rail links reading the same functions).
   const canSeeOrders = canSeeOrdersFor(employee?.role)
   const canSeeBookedOrders = canSeeBookedOrdersFor(employee?.role)
+  // Won orders (post-sales Step 2) — the phone path for coordinators and owners.
+  const canHandleOrders = canHandleOrdersFor(employee?.role)
   const [searchParams] = useSearchParams()
 
   // No more in-page tab buttons — Reports/All leads is chosen purely by
@@ -1114,6 +1117,15 @@ function Dashboard() {
               <div>
                 <div className="vip-tile-label">Orders</div>
                 <div className="vip-tile-desc">Booking amounts for won deals</div>
+              </div>
+              <div className="vip-tile-chevron" aria-hidden="true">›</div>
+            </Link>
+          )}
+          {canHandleOrders && (
+            <Link to="/won-orders" className="vip-tile vip-only-mobile" style={{ textDecoration: 'none' }}>
+              <div>
+                <div className="vip-tile-label">Won orders</div>
+                <div className="vip-tile-desc">Documents and the first site visit</div>
               </div>
               <div className="vip-tile-chevron" aria-hidden="true">›</div>
             </Link>

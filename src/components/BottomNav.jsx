@@ -12,6 +12,7 @@ import {
   canSeeRfqDesk as canSeeRfqDeskFor,
   canSeeOrders as canSeeOrdersFor,
   canSeeBookedOrders as canSeeBookedOrdersFor,
+  canHandleOrders as canHandleOrdersFor,
   isAccountant,
   canSeeSalesDashboard as canSeeSalesDashboardFor,
   canSearch as canSearchFor,
@@ -24,6 +25,7 @@ import {
   IconArchitect,
   IconBooked,
   IconOrders,
+  IconWonOrders,
   IconBell,
   IconGrid,
   IconHome,
@@ -123,6 +125,9 @@ function BottomNav() {
   // a Dashboard tile, since a phone bar of five has no room (tabRoutes.js's
   // isTabRoute follows the same split).
   const canSeeBookedOrders = canSeeBookedOrdersFor(employee?.role)
+  // Won orders (post-sales Step 2): coordinators and owners. A side-rail link;
+  // its phone path is a tile on the Dashboard (same function).
+  const canHandleOrders = canHandleOrdersFor(employee?.role)
   // The sales Dashboard (Reports / All Leads / Follow-ups) and Search. Every
   // sales role has both; the RFQ-desk roles (RFQ-DESK.md) have Search only
   // (Step 2) — taken away again 2026-10-06, so their bar is Today alone. One
@@ -287,6 +292,12 @@ function BottomNav() {
           <NavLink to="/orders" className={extraTabClass} title="Orders">
             <IconOrders />
             <span className="vip-nav-label">Orders</span>
+          </NavLink>
+        )}
+        {canHandleOrders && (
+          <NavLink to="/won-orders" className={extraTabClass} title="Won orders">
+            <IconWonOrders />
+            <span className="vip-nav-label">Won orders</span>
           </NavLink>
         )}
         {canSeeBookedOrders && (

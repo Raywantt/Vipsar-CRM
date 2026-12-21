@@ -15,6 +15,7 @@ import {
 import { formatCurrency, formatCurrencyCompact } from '../lib/format'
 import { errorMessage } from '../lib/errorMessage'
 import { invalidateAllQueries } from '../lib/queryCache'
+import { territoryLabel } from '../lib/territoryOptions'
 
 // The accountant's working screen — her Today, and the owner's /orders page
 // (post-sales Step 1, POST-SALES.md §4; brief screen 1). A first draft by
@@ -90,7 +91,7 @@ function OrdersBoard({ viewer }) {
                       {daysAgoLabel(o.won_at) ? ` · ${daysAgoLabel(o.won_at)}` : ''}
                     </span>
                     <span>{o.owner_name ?? 'No salesperson'}</span>
-                    <span>{o.office_territory ?? 'Office not set'}</span>
+                    <span>{o.office_territory ? territoryLabel(o.office_territory) : 'Office not set'}</span>
                   </>
                 ) : (
                   <>

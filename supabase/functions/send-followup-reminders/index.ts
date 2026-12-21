@@ -121,6 +121,11 @@ const ASSIGNMENT_KINDS = [
   // accountant. Written by orders_from_won() in
   // Schema/migration_post_sales.sql; no row exists until its switch is on.
   'order_won',
+  // Post-sales Step 2 (POST-SALES.md §6, migration_post_sales_step2.sql): a
+  // won deal's coordinator is told to collect the two documents; the sales
+  // exec is told when the first site visit is set or changed.
+  'order_docs_due',
+  'order_visit_set',
 ]
 const POOL_KINDS = new Set(['bdm_pool_lead', 'bdm_pool_nudge'])
 
@@ -496,7 +501,18 @@ function rfqPayload(n) {
 
 // The push text for one notifications row. Lead-assignment kinds are as they
 // always were; the BDM kinds (BDM.md Step 3) follow.
-function assignmentPayload(n, lossReasonByLead) {
+// "Mon 28 Dec" for a DATE column ("2026-12-28"), read as a calendar day — no
+// time zone is involved, so none can shift it.
+function visitDayText(date) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(date ?? ''))
+  if (!m) return null
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])))
+  const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  return `${weekdays[d.getUTCDay()]} ${d.getUTCDate()} ${months[d.getUTCMonth()]}`
+}
+
+function assignmentPayload(n, lossReasonByLead, visitByLead = new Map()) {
   if (RFQ_KIND_SET.has(n.kind)) return rfqPayload(n)
 
   const who = n.actor?.name
@@ -514,6 +530,33 @@ function assignmentPayload(n, lossReasonByLead) {
       body: [name, value, day ? `won ${day}` : null].filter(Boolean).join(' · '),
       url: '/',
       tag: `order-won-${n.lead_id ?? n.id}`,
+      requireInteraction: true,
+    }
+  }
+
+  if (n.kind === 'order_docs_due') {
+    // To the order's coordinator (P7, P9). Opens Won orders, where the two
+    // documents are ticked — a BDM deal's coordinator can't open its lead.
+    const owner = n.leads?.owner?.name
+    return {
+      title: 'Deal won — collect the two documents',
+      body: [name, owner ? `from ${owner}` : null, 'Planned Joinery Details + Design Sheet'].filter(Boolean).join(' · '),
+      url: '/won-orders',
+      tag: `order-docs-${n.lead_id ?? n.id}`,
+      requireInteraction: true,
+    }
+  }
+
+  if (n.kind === 'order_visit_set') {
+    // To the sales exec on the visit (P7). The visit as it stands when the push
+    // goes out (a later change sends its own push and replaces this banner).
+    const v = visitByLead.get(n.lead_id)
+    const day = visitDayText(v?.planned_for)
+    return {
+      title: 'First site visit set',
+      body: [name, day, v?.engineer ? `with ${v.engineer}` : null].filter(Boolean).join(' · '),
+      url: n.lead_id ? `/leads/${n.lead_id}` : '/',
+      tag: `order-visit-${n.lead_id ?? n.id}`,
       requireInteraction: true,
     }
   }
@@ -706,6 +749,20 @@ async function drainAssignments(supabase, now) {
     }
   }
 
+  // The first site visit, for the exec's push — one bounded query.
+  const visitLeadIds = [...new Set(pending.filter((n) => n.kind === 'order_visit_set' && n.lead_id).map((n) => n.lead_id))]
+  const visitByLead = new Map()
+  if (visitLeadIds.length) {
+    const { data: visitRows } = await supabase
+      .from('orders')
+      .select('lead_id, order_visits(kind, status, planned_for, site_engineers(name))')
+      .in('lead_id', visitLeadIds)
+    for (const o of visitRows ?? []) {
+      const v = (o.order_visits ?? []).find((x) => x.kind === 'initial' && x.status !== 'cancelled')
+      if (v) visitByLead.set(o.lead_id, { planned_for: v.planned_for, engineer: v.site_engineers?.name ?? null })
+    }
+  }
+
   const subsByEmployee = await fetchSubscriptionsFor(supabase, [...new Set(pending.map((n) => n.employee_id))])
   const rfqLiveFrom = pending.some((n) => RFQ_KIND_SET.has(n.kind)) ? await fetchRfqDeskLiveFrom(supabase) : null
 
@@ -739,7 +796,7 @@ async function drainAssignments(supabase, now) {
     // the same row and does not care about notified_at.
     if (!subscriptions.length) continue
 
-    const payload = JSON.stringify(assignmentPayload(n, lossReasonByLead))
+    const payload = JSON.stringify(assignmentPayload(n, lossReasonByLead, visitByLead))
 
     const justSent = await pushToDevices(subscriptions, payload, deadEndpoints)
     if (justSent) {

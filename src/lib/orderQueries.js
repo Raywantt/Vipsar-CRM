@@ -1,13 +1,10 @@
-// Reads and actions for post-sales Step 1 (POST-SALES.md §4). Nobody writes
+// Reads and actions for post-sales (POST-SALES.md §4 and §6). Nobody writes
 // `orders` directly — there is no INSERT/UPDATE/DELETE grant on it. An order
 // is opened by a trigger when a Tostem lead is marked Won (orders_from_won),
 // and its token goes in through the two SECURITY DEFINER functions in
 // Schema/migration_post_sales.sql, each of which re-checks role and test
 // scope itself. This module only reads, and calls those functions.
-//
-// No screen uses these yet: the screens come from the owner's Claude Design
-// boards. They're written now so the database and the app's half are tested
-// together, and so a screen built later is a matter of drawing it.
+// Step 2 (documents, the first visit) adds its reads and actions at the end.
 import { supabase } from './supabaseClient'
 import { fetchAllRows } from './fetchAllRows'
 import { parseBookingAmount } from './orders'
@@ -29,10 +26,13 @@ export function fetchAccountantOrders() {
 // lead embed reads through her desk_select (widened to booked orders), so she
 // can open the lead — the same read-only page she has for RFQs.
 export const ORDER_SELECT =
-  'id, lead_id, won_at, is_test, booking_amount, booking_mode, booking_note, booking_recorded_at, booking_corrected_at, ' +
-  'recorded_by:employees!booking_recorded_by(name), ' +
+  'id, lead_id, won_at, is_test, booking_recorded_at, ' +
   'leads(id, order_value, current_stage, office_territory, owner_employee_id, ' +
   'parties!party_id(name), sites(nickname, locality, house_no), owner:employees!owner_employee_id(name))'
+// No booking_amount / mode / note: since Step 2 those columns are granted to
+// nobody on the table (migration_post_sales_step2.sql STEP 11) — asking for
+// one fails the whole read. The amount reaches the accountant and the owner
+// through accountant_orders() only.
 
 // Booked orders (token recorded), latest booked first.
 export function fetchBookedOrders() {
@@ -45,12 +45,6 @@ export function fetchBookedOrders() {
         .order('booking_recorded_at', { ascending: false }),
     { ascending: false }
   )
-}
-
-// The order on one lead, or null — for the lead page once it shows the token.
-export async function fetchOrderForLead(leadId) {
-  const { data, error } = await supabase.from('orders').select(ORDER_SELECT).eq('lead_id', leadId).maybeSingle()
-  return { data: data ?? null, error }
 }
 
 function bookingArgs(orderId, { amount, mode, note }) {
@@ -73,4 +67,61 @@ export function recordBooking(orderId, booking) {
 // recorded time stays; the correction gets its own stamp.
 export function correctBooking(orderId, booking) {
   return supabase.rpc('order_correct_booking', bookingArgs(orderId, booking))
+}
+
+// ---------------------------------------------------------------------------
+// Post-sales Step 2 (POST-SALES.md §6) — the documents and the first visit.
+
+// The Won orders page: every order the caller handles (owner: all; a
+// coordinator: their team's, and a BDM's deals for the named one — P9).
+// coordinator_orders() returns everything the page shows; an exec gets nothing.
+export function fetchCoordinatorOrders() {
+  return fetchAllRows(() => supabase.rpc('coordinator_orders', {}, { count: 'exact' }), {
+    orderBy: 'order_id',
+    ascending: false,
+  })
+}
+
+// The fixed site engineer list (P8 — names, no login), in its own order.
+export function fetchSiteEngineers() {
+  return fetchAllRows(
+    () =>
+      supabase
+        .from('site_engineers')
+        .select('id, name, sort_order', { count: 'exact' })
+        .eq('is_active', true)
+        .order('sort_order', { ascending: true }),
+    {}
+  )
+}
+
+// The order on one lead, for the lead page's progress card (owner's choice:
+// everyone who can open the lead sees it). The booking amount is not among
+// the granted columns — the card says "received" with the date. null when the
+// lead has no order (won before the switch, or Seaform).
+export async function fetchOrderProgress(leadId) {
+  const { data, error } = await supabase
+    .from('orders')
+    .select(
+      'id, lead_id, won_at, booking_recorded_at, joinery_details_received_at, design_sheet_received_at, ' +
+        'joinery_by:employees!joinery_details_received_by(name), design_by:employees!design_sheet_received_by(name), ' +
+        'order_visits(id, kind, status, planned_for, site_engineers(name), exec:employees!sales_exec_id(name))'
+    )
+    .eq('lead_id', leadId)
+    .maybeSingle()
+  return { data: data ?? null, error }
+}
+
+// Tick (or untick) one of the two documents: 'joinery_details' | 'design_sheet'.
+export function tickOrderDocument(orderId, document, received) {
+  return supabase.rpc('order_tick_document', { p_order_id: orderId, p_document: document, p_received: received })
+}
+
+// Set the first visit, or move a planned one. `date` is 'YYYY-MM-DD'.
+export function setFirstVisit(orderId, date, siteEngineerId) {
+  return supabase.rpc('order_set_first_visit', {
+    p_order_id: orderId,
+    p_planned_for: date,
+    p_site_engineer_id: siteEngineerId,
+  })
 }

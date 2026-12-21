@@ -179,7 +179,7 @@ src/
                 (→ LeadQuickCapture | BdmNew), LeadDetail, EmployeeProfile,
                 MyTeam, ActivityLog, MyArchitects, ArchitectProfile,
                 ArchitectNetwork, FirmProfile, RfqDesk, TeamReport, Orders
-                (+ AccountantToday), BookedOrders, NotFound
+                (+ AccountantToday), BookedOrders, WonOrders, NotFound
   contexts/     AuthContext (session + employee lookup);
                 HeaderContext (dynamic {title, sub} override for AppNav)
   hooks/        useOnlineStatus.js, useIsMobile.js (the 1024px breakpoint as
@@ -234,7 +234,8 @@ changes the invoke URL and would silently break the configured cron.
 sales_manager** — `canSeeTeamReport`), `/architects/:id` (every role),
 `/architects` (**BDM only**), `/network`, `/firms/:id`, `/firms/by-name` and
 `/rfq-desk` (**owner only**), `/orders` (**owner + accountant** — `canSeeOrders`)
-and `/booked-orders` (**owner + estimation exec** — `canSeeBookedOrders`). There is no
+`/booked-orders` (**owner + estimation exec** — `canSeeBookedOrders`) and
+`/won-orders` (**owner + sales coordinator** — `canHandleOrders`). There is no
 `/settings` or `/account` route; both merged into `/profile`.
 
 **Every `allowedRoles` is derived from a `roles.js` capability** —
@@ -4278,6 +4279,48 @@ read it and its lead (read-only, the RFQ desk's page). Load-bearing:
   scope, P12/P13/P14, the Estimation Executive's read before and after the
   token). The Edge Function carrying the `order_won` push is deployed
   (2026-12-21). **Not yet exercised:** that push on a real phone, and any screen.
+* **Step 2 — the two documents and the first site visit (built 2026-12-21,
+  NOT yet run or deployed; POST-SALES.md §6, rulings P15–P24).**
+  `migration_post_sales_step2.sql`: `orders` gains the two ticks
+  (`joinery_details_*`, `design_sheet_*`), `order_visits` (one row per visit;
+  Step 2 writes the `initial` one), `site_engineers` (Priyanshu, Vishal, Sunil —
+  names, no login, changed by SQL), `order_tick_document()` /
+  `order_set_first_visit()` (the order's coordinator or an owner; the visit
+  refuses until both documents AND the token are in — P4 — and a past day),
+  `coordinator_orders()` (SECURITY DEFINER: the orders the caller handles, with
+  the client's mobile and site, the amount to an owner only), and two alerts —
+  `order_docs_due` (Won → the order's coordinator) and `order_visit_set` (→ the
+  lead's owner, on set and on every change). **Who handles an order (P9) is
+  `order_handler_ok()`**: an owner; a coordinator when the lead's owner reports
+  to them, or the lead's owner is a BDM and they are
+  `post_sales_settings.bdm_orders_coordinator_id` (Harsimran Kaur). Such a BDM
+  deal's coordinator can't open the lead (no policy reaches it), which is why
+  the page carries the client's mobile and address.
+  - **The booking amount left the table grant.** `orders` is now COLUMN-granted
+    without `booking_amount/_mode/_note`, so the lead page can show progress to
+    everyone who opens the lead (P24) without the figure reaching an exec. **A
+    table read naming a money column fails whole** — `ordersStep2.test.js` pins
+    `ORDER_SELECT` and the grant. The figure reaches people only through
+    `accountant_orders()` / `coordinator_orders()`. Hence **deploy the app
+    FIRST, then run the migration** (the previous build's Booked orders selects
+    the amount).
+  - **Screens (first draft):** `/won-orders` (`WonOrders.jsx` +
+    `WonOrderPanel.jsx`, theme section 55): a 3-figure strip, then Waiting
+    (something missing, oldest win first) · Ready (set the visit) · Visit set
+    (soonest first; a past planned day reads "the day has passed") — a switch on
+    a phone, three columns from 1024px. The panel: facts (mobile as `tel:`, site
+    address), the token's status, the two document switches (locked once the
+    visit is set) and the visit form (date, min today; engineer buttons; the exec
+    is the lead's owner, not picked). `?order=<id>` opens one. Reached by a rail
+    link and a phone Dashboard tile (one flag, `canHandleOrders`). The lead page
+    has a read-only **"After the win"** card under Deal progress on a won lead
+    (`LeadOrderCard.jsx`; nothing when the lead has no order). Both alerts also
+    show on Today's `AssignedLeadsCard` (heading becomes "N updates for you").
+  - **Verified 2026-12-21** in the browser as the owner (1280px, 375px) with
+    sample rows held in the tab's memory only, and the coordinator's rail link +
+    phone tile on 5182. **Not driven:** the migration (not run), a real tick or
+    visit save, the pushes. Office names on the order screens (Step 1's too) now
+    go through `territoryLabel` — they printed the raw "ludhiana".
 
 ### Data isolation — audited, don't re-litigate
 
@@ -4630,7 +4673,9 @@ halves changed together, or the app offers an option that fails to save:
 `RFQ_SEGMENT_OPTIONS` (pinned by `rfqDesk.test.js`, which reads
 `migration_rfq_desk.sql` and `migration_products_portfolio_part_b.sql`),
 `orders.booking_mode` + `order_check_booking_input()` ↔ `orders.js`'s
-`BOOKING_MODES` (pinned by `orders.test.js`). Adding an
+`BOOKING_MODES` (pinned by `orders.test.js`),
+`order_tick_document()`'s document list ↔ `orders.js`'s `ORDER_DOCUMENTS`
+(pinned by `ordersStep2.test.js`). Adding an
 activity type needs **two** CHECKs widened — `activities.activity_type` *and*
 `follow_ups.activity_type`, since `FollowUpForm`'s chip picker reads the same
 list and would otherwise offer a chip that fails to save on any reminder.
@@ -4641,6 +4686,17 @@ it leaves orphaned Auth logins to clean up by hand; scripting that risks
 removing your own login.
 
 ### Outstanding migrations
+
+* **`migration_post_sales_step2.sql`** (2026-12-21, **not yet run — run it
+  AFTER the deploy that carries Step 2's app code**, the opposite of the usual
+  order: it takes `booking_amount/_mode/_note` out of the `orders` table grant,
+  and the previous build selects them). Post-sales Step 2 (see Roles →
+  Accountant). Re-creates `orders_from_won()` and `notifications_kind_check` —
+  **re-run it straight after any re-run of `migration_post_sales.sql`** (which
+  also puts the full table grant back). Check with
+  `Schema/verify_post_sales_step2.sql` (rolls itself back; needs the test exec
+  and coordinator logins). Then redeploy `send-followup-reminders` (the two new
+  pushes).
 
 * **`migration_post_sales.sql`** (2026-12-21, **run and verified live the
   same day** — `verify_post_sales.sql` T01–T21 all PASS, 0 FAIL, as real test

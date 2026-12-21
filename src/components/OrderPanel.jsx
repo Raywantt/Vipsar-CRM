@@ -16,6 +16,7 @@ import {
 import { formatCurrency } from '../lib/format'
 import { errorMessage } from '../lib/errorMessage'
 import { canCorrectBooking } from '../lib/roles'
+import { territoryLabel } from '../lib/territoryOptions'
 
 // One order, in the CRM's side panel (full screen on a phone) — post-sales
 // Step 1 (POST-SALES.md §4; brief screens 2 and 3). A first draft built by
@@ -55,7 +56,7 @@ function orderFacts(order) {
     ['Order value', order.order_value != null ? `${formatCurrency(order.order_value)} (current)` : '—'],
     ['Won', won ? `${won}${ago ? ` · ${ago}` : ''}` : '—'],
     ['Salesperson', order.owner_name ?? '—'],
-    ['Office', order.office_territory ?? 'Not set'],
+    ['Office', order.office_territory ? territoryLabel(order.office_territory) : 'Not set'],
   ]
 }
 

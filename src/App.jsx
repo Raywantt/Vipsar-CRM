@@ -28,6 +28,7 @@ import RfqDesk from './pages/RfqDesk'
 import TeamReport from './pages/TeamReport'
 import Orders from './pages/Orders'
 import BookedOrders from './pages/BookedOrders'
+import WonOrders from './pages/WonOrders'
 import {
   canCreateLead,
   canLogActivity,
@@ -37,6 +38,7 @@ import {
   canSeeRfqDesk,
   canSeeOrders,
   canSeeBookedOrders,
+  canHandleOrders,
   canOpenLeads,
   canSearch,
   canSeeMyArchitects,
@@ -251,6 +253,16 @@ function App() {
               // Post-sales: the Estimation Executive's Booked orders (and the owner).
               <ProtectedRoute allowedRoles={rolesWith(canSeeBookedOrders)}>
                 <BookedOrders />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/won-orders"
+            element={
+              // Post-sales Step 2: the coordinator's Won orders — documents and
+              // the first site visit (and the owner's).
+              <ProtectedRoute allowedRoles={rolesWith(canHandleOrders)}>
+                <WonOrders />
               </ProtectedRoute>
             }
           />

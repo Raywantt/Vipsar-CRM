@@ -34,7 +34,9 @@ export async function fetchUnseenAssignments(employeeId) {
     .select(
       'id, kind, lead_id, created_at, actor_employee_id, actor:employees!actor_employee_id(name), leads(id, current_stage, parties!party_id(name), sites(nickname, locality, house_no))'
     )
-    .in('kind', ['lead_assigned', 'lixil_lead_created'])
+    // + post-sales Step 2 (POST-SALES.md §6): a won deal's documents to collect
+    // (to the coordinator) and its first site visit set (to the exec).
+    .in('kind', ['lead_assigned', 'lixil_lead_created', 'order_docs_due', 'order_visit_set'])
     .is('seen_at', null)
     .order('created_at', { ascending: false })
     .limit(ASSIGNED_CARD_LIMIT)

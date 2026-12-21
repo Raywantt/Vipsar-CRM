@@ -135,3 +135,111 @@ export function daysAgoLabel(value, now = new Date()) {
   if (n === 1) return 'yesterday'
   return `${n} days ago`
 }
+
+// ---------------------------------------------------------------------------
+// Post-sales Step 2 — the two documents and the first site visit
+// (POST-SALES.md §6; Schema/migration_post_sales_step2.sql). The rows are
+// coordinator_orders()'s.
+
+// The two documents the exec hands to the coordinator (P3). `key` is the value
+// order_tick_document() takes and the prefix of its two columns.
+export const ORDER_DOCUMENTS = [
+  { key: 'joinery_details', label: 'Planned Joinery Details' },
+  { key: 'design_sheet', label: 'Design Sheet' },
+]
+
+export function documentReceivedAt(row, key) {
+  return row?.[`${key}_received_at`] ?? null
+}
+
+export function documentReceivedBy(row, key) {
+  return row?.[`${key}_received_by`] ?? null
+}
+
+// What still stands between an order and its first visit (P4), in the words
+// order_set_first_visit() refuses with. [] when the visit can be set.
+export function visitGateMissing(row) {
+  const missing = []
+  if (!row?.booking_recorded_at) missing.push('the booking amount')
+  for (const d of ORDER_DOCUMENTS) if (!documentReceivedAt(row, d.key)) missing.push(`the ${d.label}`)
+  return missing
+}
+
+export function hasFirstVisit(row) {
+  return row?.visit_id != null && row?.visit_status !== 'cancelled'
+}
+
+// Where an order stands on the Won orders page:
+//   'waiting'   — a document or the booking amount is still missing
+//   'ready'     — everything's in; the first visit can be set
+//   'visit_set' — the first visit is planned (or made)
+export function wonOrderStage(row) {
+  if (hasFirstVisit(row)) return 'visit_set'
+  return visitGateMissing(row).length === 0 ? 'ready' : 'waiting'
+}
+
+// A DATE column ("2026-12-28") as a local day — never new Date(date), which
+// reads it as UTC midnight (CLAUDE.md, Dates and timestamps).
+function dayOf(date) {
+  if (!date) return null
+  const d = new Date(`${String(date).slice(0, 10)}T00:00:00`)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+// The page's three lists from one read. Waiting and ready: longest since the
+// win first (the one to chase). Visit set: soonest visit first.
+export function splitWonOrders(rows = []) {
+  const waiting = []
+  const ready = []
+  const visitSet = []
+  for (const r of rows) {
+    const stage = wonOrderStage(r)
+    ;(stage === 'waiting' ? waiting : stage === 'ready' ? ready : visitSet).push(r)
+  }
+  const byWon = (a, b) => time(a.won_at) - time(b.won_at) || a.order_id - b.order_id
+  waiting.sort(byWon)
+  ready.sort(byWon)
+  visitSet.sort(
+    (a, b) =>
+      (dayOf(a.visit_planned_for)?.getTime() ?? 0) - (dayOf(b.visit_planned_for)?.getTime() ?? 0) ||
+      a.order_id - b.order_id
+  )
+  return { waiting, ready, visitSet }
+}
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+// "Sat 28 Dec" for a visit date (a DATE column), with the year when it isn't
+// this one; "today" / "tomorrow" in front when it is.
+export function visitDayLabel(date, now = new Date()) {
+  const d = dayOf(date)
+  if (!d) return null
+  const base = `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}${
+    d.getFullYear() === now.getFullYear() ? '' : ` ${d.getFullYear()}`
+  }`
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const n = Math.round((d.getTime() - today) / 86400000)
+  if (n === 0) return `Today · ${base}`
+  if (n === 1) return `Tomorrow · ${base}`
+  return base
+}
+
+// Has a planned visit's day gone by without it being recorded? (Step 3 records
+// the visit; until then a past planned day is worth a word on the row.)
+export function isVisitOverdue(row, now = new Date()) {
+  if (row?.visit_status !== 'planned') return false
+  const d = dayOf(row.visit_planned_for)
+  if (!d) return false
+  return d.getTime() < new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+}
+
+// The site's address for the visit: house no, locality, area — the parts
+// there are, once each.
+export function orderSiteAddress(row) {
+  const parts = []
+  for (const p of [row?.site_house_no, row?.site_locality, row?.site_area]) {
+    const t = typeof p === 'string' ? p.trim() : ''
+    if (t && !parts.some((x) => x.toLowerCase() === t.toLowerCase())) parts.push(t)
+  }
+  return parts.length ? parts.join(', ') : null
+}

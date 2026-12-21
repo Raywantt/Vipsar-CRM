@@ -30,6 +30,7 @@ const ROUTE_HEADERS = {
   '/rfq-desk': { title: 'RFQ Desk', sub: 'Technical check, estimation and Lixil' },
   '/orders': { title: 'Orders', sub: 'Booking amounts for won deals' },
   '/booked-orders': { title: 'Booked orders', sub: 'Booking amount received' },
+  '/won-orders': { title: 'Won orders', sub: 'Documents and the first site visit' },
 }
 
 function routeHeader(pathname) {

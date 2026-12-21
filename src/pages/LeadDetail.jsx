@@ -23,6 +23,7 @@ import { useLeadLabels } from '../hooks/useLeadLabels'
 import { fetchRfqsForLead } from '../lib/rfqQueries'
 import LeadFollowUpsCard from '../components/LeadFollowUpsCard'
 import LeadRfqCard from '../components/LeadRfqCard'
+import LeadOrderCard from '../components/LeadOrderCard'
 import { latestDeskQuote, revisionLabel } from '../lib/rfqDesk'
 import { whatsappHref } from '../lib/whatsapp'
 import { useLeadRemarks } from '../hooks/useLeadRemarks'
@@ -1322,6 +1323,11 @@ function LeadDetail() {
           ))}
         </div>
       </div>
+
+      {/* Post-sales Step 2 (POST-SALES.md §6): a won lead's order progress,
+          read-only for everyone who can open the lead. Nothing renders for a
+          lead with no order. */}
+      {isWon && <LeadOrderCard leadId={lead.id} viewer={employee} />}
 
       {/* RFQ-DESK.md Step 3 — the owner's placement: main column, under Deal
           progress. Renders nothing (and the :empty fieldset with it) on a
