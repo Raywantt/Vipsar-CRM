@@ -28,44 +28,6 @@ export function orderLeadName(row) {
   })
 }
 
-function time(value) {
-  const d = parseTimestamp(value)
-  return d ? d.getTime() : 0
-}
-
-// The accountant's two lists from one read: orders still waiting for their
-// token (longest waiting first — the one to chase), and booked ones (latest
-// recorded first). Ties by id so the order is stable.
-export function splitOrders(rows = []) {
-  const waiting = []
-  const booked = []
-  for (const r of rows) (isBooked(r) ? booked : waiting).push(r)
-  waiting.sort((a, b) => time(a.won_at) - time(b.won_at) || a.order_id - b.order_id)
-  booked.sort((a, b) => time(b.booking_recorded_at) - time(a.booking_recorded_at) || b.order_id - a.order_id)
-  return { waiting, booked }
-}
-
-// The accountant's summary strip: orders waiting to be marked received, and
-// orders booked this calendar month — by the moment it was marked (the CRM's
-// own stamp), in the browser's month like every other "this month" here.
-export function ordersMonthStats(rows = [], now = new Date()) {
-  const start = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
-  const end = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime()
-  let waiting = 0
-  let bookedThisMonth = 0
-  for (const r of rows) {
-    if (!isBooked(r)) {
-      waiting += 1
-      continue
-    }
-    const t = time(r.booking_recorded_at)
-    if (t >= start && t < end) {
-      bookedThisMonth += 1
-    }
-  }
-  return { waiting, bookedThisMonth }
-}
-
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 // "21 Dec" this year, "21 Dec 2025" before.
@@ -129,54 +91,12 @@ export function hasFirstVisit(row) {
   return row?.visit_id != null && row?.visit_status !== 'cancelled'
 }
 
-// Where an order stands on the Won orders page (four lists, P25's organiser):
-//   'waiting' — a document or the booking amount is still missing
-//   'ready'   — everything's in; the first visit can be set
-//   'visits'  — visits are under way: one is planned, or the site isn't ready
-//   'measure' — the last visit found the site ready for final measurement
-// Reads coordinator_orders()'s rows, including the ones it returned before
-// Step 3 (no visit facts — a planned first visit is then "visits").
-export function wonOrderStage(row) {
-  if (plannedDayFor(row) != null) return 'visits'
-  if ((row?.visits_done ?? 0) > 0 || (hasFirstVisit(row) && row.visit_status === 'done')) {
-    return row.last_ready ? 'measure' : 'visits'
-  }
-  return visitGateMissing(row).length === 0 ? 'ready' : 'waiting'
-}
-
 // A DATE column ("2026-12-28") as a local day — never new Date(date), which
 // reads it as UTC midnight (CLAUDE.md, Dates and timestamps).
 function dayOf(date) {
   if (!date) return null
   const d = new Date(`${String(date).slice(0, 10)}T00:00:00`)
   return Number.isNaN(d.getTime()) ? null : d
-}
-
-// The page's four lists from one read. Waiting and ready: longest since the
-// win first (the one to chase). Visits: those with no next visit first (they
-// need one), then the soonest planned day. Ready to measure: longest ready
-// first.
-export function splitWonOrders(rows = []) {
-  const waiting = []
-  const ready = []
-  const visits = []
-  const measure = []
-  const lists = { waiting, ready, visits, measure }
-  for (const r of rows) lists[wonOrderStage(r)].push(r)
-  const byWon = (a, b) => time(a.won_at) - time(b.won_at) || a.order_id - b.order_id
-  waiting.sort(byWon)
-  ready.sort(byWon)
-  const dayTime = (d) => dayOf(d)?.getTime() ?? 0
-  visits.sort((a, b) => {
-    const pa = plannedDayFor(a)
-    const pb = plannedDayFor(b)
-    if ((pa == null) !== (pb == null)) return pa == null ? -1 : 1
-    const ka = pa ?? a.last_done_on
-    const kb = pb ?? b.last_done_on
-    return dayTime(ka) - dayTime(kb) || a.order_id - b.order_id
-  })
-  measure.sort((a, b) => dayTime(a.last_done_on) - dayTime(b.last_done_on) || a.order_id - b.order_id)
-  return { waiting, ready, visits, measure }
 }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']

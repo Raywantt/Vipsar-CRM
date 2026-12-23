@@ -27,7 +27,6 @@ import FirmProfile from './pages/FirmProfile'
 import RfqDesk from './pages/RfqDesk'
 import TeamReport from './pages/TeamReport'
 import Orders from './pages/Orders'
-import BookedOrders from './pages/BookedOrders'
 import {
   canCreateLead,
   canLogActivity,
@@ -36,7 +35,6 @@ import {
   canSeeArchitectNetwork,
   canSeeRfqDesk,
   canSeeOrdersBoard,
-  canSeeBookedOrders,
   canOpenLeads,
   canSearch,
   canSeeMyArchitects,
@@ -59,7 +57,7 @@ const EVERY_ROLE = [
   'business_development_manager',
   'production_executive',
   'estimation_executive',
-  // POST-SALES.md: Today (her orders screen, AccountantToday) and Profile.
+  // POST-SALES.md: Today (a greeting, her alerts and an Orders tile) and Orders.
   'accountant',
 ]
 
@@ -245,17 +243,9 @@ function App() {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/booked-orders"
-            element={
-              // Post-sales: the Estimation Executive's Booked orders.
-              <ProtectedRoute allowedRoles={rolesWith(canSeeBookedOrders)}>
-                <BookedOrders />
-              </ProtectedRoute>
-            }
-          />
-          {/* The old Won orders address: now part of Orders. */}
+          {/* The old Won orders and Booked orders addresses: now part of Orders. */}
           <Route path="/won-orders" element={<Navigate to="/orders" replace />} />
+          <Route path="/booked-orders" element={<Navigate to="/orders" replace />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         </ErrorBoundary>

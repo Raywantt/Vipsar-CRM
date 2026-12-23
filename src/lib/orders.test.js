@@ -4,8 +4,6 @@ import { resolve } from 'node:path'
 import {
   isBooked,
   orderLeadName,
-  splitOrders,
-  ordersMonthStats,
   daysAgoLabel,
   orderDay,
   orderStamp,
@@ -57,27 +55,6 @@ describe('orderLeadName', () => {
   })
 })
 
-describe('splitOrders', () => {
-  const rows = [
-    { order_id: 1, won_at: '2026-12-20T05:00:00+00:00', booking_recorded_at: null },
-    { order_id: 2, won_at: '2026-12-18T05:00:00+00:00', booking_recorded_at: null },
-    { order_id: 3, won_at: '2026-12-10T05:00:00+00:00', booking_recorded_at: '2026-12-12T05:00:00+00:00' },
-    { order_id: 4, won_at: '2026-12-11T05:00:00+00:00', booking_recorded_at: '2026-12-19T05:00:00+00:00' },
-  ]
-
-  it('puts orders waiting for a token longest-waiting first', () => {
-    expect(splitOrders(rows).waiting.map((r) => r.order_id)).toEqual([2, 1])
-  })
-
-  it('puts booked orders latest-recorded first', () => {
-    expect(splitOrders(rows).booked.map((r) => r.order_id)).toEqual([4, 3])
-  })
-
-  it('copes with nothing', () => {
-    expect(splitOrders()).toEqual({ waiting: [], booked: [] })
-  })
-})
-
 // The database rules the app leans on, pinned so a later edit to the file
 // can't drop them without a red test.
 describe('migration_post_sales.sql', () => {
@@ -109,18 +86,6 @@ describe('migration_post_sales.sql', () => {
 describe('the accountant screen helpers', () => {
   const now = new Date(2026, 11, 21, 15, 0)
   const at = (y, m, d, h = 12) => new Date(y, m, d, h).toISOString()
-
-  it('counts waiting and booked this month', () => {
-    const rows = [
-      { order_id: 1, booking_recorded_at: null },
-      { order_id: 2, booking_recorded_at: null },
-      { order_id: 3, booking_recorded_at: at(2026, 11, 2), booking_amount: '25000.00' },
-      { order_id: 4, booking_recorded_at: at(2026, 11, 20), booking_amount: 5000 },
-      { order_id: 5, booking_recorded_at: at(2026, 10, 30), booking_amount: 99999 },
-    ]
-    expect(ordersMonthStats(rows, now)).toEqual({ waiting: 2, bookedThisMonth: 2 })
-    expect(ordersMonthStats([], now)).toEqual({ waiting: 0, bookedThisMonth: 0 })
-  })
 
   it('says how long ago a deal was won by calendar day', () => {
     expect(daysAgoLabel(at(2026, 11, 21, 9), now)).toBe('today')

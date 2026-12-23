@@ -321,3 +321,4 @@ Simulation rows (lead 2074, order 17) are still in the live DB, test-flagged.
 - **A planned visit can be cancelled** by the order's coordinator or an owner.
 - The exec's alert names the visit day; the accountant's "deal won" alert shows on her Today.
 - SQL: `Schema/migration_orders_simplify.sql` + `Schema/verify_orders_simplify.sql`.
+- **Old screens removed (2026-12-23).** The accountant's Today list, the order panel it used, the Estimation Executive's Booked orders page and tab, and the earlier Won-orders organiser are gone; `/booked-orders` and `/won-orders` redirect to `/orders`. The accountant's Today is a greeting, her alerts and an Orders tile. The database functions `accountant_orders()` and `coordinator_orders()` stay in place, unused.

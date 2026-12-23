@@ -11,7 +11,6 @@ import {
   canSeeArchitectNetwork as canSeeArchitectNetworkFor,
   canSeeRfqDesk as canSeeRfqDeskFor,
   canSeeOrdersBoard as canSeeOrdersBoardFor,
-  canSeeBookedOrders as canSeeBookedOrdersFor,
   canSeeSalesDashboard as canSeeSalesDashboardFor,
   canSearch as canSearchFor,
   createActionLabel,
@@ -21,7 +20,6 @@ import {
 import {
   IconActivity,
   IconArchitect,
-  IconBooked,
   IconOrders,
   IconBell,
   IconGrid,
@@ -119,7 +117,6 @@ function BottomNav() {
   const showOrdersLink = canSeeOrdersBoardFor(employee?.role)
   // Booked orders: the Estimation Executive's tab at both widths, her bar being
   // Today + Booked orders (tabRoutes.js's isTabRoute follows the same split).
-  const canSeeBookedOrders = canSeeBookedOrdersFor(employee?.role)
   // The sales Dashboard (Reports / All Leads / Follow-ups) and Search. Every
   // sales role has both; the RFQ-desk roles (RFQ-DESK.md) have Search only
   // (Step 2) — taken away again 2026-10-06, so their bar is Today alone. One
@@ -284,16 +281,6 @@ function BottomNav() {
           <NavLink to="/orders" className={canSeeSalesDashboard ? extraTabClass : tabClass} title="Orders">
             <IconOrders />
             <span className="vip-nav-label">Orders</span>
-          </NavLink>
-        )}
-        {canSeeBookedOrders && (
-          <NavLink
-            to="/booked-orders"
-            className={canSeeSalesDashboard ? extraTabClass : tabClass}
-            title="Booked orders"
-          >
-            <IconBooked />
-            <span className="vip-nav-label">Booked orders</span>
           </NavLink>
         )}
         {canSearch && (

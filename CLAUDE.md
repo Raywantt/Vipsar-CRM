@@ -181,7 +181,7 @@ src/
                 (→ LeadQuickCapture | BdmNew), LeadDetail, EmployeeProfile,
                 MyTeam, ActivityLog, MyArchitects, ArchitectProfile,
                 ArchitectNetwork, FirmProfile, RfqDesk, TeamReport, Orders
-                (+ AccountantToday), BookedOrders, WonOrders, NotFound
+                (+ AccountantToday), NotFound
   contexts/     AuthContext (session + employee lookup);
                 HeaderContext (dynamic {title, sub} override for AppNav)
   hooks/        useOnlineStatus.js, useIsMobile.js (the 1024px breakpoint as
@@ -235,9 +235,8 @@ changes the invoke URL and would silently break the configured cron.
 `/team` (**owner + sales_manager**), `/team-report` (**owner + sales_coordinator +
 sales_manager** — `canSeeTeamReport`), `/architects/:id` (every role),
 `/architects` (**BDM only**), `/network`, `/firms/:id`, `/firms/by-name` and
-`/rfq-desk` (**owner only**), `/orders` (**owner + accountant** — `canSeeOrders`)
-`/booked-orders` (**estimation exec** — `canSeeBookedOrders`) and
-`/won-orders` (now only a redirect to `/orders`, which **sales coordinators** also open — `canHandleOrders`). There is no
+`/rfq-desk` (**owner only**) and
+`/orders` (every role with a deal or a job in it — `canSeeOrdersBoard`; `/booked-orders` and `/won-orders` only redirect to it). There is no
 `/settings` or `/account` route; both merged into `/profile`.
 
 **Every `allowedRoles` is derived from a `roles.js` capability** —
@@ -4240,11 +4239,12 @@ read it and its lead (read-only, the RFQ desk's page). Load-bearing:
   a lead.
 * **No order value on the order (P12)** — the final quotation keeps changing
   until dispatch, so every read joins `leads.order_value`.
-* **Writes only through `order_record_booking()`** (accountant or owner, once)
-  and **`order_correct_booking()`** (owner only, P13). The table grants
+* **Writes only through `order_record_booking(order)`** (accountant or owner,
+  once — a plain yes, no figure kept since 2026-12-23) and
+  **`order_undo_booking()`** (owner only). The old amount functions and
+  `canCorrectBooking` / `canSeeOrders` / `canSeeBookedOrders` are gone. The table grants
   nothing; `order_events` is the append-only money trail (owner reads it).
-  `roles.js`' `canRecordBooking` / `canCorrectBooking` / `canSeeOrders` /
-  `canSeeBookedOrders` mirror them; `supabaseFetch`'s `WRITE_RPC` names
+  `roles.js`' `canRecordBooking` / `canUndoBooking` mirror them; `supabaseFetch`'s `WRITE_RPC` names
   `order_*`.
 * **A won deal is never reopened (P11)**; if one ever is, its order stays.
 * **Tostem only** — the trigger skips Seaform, `CONFIG.postSales` gates the

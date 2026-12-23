@@ -25,8 +25,6 @@ import {
   canSeeRfqDesk,
   canRecordBooking,
   canUndoBooking,
-  canSeeOrders,
-  canSeeBookedOrders,
   isAccountant,
   carriesOwnLeads,
   createActionLabel,
@@ -312,13 +310,5 @@ describe('the accountant and post-sales', () => {
 
   it('undoes a "received": owners only (P13, order_undo_booking)', () => {
     expect(rolesWith(canUndoBooking)).toEqual([ROLES.OWNER])
-  })
-
-  it('lists orders for the accountant and an owner (accountant_orders)', () => {
-    expect(rolesWith(canSeeOrders).sort()).toEqual([ROLES.ACCOUNTANT, ROLES.OWNER].sort())
-  })
-
-  it('lists booked orders for the Estimation Executive only (P6)', () => {
-    expect(rolesWith(canSeeBookedOrders)).toEqual([ROLES.ESTIMATION_EXECUTIVE])
   })
 })

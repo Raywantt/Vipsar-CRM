@@ -160,10 +160,6 @@ export function canSeeRfqDesk(role) {
 //                        the accountant, and an owner covering for her
 //   canUndoBooking     — undo a "received" (order_undo_booking): owners only
 //                        (P13, reshaped 2026-12-23: the booking step is a yes)
-//   canSeeOrders       — the accountant's orders list (accountant_orders())
-//   canSeeBookedOrders — the Estimation Executive's Booked orders list (P6).
-//                        Not the owner, whose Orders page already lists the
-//                        booked deals (owner's ruling, 2026-12-21)
 export function isAccountant(role) {
   return role === ROLES.ACCOUNTANT
 }
@@ -174,14 +170,6 @@ export function canRecordBooking(role) {
 
 export function canUndoBooking(role) {
   return CONFIG.postSales === true && role === ROLES.OWNER
-}
-
-export function canSeeOrders(role) {
-  return CONFIG.postSales === true && (role === ROLES.ACCOUNTANT || role === ROLES.OWNER)
-}
-
-export function canSeeBookedOrders(role) {
-  return CONFIG.postSales === true && role === ROLES.ESTIMATION_EXECUTIVE
 }
 
 // Post-sales Step 2 (POST-SALES.md §6): the Won orders page — tick the two

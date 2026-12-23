@@ -29,7 +29,6 @@ const ROUTE_HEADERS = {
   '/network': { title: 'Architect Network', sub: 'BDMs and every architect' },
   '/rfq-desk': { title: 'RFQ Desk', sub: 'Technical check, estimation and Lixil' },
   '/orders': { title: 'Orders', sub: 'Every deal after it is won' },
-  '/booked-orders': { title: 'Booked orders', sub: 'Booking amount received' },
 }
 
 function routeHeader(pathname) {

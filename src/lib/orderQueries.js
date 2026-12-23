@@ -8,16 +8,6 @@
 import { supabase } from './supabaseClient'
 import { fetchAllRows } from './fetchAllRows'
 
-// The accountant's orders — order details only (P14). Every order, newest won
-// first; orders.js's splitOrders() makes her two lists out of it. Also answers
-// an owner. Anyone else gets an empty list (the function returns nothing).
-export function fetchAccountantOrders() {
-  return fetchAllRows(() => supabase.rpc('accountant_orders', {}, { count: 'exact' }), {
-    orderBy: 'order_id',
-    ascending: false,
-  })
-}
-
 // The Orders screen's one read (POST-SALES.md section 7): every order the
 // caller may see, newest won first, in one row shape for every role — the
 // database decides the rows and which fields (the booking amount, the client's
@@ -28,34 +18,6 @@ export function fetchOrdersBoard() {
     orderBy: 'order_id',
     ascending: false,
   })
-}
-
-// What one booked order shows on the Estimation Executive's Booked orders
-// list (P6), and what an owner or a lead's own people read about it. RLS
-// decides the rows: the Estimation Executive gets booked orders of her own
-// test kind, the sales roles the orders on leads they can already see. The
-// lead embed reads through her desk_select (widened to booked orders), so she
-// can open the lead — the same read-only page she has for RFQs.
-export const ORDER_SELECT =
-  'id, lead_id, won_at, is_test, booking_recorded_at, ' +
-  'leads(id, order_value, current_stage, office_territory, owner_employee_id, ' +
-  'parties!party_id(name), sites(nickname, locality, house_no), owner:employees!owner_employee_id(name))'
-// No booking_amount / mode / note: since Step 2 those columns are granted to
-// nobody on the table (migration_post_sales_step2.sql STEP 11) — asking for
-// one fails the whole read. The amount reaches the accountant and the owner
-// through accountant_orders() only.
-
-// Booked orders (token recorded), latest booked first.
-export function fetchBookedOrders() {
-  return fetchAllRows(
-    () =>
-      supabase
-        .from('orders')
-        .select(ORDER_SELECT, { count: 'exact' })
-        .not('booking_recorded_at', 'is', null)
-        .order('booking_recorded_at', { ascending: false }),
-    { ascending: false }
-  )
 }
 
 // Mark an order's booking amount received — a plain yes, no figure (owner's
@@ -78,16 +40,6 @@ export function cancelVisit(orderId, visitId) {
 
 // ---------------------------------------------------------------------------
 // Post-sales Step 2 (POST-SALES.md §6) — the documents and the first visit.
-
-// The Won orders page: every order the caller handles (owner: all; a
-// coordinator: their team's, and a BDM's deals for the named one — P9).
-// coordinator_orders() returns everything the page shows; an exec gets nothing.
-export function fetchCoordinatorOrders() {
-  return fetchAllRows(() => supabase.rpc('coordinator_orders', {}, { count: 'exact' }), {
-    orderBy: 'order_id',
-    ascending: false,
-  })
-}
 
 // The fixed site engineer list (P8 — names, no login), in its own order.
 export function fetchSiteEngineers() {
