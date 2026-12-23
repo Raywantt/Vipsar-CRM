@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { BookingBlock } from './BookingBlock'
+import { cancelVisit } from '../lib/orderQueries'
+import { errorMessage } from '../lib/errorMessage'
 import { DocumentRow, FirstVisitForm, NextVisitForm, RecordVisitForm } from './OrderForms'
 import {
   ORDER_DOCUMENTS,
@@ -12,13 +15,14 @@ import {
   visitList,
 } from '../lib/orders'
 import { canHandleOrders } from '../lib/roles'
+import { currentStepText } from '../lib/ordersBoard'
 
 // "After the win" — the whole post-sales journey of a won lead, on the lead
 // page (owner's rulings P25-P27, POST-SALES.md): the next step, then booking
 // amount, documents, site visits and "ready for final measurement". Everyone
 // who can open the lead reads it; only the order's handler (its coordinator or
-// an owner) gets controls. The booking amount is never shown here — that column
-// isn't granted on the table (P24). A first draft; Claude Design will redraw it.
+// an owner) gets controls. The booking step is a plain "received" (no figure
+// is kept). A first draft; Claude Design will redraw it.
 
 const ACTIONS = {
   first_visit: { label: 'Set first visit', form: { type: 'first' } },
@@ -36,8 +40,20 @@ function Fact({ k, v }) {
   )
 }
 
-function VisitCard({ visit, canHandle, onRecord, onChange, children }) {
+function VisitCard({ visit, canHandle, onRecord, onChange, onCancelVisit, children }) {
   const planned = visit.status === 'planned'
+  const [confirming, setConfirming] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
+  const [error, setError] = useState(null)
+
+  async function cancel() {
+    setCancelling(true)
+    setError(null)
+    const message = await onCancelVisit(visit)
+    setCancelling(false)
+    if (message) setError(message)
+  }
+
   const who = [visit.site_engineers?.name, visit.exec?.name].filter(Boolean).join(' with ')
   return (
     <div className="vip-aw-visit">
@@ -69,14 +85,39 @@ function VisitCard({ visit, canHandle, onRecord, onChange, children }) {
           <button type="button" className="vip-btn vip-btn-secondary" onClick={onChange}>
             Change
           </button>
+          {!confirming && (
+            <button type="button" className="vip-btn vip-btn-secondary" onClick={() => setConfirming(true)}>
+              Cancel visit
+            </button>
+          )}
         </div>
+      )}
+      {planned && canHandle && !children && confirming && (
+        <div className="vip-or-foot">
+          <p className="vip-or-quiet">Cancel this visit? It is removed from the plan.</p>
+          <div className="vip-or-foot-btns">
+            <button type="button" className="vip-btn vip-btn-secondary" onClick={() => setConfirming(false)} disabled={cancelling}>
+              Keep it
+            </button>
+            <button type="button" className="vip-btn" onClick={cancel} disabled={cancelling}>
+              {cancelling ? 'Saving…' : 'Yes, cancel it'}
+            </button>
+          </div>
+        </div>
+      )}
+      {error && (
+        <p className="vip-error" role="alert">
+          {error}
+        </p>
       )}
       {children}
     </div>
   )
 }
 
-function LeadOrderCard({ order, viewer, ownerName, engineers = [], onSiteStage }) {
+// `bookingOnly`: the accountant's view (P14) — the order's details and the
+// booking amount, no documents and no visits (the database sends none).
+function LeadOrderCard({ order, viewer, ownerName, engineers = [], onSiteStage, bookingOnly = false }) {
   const canHandle = canHandleOrders(viewer?.role)
 
   // One form open at a time: { type: 'first' | 'record' | 'change' | 'next', id }.
@@ -128,15 +169,17 @@ function LeadOrderCard({ order, viewer, ownerName, engineers = [], onSiteStage }
     else if (form.type === 'next') body = <NextVisitForm {...props} visit={v} onSaved={done} />
     return body && <div ref={formRef}>{body}</div>
   }
+  // Cancel a planned visit; returns the database's message if it refused.
+  async function cancelPlanned(v) {
+    const { error: err } = await cancelVisit(order.id, v.id)
+    if (err) return errorMessage(err)
+    setSaved(`Visit ${v.visit_no} cancelled.`)
+    return null
+  }
   const changeForm = (v) => ({ type: v.kind === 'initial' ? 'first' : 'next', id: v.id })
 
-  const booked = order.booking_recorded_at
   const content = {
-    booking: (
-      <span className={booked ? 'vip-or-quiet vip-wo-status-ok' : 'vip-or-quiet'}>
-        {booked ? `Received · ${orderStamp(booked)}` : 'Not received yet — the accountant records it.'}
-      </span>
-    ),
+    booking: <BookingBlock order={order} viewer={viewer} />,
     documents: (
       <div>
         {ORDER_DOCUMENTS.map((doc) => (
@@ -158,6 +201,7 @@ function LeadOrderCard({ order, viewer, ownerName, engineers = [], onSiteStage }
             canHandle={canHandle && !form}
             onRecord={() => open({ type: 'record', id: v.id })}
             onChange={() => open(changeForm(v))}
+            onCancelVisit={cancelPlanned}
           >
             {formFor(v)}
           </VisitCard>
@@ -175,6 +219,23 @@ function LeadOrderCard({ order, viewer, ownerName, engineers = [], onSiteStage }
 
   function start() {
     open(next.key === 'record' ? { type: 'record', id: next.visit.id } : action.form)
+  }
+
+  if (bookingOnly) {
+    return (
+      <div className="vip-card vip-aw">
+        <div className="vip-card-head">
+          <h2 className="vip-card-title">Booking amount</h2>
+        </div>
+        <div className="vip-aw-next">
+          <div className="vip-aw-next-text">
+            <span className="vip-l2-k">Next step</span>
+            <b>{currentStepText(order)}</b>
+          </div>
+        </div>
+        <div className="vip-ob-bookonly">{content.booking}</div>
+      </div>
+    )
   }
 
   return (

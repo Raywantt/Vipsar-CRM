@@ -1,5 +1,7 @@
 # POST-SALES.md — after a deal is won (Tostem only)
 
+**2026-12-23 — direction change (P28–P31): the post-sales screens become one Orders screen with a stage toggle, built one careful step at a time; the plan is in §7.**
+
 Status: **Step 1 LIVE in the app, switch OFF (2026-12-21)** (§4) — the
 migration is run and verified (`verify_post_sales.sql`, 21/21 PASS), the Edge
 Function deployed, the first-draft screens built and deployed (commit
@@ -68,6 +70,10 @@ Seaform is out of scope: every piece here is switched off for it in
 | P25 | **The whole post-sales journey lives on the lead page** in a new "After the win" section (booking amount, documents, site-visit cards, the journey); Won orders and the accountant's screen are organisers whose rows open the lead. **Reverses P22** (owner, 2026-12-21). Built in Step 3 (§6). |
 | P26 | **Placement: the top of a won lead's page; its own first tab on a phone** (owner, 2026-12-21). |
 | P27 | **The named BDM-deals coordinator (Harsimran) may open the lead pages of BDM won deals that have an order, read-only** — needs an RLS addition and a read-only branch in LeadDetail (owner, 2026-12-21). |
+| P28 | **ONE screen, "Orders", for every role** — it carries every process after a deal is won, as a toggle across the top (the official stages are still to come; the owner's rough idea: post sales & measurement, operations, glass procurement, installation). The toggle shows only stages that are built. Each role sees the won deals it can already see (own scope) and edits only what its role may (owner, 2026-12-23). |
+| P29 | **The screens built so far fold into it and are removed** once checked: the accountant's Today list, Estimation's Booked orders, the coordinator's four lists (owner, 2026-12-23). |
+| P30 | **Editing from Orders opens a side panel (full screen on a phone) holding the SAME stage section the lead page shows**, so a change is the same change from either place (owner, 2026-12-23). |
+| P31 | **A stage's list is one table**: a row per order with its current step and its progress so far, filters and a search box — not groups. There will be few orders per stage (barely two digits) (owner, 2026-12-23). |
 | P24 | **Everyone who can open the lead sees the order's progress** (booking amount received, documents, visit) read-only — never the amount itself (owner, 2026-12-21). |
 
 Who had no coordinator on 2026-12-21 (won deals in brackets): Aanchal
@@ -264,3 +270,54 @@ sheet's "Diljot / Harsimran daily update" did by hand).
 
 **Writes through functions, like Step 1:** only the order's coordinator (P9)
 or an owner. Tostem only. Every entry `hide_test_accounts`-scoped.
+
+## 7. The one Orders screen (P28–P31) — step 1 built and verified 2026-12-23
+
+**Approach in four rules.** (1) One order per won deal; each stage (post-sales &
+measurement, operations, glass, installation) is a section of that order with
+its own steps, built one stage at a time. (2) One stage component, used on the
+Orders screen's side panel AND on the lead page — never two copies. (3) The
+database decides who sees and edits what; the screens mirror it. (4) The toggle
+lists only stages that exist.
+
+**What exists today that this replaces.** Three different read paths for
+orders: `accountant_orders()` (accountant + owner), `coordinator_orders()`
+(owner + coordinator), and the `orders` table through RLS (exec, manager, BDM,
+owner, coordinator via the leads they can read; the Estimation Executive only
+booked orders). Three screens read them (`OrdersBoard`, `OrderStages`,
+`BookedOrders`). One screen needs **one read function, role-scoped in the
+database, one row shape**, with the booking amount and any client phone number
+returned only to the roles allowed them (accountant: details only, never a
+phone number or the lead — P14).
+
+**Build order (each step checked before the next).**
+1. **Foundation.** `orders_board()` + its verify script (impersonating every
+   role, incl. the accountant and Production Executive); the `/orders` screen
+   shell: the toggle (one stage built — Post-sales & measurement), the table
+   (current step, progress, filters, search), the side panel with the shared
+   section; the Orders link for every role. Old screens stay until step 2.
+2. **Check every role at both widths, then remove the old screens.**
+3. **Find the gaps** with a simulated deal (needs a test accountant login).
+4. **The next stage**, once the owner gives its official steps.
+
+**Status, 2026-12-23 — step 1 done.** `migration_orders_board.sql` run and
+`verify_orders_board.sql` 12/12 PASS (every role's board equals the orders
+table's own RLS; the accountant sees no mobile, documents or visits; the
+test accountant sees test deals only). Screen built (`OrdersScreen`,
+`OrdersSidePanel`, shared `BookingBlock`, `LeadOrderCard` also used by the lead
+page, which now reads the same `orders_board()` row). Driven in the browser as
+accountant (recorded a token), coordinator (set the first visit), exec, manager,
+BDM (empty), estimation, owner, production (bounced) — phone and desktop.
+**Not yet done:** step 2's removal of the old screens (`OrdersBoard`,
+`OrderStages`, `BookedOrders`, `/booked-orders`, the accountant's Today list);
+the Estimation Executive still has a "Booked orders" tab beside Orders.
+Simulation rows (lead 2074, order 17) are still in the live DB, test-flagged.
+
+
+## 2026-12-23 — changes after the first full walk-through
+
+- **Booking = a yes.** The accountant is asked "Did you receive the booking amount?" Yes saves (her name, the CRM's date and time); No saves nothing. No amount, mode or note is kept or shown anywhere. Only an owner can undo a Yes, and only before any visit is planned. (Supersedes P2 and P13.)
+- **Next visit optional**, "not known yet — the client will call" removed.
+- **A planned visit can be cancelled** by the order's coordinator or an owner.
+- The exec's alert names the visit day; the accountant's "deal won" alert shows on her Today.
+- SQL: `Schema/migration_orders_simplify.sql` + `Schema/verify_orders_simplify.sql`.

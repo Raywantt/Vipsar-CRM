@@ -7265,3 +7265,67 @@ div.vip-or-row { cursor: default; }
 }
 .vip-l2-tile .vip-l2-prod-name { flex: 0 0 auto; font-size: 13px; color: var(--vip-body); }
 .vip-l2-tile .vip-l2-prod-val { font-size: 24px; line-height: 1.15; }
+
+/* ===========================================================================
+   58. The one Orders screen (.vip-ob, POST-SALES.md section 7, 2026-12-23).
+   A stage toggle across the top, then one table: a row per order with its
+   progress and current step. A real table from 1024px; below it each row is a
+   small card (CSS only — data-label on each cell). Tokens only; a first draft,
+   Claude Design will redraw it.
+   =========================================================================== */
+.vip-ob .vip-ob-stages { margin-bottom: 12px; }
+.vip-ob-card { padding: 0; overflow: hidden; }
+.vip-ob-steps { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px 0; }
+.vip-ob-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; }
+.vip-ob-filters .vip-input { width: auto; min-width: 150px; flex: 0 1 200px; }
+.vip-ob-filters .vip-ob-search { flex: 1 1 260px; min-width: 0; }
+
+.vip-ob-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.vip-ob-table th {
+  text-align: left; padding: 10px 12px; font-size: 12px; font-weight: 600; letter-spacing: .02em;
+  color: var(--vip-muted); border-top: 1px solid var(--vip-line-soft); border-bottom: 1px solid var(--vip-line-soft);
+  white-space: nowrap;
+}
+.vip-ob-table td { padding: 12px; border-bottom: 1px solid var(--vip-line-soft); vertical-align: top; color: var(--vip-ink); }
+.vip-ob-table th:first-child, .vip-ob-table td:first-child { padding-left: 16px; }
+.vip-ob-table th:last-child, .vip-ob-table td:last-child { padding-right: 16px; }
+.vip-ob-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vip-ob-row:hover { background: var(--vip-v2-tile, var(--vip-surface-soft)); }
+.vip-ob-row-open { background: var(--vip-v2-tint, var(--vip-teal-soft)); }
+
+.vip-ob-open {
+  display: flex; flex-direction: column; gap: 2px; padding: 0; border: 0; background: none;
+  font: inherit; text-align: left; color: inherit; cursor: pointer; min-width: 0;
+}
+.vip-ob-name { font-size: 15px; font-weight: 600; color: var(--vip-ink); }
+.vip-ob-open:hover .vip-ob-name { color: var(--vip-v2-link, var(--vip-teal)); }
+.vip-ob-site, .vip-ob-sub { font-size: 12.5px; color: var(--vip-muted); }
+
+.vip-ob-marks { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.vip-ob-mark { font-size: 12.5px; color: var(--vip-muted); white-space: nowrap; }
+.vip-ob-mark-done { color: var(--vip-teal); }
+.vip-ob-mark-current { color: var(--vip-ink); font-weight: 600; }
+
+.vip-ob-stepwrap { display: flex; flex-direction: column; gap: 3px; }
+.vip-ob-cell { display: inline; }
+.vip-ob-phase { font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--vip-muted); }
+.vip-ob-phase-waiting { color: var(--vip-v2-pace, var(--vip-lost)); }
+.vip-ob-phase-ready, .vip-ob-phase-measure, .vip-ob-phase-booked { color: var(--vip-teal); }
+.vip-ob-steptext { font-size: 13px; color: var(--vip-body); }
+
+/* Phone: each row is a card; each cell a labelled line. */
+@media (max-width: 1023.98px) {
+  .vip-ob-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .vip-ob-table, .vip-ob-table tbody, .vip-ob-table tr, .vip-ob-table td { display: block; width: 100%; }
+  .vip-ob-table tr { padding: 12px 16px; border-top: 1px solid var(--vip-line-soft); }
+  .vip-ob-table td { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border: 0; text-align: right; }
+  .vip-ob-table td::before { content: attr(data-label); flex: 0 0 auto; font-size: 12px; color: var(--vip-muted); text-align: left; padding-top: 2px; }
+  .vip-ob-table td:first-child, .vip-ob-table td:last-child { padding-left: 0; padding-right: 0; }
+  .vip-ob-table td.vip-ob-client { display: block; padding-bottom: 6px; text-align: left; }
+  .vip-ob-table td.vip-ob-client::before { display: none; }
+  .vip-ob-stepwrap { align-items: flex-end; text-align: right; }
+  .vip-ob-cell { text-align: right; }
+  .vip-ob-marks { justify-content: flex-end; }
+}
+.vip-ob-bookonly { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; min-width: 0; }
+.vip-ob-steps .vip-nl-opt { flex: 0 0 auto; width: auto; min-width: 0; padding-left: 14px; padding-right: 14px; }

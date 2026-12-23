@@ -1,4 +1,4 @@
-import { canSeeBookedOrders, canSeeSalesDashboard } from './roles'
+import { canSeeBookedOrders, canSeeOrdersBoard, canSeeSalesDashboard } from './roles'
 
 // BottomNav's own destinations — the only routes that (a) get no AppNav back
 // button and (b) keep the mobile tab bar visible. Every other route was
@@ -16,5 +16,6 @@ export const TAB_ROUTES = new Set(['/', '/search', '/dashboard'])
 // its back button and hides the bar. One answer for both callers.
 export function isTabRoute(pathname, role) {
   if (TAB_ROUTES.has(pathname)) return true
+  if (pathname === '/orders') return canSeeOrdersBoard(role) && !canSeeSalesDashboard(role)
   return pathname === '/booked-orders' && canSeeBookedOrders(role) && !canSeeSalesDashboard(role)
 }

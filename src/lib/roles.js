@@ -158,8 +158,8 @@ export function canSeeRfqDesk(role) {
 // Seaform has no post-sales flow (CONFIG.postSales).
 //   canRecordBooking   — record an order's token (order_record_booking):
 //                        the accountant, and an owner covering for her
-//   canCorrectBooking  — change a token already recorded
-//                        (order_correct_booking): owners only (P13)
+//   canUndoBooking     — undo a "received" (order_undo_booking): owners only
+//                        (P13, reshaped 2026-12-23: the booking step is a yes)
 //   canSeeOrders       — the accountant's orders list (accountant_orders())
 //   canSeeBookedOrders — the Estimation Executive's Booked orders list (P6).
 //                        Not the owner, whose Orders page already lists the
@@ -172,7 +172,7 @@ export function canRecordBooking(role) {
   return CONFIG.postSales === true && (role === ROLES.ACCOUNTANT || role === ROLES.OWNER)
 }
 
-export function canCorrectBooking(role) {
+export function canUndoBooking(role) {
   return CONFIG.postSales === true && role === ROLES.OWNER
 }
 
@@ -191,6 +191,25 @@ export function canSeeBookedOrders(role) {
 // Schema/migration_post_sales_step2.sql.
 export function canHandleOrders(role) {
   return CONFIG.postSales === true && (role === ROLES.OWNER || role === ROLES.SALES_COORDINATOR)
+}
+
+// The one Orders screen (POST-SALES.md section 7, P28): every role that has a
+// deal to follow or a job in it. Each sees its own scope — decided by
+// orders_board() in the database, not here. The Production Executive has no job
+// after a win yet, so no link until a stage gives him one.
+export function canSeeOrdersBoard(role) {
+  return (
+    CONFIG.postSales === true &&
+    [
+      ROLES.OWNER,
+      ROLES.ACCOUNTANT,
+      ROLES.SALES_COORDINATOR,
+      ROLES.SALES_MANAGER,
+      ROLES.SALES_EXECUTIVE,
+      ROLES.BDM,
+      ROLES.ESTIMATION_EXECUTIVE,
+    ].includes(role)
+  )
 }
 
 export function canCreateLead(role) {

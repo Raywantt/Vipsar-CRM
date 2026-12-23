@@ -35,9 +35,8 @@ import {
   canOpenEmployeeProfiles,
   canSeeArchitectNetwork,
   canSeeRfqDesk,
-  canSeeOrders,
+  canSeeOrdersBoard,
   canSeeBookedOrders,
-  canHandleOrders,
   canOpenLeads,
   canSearch,
   canSeeMyArchitects,
@@ -241,7 +240,7 @@ function App() {
             element={
               // Post-sales (POST-SALES.md): the accountant's orders screen for
               // the owner. The accountant herself has it as her Today.
-              <ProtectedRoute allowedRoles={rolesWith((r) => canSeeOrders(r) || canHandleOrders(r))}>
+              <ProtectedRoute allowedRoles={rolesWith(canSeeOrdersBoard)}>
                 <Orders />
               </ProtectedRoute>
             }

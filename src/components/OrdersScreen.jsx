@@ -1,0 +1,252 @@
+import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { useAuth } from '../contexts/AuthContext'
+import { useCachedQuery } from '../hooks/useCachedQuery'
+import OrdersSidePanel from './OrdersSidePanel'
+import { fetchOrdersBoard } from '../lib/orderQueries'
+import {
+  BOARD_STALE_MS,
+  ORDER_PHASES,
+  ORDER_STAGES,
+  currentStepText,
+  filterOrders,
+  officeOptions,
+  orderPhase,
+  orderStagesFor,
+  ownerOptions,
+  phaseCounts,
+  phaseLabel,
+  progressMarks,
+  sortOrders,
+} from '../lib/ordersBoard'
+import { daysAgoLabel, orderDay, orderLeadName, orderSiteAddress } from '../lib/orders'
+import { formatCurrency } from '../lib/format'
+import { errorMessage } from '../lib/errorMessage'
+import { invalidateAllQueries } from '../lib/queryCache'
+import { territoryLabel } from '../lib/territoryOptions'
+
+// The one Orders screen (POST-SALES.md section 7, P28-P31), the same for every
+// role. A toggle across the top for the stage of a won deal (only stages that
+// are built are on it), then one table: a row per order with where it stands
+// and its progress so far, a search box and filters. A row opens the order in
+// a side panel holding the same section the lead page shows (P30).
+//
+// One read, orders_board(): the database sends each role its own orders and its
+// own fields. The accountant's rows carry no documents, visits or mobile
+// number, and the screen simply has nothing to draw there. A first draft;
+// Claude Design will redraw it.
+
+const NO_ROWS = []
+const SHORT = { booking: 'Booking', documents: 'Documents', visits: 'Visits', measure: 'Measure' }
+
+function Marks({ row }) {
+  return (
+    <span className="vip-ob-marks">
+      {progressMarks(row).map((m) => (
+        <span key={m.key} className={`vip-ob-mark vip-ob-mark-${m.state}`}>
+          <span aria-hidden="true">{m.state === 'done' ? '✓' : '○'}</span> {SHORT[m.key]}
+          {m.detail ? ` ${m.detail}` : ''}
+          <span className="vip-sr-only">{m.state === 'done' ? ' — done' : ' — not yet'}</span>
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function OrdersScreen() {
+  const { employee } = useAuth()
+  const [params, setParams] = useSearchParams()
+  const stages = orderStagesFor(employee?.role)
+  const [stage, setStage] = useState(stages[0]?.key ?? ORDER_STAGES[0].key)
+
+  const [search, setSearch] = useState('')
+  const [phase, setPhase] = useState('')
+  const [owner, setOwner] = useState('')
+  const [office, setOffice] = useState('')
+
+  const query = useCachedQuery(['orders', 'board'], fetchOrdersBoard, { staleTime: BOARD_STALE_MS })
+  const result = query.result
+  const rows = useMemo(() => (result && !result.error ? result.data ?? NO_ROWS : null), [result])
+  const loadError = result?.error ? errorMessage(result.error) : null
+
+  const all = rows ?? NO_ROWS
+  const counts = useMemo(() => phaseCounts(all), [all])
+  const shown = useMemo(() => sortOrders(filterOrders(all, { search, phase, owner, office })), [all, search, phase, owner, office])
+  const owners = useMemo(() => ownerOptions(all), [all])
+  const offices = useMemo(() => officeOptions(all), [all])
+  const phases = ORDER_PHASES.filter((p) => counts[p.key] > 0)
+  const filtered = Boolean(search.trim() || phase || owner || office)
+
+  // The open order lives in the address (?order=<id>), so Back closes it and a
+  // link opens it; it is read from the rows, so a change refreshes the panel.
+  const openId = Number(params.get('order')) || null
+  const openRow = openId ? all.find((r) => r.order_id === openId) ?? null : null
+  function openOrder(id) {
+    const next = new URLSearchParams(params)
+    next.set('order', String(id))
+    setParams(next)
+  }
+  function closeOrder() {
+    const next = new URLSearchParams(params)
+    next.delete('order')
+    setParams(next, { replace: true })
+  }
+
+  function clearFilters() {
+    setSearch('')
+    setPhase('')
+    setOwner('')
+    setOffice('')
+  }
+
+  return (
+    <div className="vip-wide vip-t2 vip-e2 vip-or vip-ob">
+      <div className="vip-seg vip-ob-stages" role="group" aria-label="Stage of a won deal">
+        {stages.map((s) => (
+          <button
+            key={s.key}
+            type="button"
+            className={`vip-seg-btn${stage === s.key ? ' vip-active' : ''}`}
+            aria-pressed={stage === s.key}
+            onClick={() => setStage(s.key)}
+          >
+            {s.label}
+            {rows != null && <span className="vip-t2-count">{rows.length}</span>}
+          </button>
+        ))}
+      </div>
+
+      <section className="vip-t2-card vip-ob-card" aria-label={ORDER_STAGES.find((s) => s.key === stage)?.label}>
+        {phases.length > 0 && (
+          <div className="vip-ob-steps" role="group" aria-label="Filter by step">
+            <button
+              type="button"
+              className={`vip-nl-opt${phase === '' ? ' vip-nl-opt-on' : ''}`}
+              aria-pressed={phase === ''}
+              onClick={() => setPhase('')}
+            >
+              All {rows.length}
+            </button>
+            {phases.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                className={`vip-nl-opt${phase === p.key ? ' vip-nl-opt-on' : ''}`}
+                aria-pressed={phase === p.key}
+                onClick={() => setPhase(phase === p.key ? '' : p.key)}
+              >
+                {p.label} {counts[p.key]}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="vip-ob-filters">
+          <input
+            className="vip-input vip-ob-search"
+            type="search"
+            value={search}
+            placeholder="Search client, site, salesperson, mobile…"
+            aria-label="Search orders"
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {owners.length > 1 && (
+            <select className="vip-input" aria-label="Salesperson" value={owner} onChange={(e) => setOwner(e.target.value)}>
+              <option value="">All salespeople</option>
+              {owners.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
+          )}
+          {offices.length > 1 && (
+            <select className="vip-input" aria-label="Office" value={office} onChange={(e) => setOffice(e.target.value)}>
+              <option value="">All offices</option>
+              {offices.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          )}
+          {filtered && (
+            <button type="button" className="vip-t2-link" onClick={clearFilters}>
+              Clear
+            </button>
+          )}
+        </div>
+
+        {loadError && rows == null ? (
+          <div className="vip-t2-card-pad">
+            <p className="vip-error" role="alert">
+              Couldn't load the orders: {loadError}
+            </p>
+            <button type="button" className="vip-t2-link" onClick={() => invalidateAllQueries()}>
+              Try again
+            </button>
+          </div>
+        ) : rows == null ? (
+          <p className="vip-empty vip-t2-card-pad">Loading…</p>
+        ) : rows.length === 0 ? (
+          <p className="vip-empty vip-t2-card-pad">No won deals yet. A deal appears here as soon as it is marked Won.</p>
+        ) : shown.length === 0 ? (
+          <p className="vip-empty vip-t2-card-pad">No order matches.</p>
+        ) : (
+          <table className="vip-ob-table">
+            <thead>
+              <tr>
+                <th scope="col">Client</th>
+                <th scope="col">Salesperson</th>
+                <th scope="col">Office</th>
+                <th scope="col" className="vip-ob-num">Order value</th>
+                <th scope="col">Won</th>
+                <th scope="col">Progress</th>
+                <th scope="col">Current step</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((r) => (
+                <tr
+                  key={r.order_id}
+                  className={`vip-ob-row${openId === r.order_id ? ' vip-ob-row-open' : ''}`}
+                >
+                  <td data-label="Client" className="vip-ob-client">
+                    <button type="button" className="vip-ob-open" onClick={() => openOrder(r.order_id)}>
+                      <span className="vip-ob-name">{orderLeadName(r)}</span>
+                      {orderSiteAddress(r) && <span className="vip-ob-site">{orderSiteAddress(r)}</span>}
+                    </button>
+                  </td>
+                  <td data-label="Salesperson">{r.owner_name ?? '—'}</td>
+                  <td data-label="Office">{r.office_territory ? territoryLabel(r.office_territory) : '—'}</td>
+                  <td data-label="Order value" className="vip-ob-num">{formatCurrency(r.order_value)}</td>
+                  <td data-label="Won">
+                    <span className="vip-ob-cell">
+                      {orderDay(r.won_at) ?? '—'}
+                      {daysAgoLabel(r.won_at) ? <span className="vip-ob-sub"> · {daysAgoLabel(r.won_at)}</span> : null}
+                    </span>
+                  </td>
+                  <td data-label="Progress">
+                    <Marks row={r} />
+                  </td>
+                  <td data-label="Current step" className="vip-ob-step">
+                    <span className="vip-ob-stepwrap">
+                      <span className={`vip-ob-phase vip-ob-phase-${orderPhase(r)}`}>{phaseLabel(orderPhase(r))}</span>
+                      {currentStepText(r) !== phaseLabel(orderPhase(r)) && (
+                        <span className="vip-ob-steptext">{currentStepText(r)}</span>
+                      )}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      {openRow && <OrdersSidePanel row={openRow} viewer={employee} onClose={closeOrder} />}
+    </div>
+  )
+}
+
+export default OrdersScreen

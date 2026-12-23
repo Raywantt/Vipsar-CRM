@@ -10,10 +10,8 @@ import {
   canSeeMyArchitects as canSeeMyArchitectsFor,
   canSeeArchitectNetwork as canSeeArchitectNetworkFor,
   canSeeRfqDesk as canSeeRfqDeskFor,
-  canSeeOrders as canSeeOrdersFor,
+  canSeeOrdersBoard as canSeeOrdersBoardFor,
   canSeeBookedOrders as canSeeBookedOrdersFor,
-  canHandleOrders as canHandleOrdersFor,
-  isAccountant,
   canSeeSalesDashboard as canSeeSalesDashboardFor,
   canSearch as canSearchFor,
   createActionLabel,
@@ -114,11 +112,11 @@ function BottomNav() {
   // The RFQ Desk (owner only, RFQ-DESK.md Step 7). Its mobile path is a tile
   // on the owner's Dashboard, which reads the same function.
   const canSeeRfqDesk = canSeeRfqDeskFor(employee?.role)
-  // Post-sales (POST-SALES.md). Orders: the owner's link to the accountant's
-  // screen — the accountant has no link, that screen IS her Today. Its phone
-  // path is a tile on the owner's Dashboard (same function).
-  const showOrdersLink =
-    (canSeeOrdersFor(employee?.role) && !isAccountant(employee?.role)) || canHandleOrdersFor(employee?.role)
+  // Post-sales (POST-SALES.md section 7): the one Orders screen, for every role
+  // with a deal to follow or a job in it. Roles with the sales Dashboard get a
+  // sidebar link and a phone tile there (same function); roles without one (the
+  // accountant, the Estimation Executive) get it as a tab at both widths.
+  const showOrdersLink = canSeeOrdersBoardFor(employee?.role)
   // Booked orders: the Estimation Executive's tab at both widths, her bar being
   // Today + Booked orders (tabRoutes.js's isTabRoute follows the same split).
   const canSeeBookedOrders = canSeeBookedOrdersFor(employee?.role)
@@ -283,7 +281,7 @@ function BottomNav() {
           </NavLink>
         )}
         {showOrdersLink && (
-          <NavLink to="/orders" className={extraTabClass} title="Orders">
+          <NavLink to="/orders" className={canSeeSalesDashboard ? extraTabClass : tabClass} title="Orders">
             <IconOrders />
             <span className="vip-nav-label">Orders</span>
           </NavLink>

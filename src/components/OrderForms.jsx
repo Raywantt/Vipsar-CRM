@@ -213,7 +213,6 @@ export function RecordVisitForm({ order, visit, engineers, onSaved, onCancel }) 
     remarks: '',
     nextDate: '',
     nextEngineerId: null,
-    nextUnknown: false,
   }))
   const set = (key) => (value) => setValues((prev) => ({ ...prev, [key]: value }))
   const { saving, error, save } = useSave((message) => onSaved(message, values))
@@ -272,16 +271,8 @@ export function RecordVisitForm({ order, visit, engineers, onSaved, onCancel }) 
       {values.ready === false && (
         <fieldset className="vip-aw-nextset">
           <legend>Next visit</legend>
-          {!values.nextUnknown && (
-            <>
-              <DateField id="vip-aw-rec-next" label="Date *" value={values.nextDate} onChange={set('nextDate')} min={today} />
-              <EngineerChoices engineers={engineers} value={values.nextEngineerId} onChange={set('nextEngineerId')} />
-            </>
-          )}
-          <label className="vip-aw-check">
-            <input type="checkbox" checked={values.nextUnknown} onChange={(e) => set('nextUnknown')(e.target.checked)} />
-            Not known yet — the client will call
-          </label>
+          <DateField id="vip-aw-rec-next" label="Date" value={values.nextDate} onChange={set('nextDate')} min={today} />
+          <EngineerChoices engineers={engineers} value={values.nextEngineerId} onChange={set('nextEngineerId')} label="Site engineer" />
         </fieldset>
       )}
       <Foot hint={problem} error={error} saving={saving} disabled={Boolean(problem)} label="Save visit" onCancel={onCancel} />

@@ -97,8 +97,7 @@ import { todayISO } from '../lib/followupDates'
 import {
   canSeeArchitectNetwork as canSeeArchitectNetworkFor,
   canSeeRfqDesk as canSeeRfqDeskFor,
-  canSeeOrders as canSeeOrdersFor,
-  canHandleOrders as canHandleOrdersFor,
+  canSeeOrdersBoard as canSeeOrdersBoardFor,
   canSeeBdmFollowUps,
   canSeeTeamDirectory as canSeeTeamDirectoryFor,
   canSeeTeamReport as canSeeTeamReportFor,
@@ -161,11 +160,10 @@ function Dashboard() {
   // same function (BDM.md Step 6).
   const canSeeArchitectNetwork = canSeeArchitectNetworkFor(employee?.role)
   const canSeeRfqDesk = canSeeRfqDeskFor(employee?.role)
-  // Post-sales (POST-SALES.md): the owner's phone path to Orders (the desktop
-  // path is a side-rail link reading the same function).
-  const canSeeOrders = canSeeOrdersFor(employee?.role)
-  // Won orders (post-sales Step 2) — the phone path for coordinators and owners.
-  const canHandleOrders = canHandleOrdersFor(employee?.role)
+  // Post-sales (POST-SALES.md section 7): Orders is for every role with a deal
+  // to follow or a job in it; this tile is its phone path (the desktop path is
+  // a side-rail link reading the same function).
+  const canSeeOrdersBoard = canSeeOrdersBoardFor(employee?.role)
   const [searchParams] = useSearchParams()
 
   // No more in-page tab buttons — Reports/All leads is chosen purely by
@@ -1110,11 +1108,11 @@ function Dashboard() {
               <div className="vip-tile-chevron" aria-hidden="true">›</div>
             </Link>
           )}
-          {(canSeeOrders || canHandleOrders) && (
+          {canSeeOrdersBoard && (
             <Link to="/orders" className="vip-tile vip-only-mobile" style={{ textDecoration: 'none' }}>
               <div>
                 <div className="vip-tile-label">Orders</div>
-                <div className="vip-tile-desc">Documents and site visits</div>
+                <div className="vip-tile-desc">Every deal after it is won</div>
               </div>
               <div className="vip-tile-chevron" aria-hidden="true">›</div>
             </Link>

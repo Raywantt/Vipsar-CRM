@@ -64,7 +64,9 @@ follow:
   ports 5181/5182/5183/5184/5185) let several roles be logged in at once — separate origins mean separate
   localStorage. The two RFQ-desk roles have their own: `role-production`
   (5186, test login `production-exec`) and `role-estimation` (5187,
-  `estimation-exec`). **The session on a port may not match the port's name**; key
+  `estimation-exec`); the accountant has `role-accountant` (5188, a test login
+  the owner creates: Supabase Auth, Add employee, then `is_test_account = true`
+  by SQL). **The session on a port may not match the port's name**; key
   off the rendered role in `.vip-sidebar-foot-role`, not the launch-config
   label.
 
@@ -4724,6 +4726,20 @@ removing your own login.
 
 ### Outstanding migrations
 
+* **`migration_orders_simplify.sql`** (2026-12-23, **not yet run — run it BEFORE
+  the deploy**; check with `Schema/verify_orders_simplify.sql`, which rolls itself
+  back) — owner's changes after the first walk-through: **the booking step is a
+  yes** (`order_record_booking(order)`, no amount / mode / note kept; a "No" saves
+  nothing; `order_undo_booking()` owner only and only before a visit exists — the
+  old four-argument functions stay but nothing calls them, and the amount columns
+  stay unused); **the next visit is optional** when a site isn't ready (both date
+  and engineer, or neither; "not known yet" is gone); **a planned visit can be
+  cancelled** by its coordinator or an owner (`order_cancel_visit()` deletes the
+  row, the trail keeps it). The exec's "first site visit set" alert now names the
+  day, and the accountant's "deal won" alert shows on her Today. **Re-running
+  `migration_post_sales_step3.sql` puts the old `order_record_visit()` back —
+  re-run this file after it.**
+
 * **`migration_post_sales_step3.sql`** (2026-12-21, **run and verified live
   the same day** — `verify_post_sales_step3.sql` T01–T17 all PASS, 0 FAIL, as
   real test sessions; it runs BEFORE the app deploy, and keeps every column the
@@ -5584,9 +5600,12 @@ and it is only ever imported dynamically, never statically.
 `.claude/launch.json` and `.claude/dev-server.cmd` let the preview tooling
 start the dev server even if Node isn't on PATH in a fresh shell
 (`export PATH="/c/Program Files/nodejs:$PATH"` fixes that manually).
-`.claude/preview-server.cmd` is a second config (`tostem-crm-preview`, port
-4173) running `npm run build && npm run preview` — **use that one, not the
-dev server, for any PWA / service-worker / offline testing.**
+`.claude/preview-server.cmd` (`npm run build && npm run preview`) is what to use,
+not the dev server, for any PWA / service-worker / offline testing. **Its
+`tostem-crm-preview` config (port 4173), `tostem-crm-dev` (5173) and `prod-5182`
+were removed from `launch.json` on 2026-12-23** at the owner's word (`prod-5182`
+also shared a port with `role-coordinator`); the `.cmd` files remain — re-add a
+config to use one.
 
 **Claude cannot type a password into the login form.** Entering credentials
 into any field is off-limits, so storing them changes nothing. The working

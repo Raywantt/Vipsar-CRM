@@ -5,46 +5,11 @@
 import { leadDisplayName } from './leadName'
 import { parseTimestamp } from './dbTime'
 
-// How a token was paid (P2). The values are the SQL CHECK on
-// orders.booking_mode and order_check_booking_input() — orders.test.js reads
-// the migration file to keep the two in step. Order is the order a picker
-// offers them in.
-export const BOOKING_MODES = [
-  { value: 'cash', label: 'Cash' },
-  { value: 'cheque', label: 'Cheque' },
-  { value: 'upi', label: 'UPI' },
-  { value: 'bank_transfer', label: 'Bank transfer' },
-]
-
-const MODE_LABELS = Object.fromEntries(BOOKING_MODES.map((m) => [m.value, m.label]))
-
-export function bookingModeLabel(mode) {
-  return MODE_LABELS[mode] ?? mode ?? '—'
-}
-
-// An order is BOOKED once its token is recorded — the moment it reaches the
+// An order is BOOKED once the accountant has marked the booking amount received
+// (a plain yes — no figure is kept, 2026-12-23) — the moment it reaches the
 // Estimation Executive (P6).
 export function isBooked(order) {
   return order?.booking_recorded_at != null
-}
-
-// What's wrong with a token before it's sent, in the database's own words
-// (order_check_booking_input). null when it's fine. `amount` may be the raw
-// text of a field.
-export function bookingInputError({ amount, mode } = {}) {
-  const n = typeof amount === 'string' ? Number(amount.replace(/[,\s₹]/g, '')) : Number(amount)
-  if (amount == null || amount === '' || !Number.isFinite(n) || n <= 0) {
-    return 'Enter the booking amount (more than ₹0).'
-  }
-  if (!MODE_LABELS[mode]) return 'Pick how it was paid: cash, cheque, UPI or bank transfer.'
-  return null
-}
-
-// The text of an amount field as the number the database takes, or null.
-export function parseBookingAmount(amount) {
-  if (amount == null || amount === '') return null
-  const n = typeof amount === 'string' ? Number(amount.replace(/[,\s₹]/g, '')) : Number(amount)
-  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null
 }
 
 // The client's name for an accountant_orders() row, by the app's one naming
@@ -80,18 +45,14 @@ export function splitOrders(rows = []) {
   return { waiting, booked }
 }
 
-// The accountant's summary strip (owner's pick, 2026-12-21: three figures):
-// orders waiting for their token, orders booked this calendar month, and the
-// rupees received this month — each by the moment the token was RECORDED
-// (the CRM's own stamp), in the browser's month like every other "this
-// month" here. A correction keeps the original recorded time, so it changes
-// the amount but never moves an order between months.
+// The accountant's summary strip: orders waiting to be marked received, and
+// orders booked this calendar month — by the moment it was marked (the CRM's
+// own stamp), in the browser's month like every other "this month" here.
 export function ordersMonthStats(rows = [], now = new Date()) {
   const start = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
   const end = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime()
   let waiting = 0
   let bookedThisMonth = 0
-  let receivedThisMonth = 0
   for (const r of rows) {
     if (!isBooked(r)) {
       waiting += 1
@@ -100,10 +61,9 @@ export function ordersMonthStats(rows = [], now = new Date()) {
     const t = time(r.booking_recorded_at)
     if (t >= start && t < end) {
       bookedThisMonth += 1
-      receivedThisMonth += Number(r.booking_amount) || 0
     }
   }
-  return { waiting, bookedThisMonth, receivedThisMonth }
+  return { waiting, bookedThisMonth }
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -314,14 +274,12 @@ export function orderNextStep(order, now = new Date()) {
     const n = planned.visit_no
     if (isVisitOverdue(planned, now)) return { key: 'record', text: `Record what happened on visit ${n}`, visit: planned }
     if (label?.startsWith('Today')) return { key: 'record', text: `Visit ${n} is today`, visit: planned }
+    if (label?.startsWith('Tomorrow')) return { key: 'planned', text: `Visit ${n} is tomorrow · ${label.split(' · ')[1]}`, visit: planned }
     return { key: 'planned', text: `Visit ${n} on ${label}`, visit: planned }
   }
   if (last) {
     if (last.ready_for_measurement) return { key: 'measure', text: 'Ready for final measurement' }
-    return {
-      key: 'next',
-      text: last.next_visit_unknown ? 'Next visit not set yet — the client will call' : 'Next visit to be set',
-    }
+    return { key: 'next', text: 'Next visit to be set' }
   }
   if (missing.length === 0) return { key: 'first_visit', text: 'First site visit to be set' }
 
@@ -355,14 +313,15 @@ export function journeySteps(order) {
 // (order_record_visit). null when it's fine. `values` is the form's state;
 // `today` is 'YYYY-MM-DD'.
 export function visitRecordError(values, today) {
-  const { doneOn, engineerId, siteStage, civilReady, ready, nextDate, nextEngineerId, nextUnknown } = values ?? {}
+  const { doneOn, engineerId, siteStage, civilReady, ready, nextDate, nextEngineerId } = values ?? {}
   if (!doneOn || doneOn > today) return 'Pick the day the visit happened — today or earlier.'
   if (engineerId == null) return 'Pick a site engineer from the list.'
   if (!siteStage) return 'Pick the site stage found.'
   if (!civilReady) return 'Say whether the civil work is ready.'
   if (ready == null) return 'Say whether the site is ready for final measurement.'
-  if (!ready && !nextUnknown && (!nextDate || nextDate < today || nextEngineerId == null)) {
-    return "The site isn't ready — set the next visit (a date from today and a site engineer), or mark it not known yet."
+  // The next visit is optional, but half of one isn't: a date and an engineer, or neither.
+  if (ready === false && (nextDate || nextEngineerId != null) && (!nextDate || nextDate < today || nextEngineerId == null)) {
+    return 'For the next visit, pick a date from today and a site engineer.'
   }
   return null
 }

@@ -24,7 +24,7 @@ import {
   canEstimateRfqs,
   canSeeRfqDesk,
   canRecordBooking,
-  canCorrectBooking,
+  canUndoBooking,
   canSeeOrders,
   canSeeBookedOrders,
   isAccountant,
@@ -310,8 +310,8 @@ describe('the accountant and post-sales', () => {
     expect(rolesWith(canRecordBooking).sort()).toEqual([ROLES.ACCOUNTANT, ROLES.OWNER].sort())
   })
 
-  it('corrects a recorded token: owners only (P13, order_correct_booking)', () => {
-    expect(rolesWith(canCorrectBooking)).toEqual([ROLES.OWNER])
+  it('undoes a "received": owners only (P13, order_undo_booking)', () => {
+    expect(rolesWith(canUndoBooking)).toEqual([ROLES.OWNER])
   })
 
   it('lists orders for the accountant and an owner (accountant_orders)', () => {

@@ -7,6 +7,10 @@ import { parseTimestamp } from '../lib/dbTime'
 import { stageLabel } from '../lib/leadStageOptions'
 import { stageChipClass } from '../lib/statusColors'
 import { leadDisplayName } from '../lib/leadName'
+import { fetchOrdersBoard } from '../lib/orderQueries'
+import { BOARD_STALE_MS } from '../lib/ordersBoard'
+import { orderLeadName, plannedVisit, visitDayLabel } from '../lib/orders'
+import { boardOrder } from '../lib/ordersBoard'
 
 // "A lead has been handed to you" — the in-app half of the assignment
 // notification (2026-09-12).
@@ -65,10 +69,14 @@ function previewRemark(body) {
 }
 
 // What happened, per kind — the row's second line.
-function rowMeta(row) {
+function rowMeta(row, visitDay) {
   const who = row.actor?.name
+  if (row.kind === 'order_won') return 'Deal won — record the booking amount'
   if (row.kind === 'order_docs_due') return 'Deal won — collect the Planned Joinery Details and Design Sheet'
-  if (row.kind === 'order_visit_set') return who ? `First site visit set by ${who}` : 'First site visit set'
+  if (row.kind === 'order_visit_set') {
+    const base = who ? `First site visit set by ${who}` : 'First site visit set'
+    return visitDay ? `${base} — ${visitDay}` : base
+  }
   if (row.kind === 'lixil_lead_created') return who ? `New Lixil lead — from ${who}'s call` : 'New Lixil lead'
   return who ? `Assigned by ${who}` : 'Assigned to you'
 }
@@ -90,6 +98,21 @@ function AssignedLeadsCard() {
     // yet would be worse than the card simply not appearing.
     if (query.result && !query.result.error) setRows(query.result.data ?? [])
   }, [query.result])
+
+  // The accountant's 'order_won' alert: she can't read the lead (P14), so the
+  // deal is named from, and opened in, the Orders screen — the same read it uses.
+  // The exec's 'order_visit_set' alert names the day the same way, from the visit now planned.
+  const needsBoard = rows.some((r) => r.kind === 'order_won' || r.kind === 'order_visit_set')
+  const boardQuery = useCachedQuery(['orders', 'board'], fetchOrdersBoard, { enabled: needsBoard, staleTime: BOARD_STALE_MS })
+  const boardRows = boardQuery.result && !boardQuery.result.error ? boardQuery.result.data ?? [] : []
+  const boardRowFor = (row) => (row.kind === 'order_won' ? boardRows.find((b) => b.lead_id === row.lead_id) : null)
+  // The day of the visit now planned on the order — nothing once it was cancelled or made.
+  const visitDayFor = (row) => {
+    if (row.kind !== 'order_visit_set') return null
+    const b = boardRows.find((x) => x.lead_id === row.lead_id)
+    const planned = b ? plannedVisit(boardOrder(b)) : null
+    return planned ? visitDayLabel(planned.planned_for) : null
+  }
 
   if (!rows.length) return null
 
@@ -135,17 +158,18 @@ function AssignedLeadsCard() {
         {rows.map((row) => {
           const when = relativeTime(row.created_at)
           const stage = row.leads?.current_stage
+          const boardRow = boardRowFor(row)
           return (
             <Link
               key={row.id}
-              to={row.lead_id ? `/leads/${row.lead_id}` : '/'}
+              to={boardRow ? `/orders?order=${boardRow.order_id}` : row.kind === 'order_won' ? '/orders' : row.lead_id ? `/leads/${row.lead_id}` : '/'}
               className="vip-assigned-row"
               onClick={() => acknowledgeOne(row.id)}
             >
               <span className="vip-assigned-row-main">
-                <span className="vip-assigned-lead">{leadName(row)}</span>
+                <span className="vip-assigned-lead">{boardRow ? orderLeadName(boardRow) : leadName(row)}</span>
                 <span className="vip-assigned-meta">
-                  {rowMeta(row)}
+                  {rowMeta(row, visitDayFor(row))}
                   {when ? ` · ${when}` : ''}
                 </span>
                 {row.remark && <span className="vip-assigned-remark">"{previewRemark(row.remark)}"</span>}

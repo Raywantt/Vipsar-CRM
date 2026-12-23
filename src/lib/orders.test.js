@@ -2,12 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
-  BOOKING_MODES,
-  bookingModeLabel,
-  bookingInputError,
   isBooked,
   orderLeadName,
-  parseBookingAmount,
   splitOrders,
   ordersMonthStats,
   daysAgoLabel,
@@ -17,25 +13,6 @@ import {
 
 const SQL = readFileSync(resolve(process.cwd(), 'Schema/migration_post_sales.sql'), 'utf8')
 
-// The payment modes are a closed list in two places — the orders CHECK and
-// order_check_booking_input() — and here. A mode the app offers that the
-// database refuses is a token that can't be saved.
-describe('BOOKING_MODES', () => {
-  it('matches the SQL CHECK and the function, value for value', () => {
-    const values = BOOKING_MODES.map((m) => m.value)
-    expect(values).toEqual(['cash', 'cheque', 'upi', 'bank_transfer'])
-    const lists = SQL.match(/IN \('cash','cheque','upi','bank_transfer'\)/g) ?? []
-    expect(lists.length).toBe(2)
-  })
-
-  it('labels each mode, and falls back to the stored value', () => {
-    expect(bookingModeLabel('upi')).toBe('UPI')
-    expect(bookingModeLabel('bank_transfer')).toBe('Bank transfer')
-    expect(bookingModeLabel('barter')).toBe('barter')
-    expect(bookingModeLabel(null)).toBe('—')
-  })
-})
-
 describe('isBooked', () => {
   it('is true once the token is recorded, and only then', () => {
     expect(isBooked({ booking_recorded_at: '2026-12-21T10:00:00+00:00' })).toBe(true)
@@ -44,37 +21,22 @@ describe('isBooked', () => {
   })
 })
 
-// Mirrors order_check_booking_input(), word for word, so the form can say it
-// before the request does.
-describe('bookingInputError', () => {
-  it('asks for an amount above zero', () => {
-    const msg = 'Enter the booking amount (more than ₹0).'
-    expect(bookingInputError({ amount: '', mode: 'cash' })).toBe(msg)
-    expect(bookingInputError({ amount: '0', mode: 'cash' })).toBe(msg)
-    expect(bookingInputError({ amount: '-5', mode: 'cash' })).toBe(msg)
-    expect(bookingInputError({ amount: 'abc', mode: 'cash' })).toBe(msg)
-    expect(SQL).toContain(msg)
+// The booking step is a plain yes (owner, 2026-12-23): the one-argument
+// order_record_booking() asks for nothing but the order, a recorded booking
+// needs no figure, and only an owner can undo it.
+describe('the booking step is a yes', () => {
+  const SIMPLIFY = readFileSync(resolve(process.cwd(), 'Schema/migration_orders_simplify.sql'), 'utf8')
+  it('records with the order id alone', () => {
+    expect(SIMPLIFY).toContain('CREATE OR REPLACE FUNCTION order_record_booking(p_order_id integer)')
+    expect(SIMPLIFY).not.toMatch(/order_record_booking\(p_order_id integer,/)
   })
-
-  it('asks for a known payment mode', () => {
-    const msg = 'Pick how it was paid: cash, cheque, UPI or bank transfer.'
-    expect(bookingInputError({ amount: '25000', mode: null })).toBe(msg)
-    expect(bookingInputError({ amount: '25000', mode: 'card' })).toBe(msg)
-    expect(SQL).toContain(msg)
+  it('lets a recorded booking carry no amount', () => {
+    expect(SIMPLIFY).toMatch(/OR booking_recorded_at IS NOT NULL\s*\)/)
   })
-
-  it('accepts a typed amount with commas or a rupee sign', () => {
-    expect(bookingInputError({ amount: '₹25,000', mode: 'upi' })).toBeNull()
-    expect(bookingInputError({ amount: 25000, mode: 'cheque' })).toBeNull()
-  })
-})
-
-describe('parseBookingAmount', () => {
-  it('turns the field text into the number the database takes', () => {
-    expect(parseBookingAmount('25,000')).toBe(25000)
-    expect(parseBookingAmount('₹ 1,00,000.456')).toBe(100000.46)
-    expect(parseBookingAmount('')).toBeNull()
-    expect(parseBookingAmount('0')).toBeNull()
+  it('undoes only for an owner, and not once a visit exists', () => {
+    expect(SIMPLIFY).toContain("<> 'owner'")
+    expect(SIMPLIFY).toContain('order_undo_booking')
+    expect(SIMPLIFY).toContain("v.status <> 'cancelled'")
   })
 })
 
@@ -148,7 +110,7 @@ describe('the accountant screen helpers', () => {
   const now = new Date(2026, 11, 21, 15, 0)
   const at = (y, m, d, h = 12) => new Date(y, m, d, h).toISOString()
 
-  it('counts waiting, booked this month and rupees received this month', () => {
+  it('counts waiting and booked this month', () => {
     const rows = [
       { order_id: 1, booking_recorded_at: null },
       { order_id: 2, booking_recorded_at: null },
@@ -156,8 +118,8 @@ describe('the accountant screen helpers', () => {
       { order_id: 4, booking_recorded_at: at(2026, 11, 20), booking_amount: 5000 },
       { order_id: 5, booking_recorded_at: at(2026, 10, 30), booking_amount: 99999 },
     ]
-    expect(ordersMonthStats(rows, now)).toEqual({ waiting: 2, bookedThisMonth: 2, receivedThisMonth: 30000 })
-    expect(ordersMonthStats([], now)).toEqual({ waiting: 0, bookedThisMonth: 0, receivedThisMonth: 0 })
+    expect(ordersMonthStats(rows, now)).toEqual({ waiting: 2, bookedThisMonth: 2 })
+    expect(ordersMonthStats([], now)).toEqual({ waiting: 0, bookedThisMonth: 0 })
   })
 
   it('says how long ago a deal was won by calendar day', () => {

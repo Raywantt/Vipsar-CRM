@@ -71,13 +71,13 @@ describe('orderNextStep', () => {
   it('a planned visit: ahead, today, overdue', () => {
     const at = (planned_for) => orderNextStep({ ...gate, order_visits: [visit({ visit_no: 1, status: 'planned', planned_for })] }, NOW)
     expect(at('2026-12-28')).toMatchObject({ key: 'planned', text: 'Visit 1 on Mon 28 Dec' })
+    expect(at('2026-12-22')).toMatchObject({ key: 'planned', text: 'Visit 1 is tomorrow · Tue 22 Dec' })
     expect(at('2026-12-21')).toMatchObject({ key: 'record', text: 'Visit 1 is today' })
     expect(at('2026-12-20')).toMatchObject({ key: 'record', text: 'Record what happened on visit 1' })
   })
-  it('after a visit: next one, client will call, or ready to measure', () => {
+  it('after a visit: next one to be set, or ready to measure', () => {
     const after = (over) => orderNextStep({ ...gate, order_visits: [visit({ visit_no: 1, done_on: '2026-12-10', ...over })] }, NOW)
     expect(after({ ready_for_measurement: false })).toMatchObject({ key: 'next', text: 'Next visit to be set' })
-    expect(after({ ready_for_measurement: false, next_visit_unknown: true }).text).toMatch(/client will call/)
     expect(after({ ready_for_measurement: true })).toMatchObject({ key: 'measure' })
   })
 })
@@ -107,10 +107,11 @@ describe('visitRecordError — the database’s rules, before asking it', () => 
     expect(err({ civilReady: null })).toMatch(/civil work/)
     expect(err({ ready: null })).toMatch(/final measurement/)
   })
-  it('a site that isn’t ready needs a next visit or "not known"', () => {
-    expect(err({ ready: false })).toMatch(/next visit/)
-    expect(err({ ready: false, nextUnknown: true })).toBeNull()
+  it('a site that isn’t ready may leave the next visit empty, but not half of it', () => {
+    expect(err({ ready: false })).toBeNull()
     expect(err({ ready: false, nextDate: '2026-12-28', nextEngineerId: 2 })).toBeNull()
+    expect(err({ ready: false, nextDate: '2026-12-28' })).toMatch(/next visit/)
+    expect(err({ ready: false, nextEngineerId: 2 })).toMatch(/next visit/)
     expect(err({ ready: false, nextDate: '2026-12-20', nextEngineerId: 2 })).toMatch(/next visit/)
   })
 })

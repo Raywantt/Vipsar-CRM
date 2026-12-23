@@ -7,13 +7,24 @@
 // Step 2 (documents, the first visit) adds its reads and actions at the end.
 import { supabase } from './supabaseClient'
 import { fetchAllRows } from './fetchAllRows'
-import { parseBookingAmount } from './orders'
 
 // The accountant's orders — order details only (P14). Every order, newest won
 // first; orders.js's splitOrders() makes her two lists out of it. Also answers
 // an owner. Anyone else gets an empty list (the function returns nothing).
 export function fetchAccountantOrders() {
   return fetchAllRows(() => supabase.rpc('accountant_orders', {}, { count: 'exact' }), {
+    orderBy: 'order_id',
+    ascending: false,
+  })
+}
+
+// The Orders screen's one read (POST-SALES.md section 7): every order the
+// caller may see, newest won first, in one row shape for every role — the
+// database decides the rows and which fields (the booking amount, the client's
+// mobile, the documents and visits) each role gets. See orders_board() in
+// Schema/migration_orders_board.sql; src/lib/ordersBoard.js shapes the rows.
+export function fetchOrdersBoard() {
+  return fetchAllRows(() => supabase.rpc('orders_board', {}, { count: 'exact' }), {
     orderBy: 'order_id',
     ascending: false,
   })
@@ -47,26 +58,22 @@ export function fetchBookedOrders() {
   )
 }
 
-function bookingArgs(orderId, { amount, mode, note }) {
-  return {
-    p_order_id: orderId,
-    p_amount: parseBookingAmount(amount),
-    p_mode: mode,
-    p_note: note?.trim() ? note.trim() : null,
-  }
+// Mark an order's booking amount received — a plain yes, no figure (owner's
+// ruling, 2026-12-23): the accountant, or an owner. Once per order — a second
+// one is refused with the database's own message. The CRM stamps the date and
+// time; nothing here sends one.
+export function recordBooking(orderId) {
+  return supabase.rpc('order_record_booking', { p_order_id: orderId })
 }
 
-// Record an order's token: the accountant, or an owner. Once per order — a
-// second one is refused with the database's own message. The CRM stamps the
-// date and time; nothing here sends one.
-export function recordBooking(orderId, booking) {
-  return supabase.rpc('order_record_booking', bookingArgs(orderId, booking))
+// Undo a "received" — owners only, and only before any visit is planned.
+export function undoBooking(orderId) {
+  return supabase.rpc('order_undo_booking', { p_order_id: orderId })
 }
 
-// Change a token already recorded — owners only (P13). The original
-// recorded time stays; the correction gets its own stamp.
-export function correctBooking(orderId, booking) {
-  return supabase.rpc('order_correct_booking', bookingArgs(orderId, booking))
+// Cancel a planned visit — the order's coordinator or an owner.
+export function cancelVisit(orderId, visitId) {
+  return supabase.rpc('order_cancel_visit', { p_order_id: orderId, p_visit_id: visitId })
 }
 
 // ---------------------------------------------------------------------------
@@ -144,9 +151,10 @@ export function recordVisit(orderId, visitId, values) {
     p_points: values.points?.trim() ? values.points.trim() : null,
     p_ready: values.ready,
     p_remarks: values.remarks?.trim() ? values.remarks.trim() : null,
-    p_next_date: notReady && !values.nextUnknown ? values.nextDate : null,
-    p_next_engineer_id: notReady && !values.nextUnknown ? values.nextEngineerId : null,
-    p_next_unknown: notReady && Boolean(values.nextUnknown),
+    // The next visit is optional: both parts, or neither.
+    p_next_date: notReady && values.nextDate && values.nextEngineerId != null ? values.nextDate : null,
+    p_next_engineer_id: notReady && values.nextDate && values.nextEngineerId != null ? values.nextEngineerId : null,
+    p_next_unknown: false,
   })
 }
 

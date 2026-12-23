@@ -4,7 +4,6 @@ import { DayKpiStrip } from './DayReviewHeader'
 import OrderPanel from './OrderPanel'
 import { fetchAccountantOrders } from '../lib/orderQueries'
 import {
-  bookingModeLabel,
   daysAgoLabel,
   orderDay,
   orderLeadName,
@@ -12,7 +11,7 @@ import {
   ordersMonthStats,
   splitOrders,
 } from '../lib/orders'
-import { formatCurrency, formatCurrencyCompact } from '../lib/format'
+import { formatCurrency } from '../lib/format'
 import { errorMessage } from '../lib/errorMessage'
 import { invalidateAllQueries } from '../lib/queryCache'
 import { territoryLabel } from '../lib/territoryOptions'
@@ -67,7 +66,7 @@ function OrdersBoard({ viewer }) {
         <p className="vip-empty vip-t2-card-pad">
           {kind === 'waiting'
             ? 'No won deals waiting. A deal appears here as soon as it is marked Won.'
-            : 'No booking amounts recorded yet.'}
+            : 'No booking amounts received yet.'}
         </p>
       )
     }
@@ -79,9 +78,7 @@ function OrdersBoard({ viewer }) {
             <button key={o.order_id} type="button" className="vip-or-row" onClick={() => setOpenId(o.order_id)}>
               <span className="vip-or-row-top">
                 <span className="vip-or-row-name">{orderLeadName(o)}</span>
-                <span className="vip-or-row-amt">
-                  {kind === 'waiting' ? formatCurrency(o.order_value) : formatCurrency(o.booking_amount)}
-                </span>
+                <span className="vip-or-row-amt">{formatCurrency(o.order_value)}</span>
               </span>
               <span className="vip-or-row-meta">
                 {kind === 'waiting' ? (
@@ -95,10 +92,8 @@ function OrdersBoard({ viewer }) {
                   </>
                 ) : (
                   <>
-                    <span>{bookingModeLabel(o.booking_mode)}</span>
-                    <span>recorded {orderStamp(o.booking_recorded_at) ?? '—'}</span>
+                    <span>received {orderStamp(o.booking_recorded_at) ?? '—'}</span>
                     <span>{o.owner_name ?? 'No salesperson'}</span>
-                    {o.booking_corrected_at && <span>corrected</span>}
                   </>
                 )}
               </span>
@@ -154,14 +149,8 @@ function OrdersBoard({ viewer }) {
         <div className="vip-t2-hero-done-label">{month} so far</div>
         <DayKpiStrip
           kpis={[
-            { key: 'waiting', label: 'Waiting', value: rows ? stats.waiting : '—', sub: 'for a booking amount' },
+            { key: 'waiting', label: 'Waiting', value: rows ? stats.waiting : '—', sub: 'for the booking amount' },
             { key: 'booked', label: 'Booked', value: rows ? stats.bookedThisMonth : '—', sub: `in ${month}` },
-            {
-              key: 'received',
-              label: 'Received',
-              value: rows ? formatCurrencyCompact(stats.receivedThisMonth) : '—',
-              sub: `in ${month}`,
-            },
           ]}
         />
       </section>

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
@@ -24,7 +24,8 @@ import { fetchRfqsForLead } from '../lib/rfqQueries'
 import LeadFollowUpsCard from '../components/LeadFollowUpsCard'
 import LeadRfqCard from '../components/LeadRfqCard'
 import LeadOrderCard from '../components/LeadOrderCard'
-import { fetchOrderProgress, fetchSiteEngineers } from '../lib/orderQueries'
+import { fetchOrdersBoard, fetchSiteEngineers } from '../lib/orderQueries'
+import { BOARD_STALE_MS, boardOrder } from '../lib/ordersBoard'
 import { latestDeskQuote, revisionLabel } from '../lib/rfqDesk'
 import { whatsappHref } from '../lib/whatsapp'
 import { useLeadRemarks } from '../hooks/useLeadRemarks'
@@ -328,8 +329,16 @@ function LeadDetail() {
   // section, not the page. On a phone that section is its own tab, opened first
   // (P26).
   const wantsOrder = CONFIG.postSales === true && seed.id === id && lead?.current_stage === 'won'
-  const orderQuery = useCachedQuery(['lead', id, 'order'], () => fetchOrderProgress(id), { enabled: wantsOrder })
-  const order = wantsOrder && orderQuery.result && !orderQuery.result.error ? orderQuery.result.data : null
+  // Read from the SAME row the Orders screen draws (orders_board(), P30): the
+  // section on both is one component over one read, so they cannot disagree.
+  const orderQuery = useCachedQuery(['orders', 'board'], fetchOrdersBoard, {
+    enabled: wantsOrder,
+    staleTime: BOARD_STALE_MS,
+  })
+  const order = useMemo(() => {
+    if (!wantsOrder || !orderQuery.result || orderQuery.result.error) return null
+    return boardOrder((orderQuery.result.data ?? []).find((r) => String(r.lead_id) === String(id)))
+  }, [wantsOrder, orderQuery.result, id])
   const tab = tabPicked ?? (order ? 'after' : 'overview')
   // The fixed engineer list, for the visit forms. Asked here rather than inside
   // the section, which mounts late (once the order arrives).

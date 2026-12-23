@@ -69,7 +69,7 @@ function RowMeta({ order, list }) {
     if (!day) {
       return (
         <span className="vip-wo-visitline vip-wo-status-late">
-          {order.next_visit_unknown ? 'No date yet — the client will call' : 'No next visit set'}
+          No next visit set
         </span>
       )
     }
