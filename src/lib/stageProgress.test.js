@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { FUNNEL_SEQUENCE, stageRank, isBackwardStageMove, isPastRfqGateMove } from './stageProgress'
+import {
+  FUNNEL_SEQUENCE,
+  stageRank,
+  isBackwardStageMove,
+  isPastRfqGateMove,
+  loggingStageOptions,
+} from './stageProgress'
 import { canSkipRfqDesk, rolesWith } from './roles'
 import { readFileSync } from 'node:fs'
 
@@ -152,5 +158,34 @@ describe('isPastRfqGateMove', () => {
     expect(sql).toContain("caller_role <> 'owner'")
     expect(sql).toContain('rfq_desk_is_live()')
     expect(sql).toContain("COALESCE(paused_at, 'calling')")
+  })
+})
+
+describe('loggingStageOptions', () => {
+  it('offers only later funnel stages to someone who moves forward only', () => {
+    expect(loggingStageOptions({ current: 'rfq' })).toEqual(['quote_submission', 'negotiation'])
+    expect(loggingStageOptions({ current: 'negotiation' })).toEqual([])
+  })
+
+  it('offers every other funnel stage to someone who can move back', () => {
+    expect(loggingStageOptions({ current: 'rfq', canMoveBackward: true })).toEqual(
+      FUNNEL_SEQUENCE.filter((s) => s !== 'rfq'),
+    )
+  })
+
+  it('stops short of RFQ Raised while the desk gate applies', () => {
+    expect(loggingStageOptions({ current: 'calling', rfqGate: true })).toEqual(['presentation', 'joinery_follow_up'])
+  })
+
+  it('ranks an on-hold lead by where it paused', () => {
+    expect(loggingStageOptions({ current: 'on_hold', pausedAt: 'quote_submission' })).toEqual([
+      'quote_submission',
+      'negotiation',
+    ])
+  })
+
+  it('never offers anything on a won or lost lead', () => {
+    expect(loggingStageOptions({ current: 'won', canMoveBackward: true })).toEqual([])
+    expect(loggingStageOptions({ current: 'lost', canMoveBackward: true })).toEqual([])
   })
 })

@@ -2717,6 +2717,18 @@ coordinator's team panel read the exec at 0 and the team total at 0. The test
 rows were deleted afterwards from an owner session (switch on, then off) and lead
 #443 read back exactly as before (follow-up date null, site stage "Plaster").
 
+#### Change lead stage (optional, 2026-12-23)
+
+A dropdown above Next follow-up on every lead-anchored activity, default "Keep
+at {stage}". **Pipeline stages only** (owner's choice): On hold, Won and Lost
+ask for more and stay on the lead page. `loggingStageOptions`
+(`stageProgress.js`) applies the lead page's own rules — forward only except a
+coordinator, the RFQ desk gate, nothing on a won or lost lead — so a role with
+no legal move sees no field. The pick is written after the activity, as its own
+`leads` update plus a `stage_history` row, and beats the desk-off RFQ
+auto-advance. A meeting's Old/New bucket is still decided by the stage BEFORE
+the change.
+
 #### Rules that hold across every type
 
 * **Switching activity type clears every type-specific field group**, and so

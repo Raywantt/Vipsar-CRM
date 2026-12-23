@@ -22,7 +22,9 @@ import { MEETING_LOCATION_OPTIONS, meetingLocationLabel } from '../lib/meetingLo
 import { formatDateShort, formatTimeRange } from '../lib/format'
 import { todayISO } from '../lib/followupDates'
 import { createFollowUp, markFollowUpDone } from '../lib/followUpQueries'
-import { logsActivityOnBehalf, logsActivityOnTeamLeads, isBdm } from '../lib/roles'
+import { logsActivityOnBehalf, logsActivityOnTeamLeads, isBdm, canSkipRfqDesk } from '../lib/roles'
+import { loggingStageOptions } from '../lib/stageProgress'
+import { useRfqDeskLive } from '../hooks/useRfqDeskLive'
 import { fetchMyTeamExecs } from '../lib/employeeQueries'
 import { materializePartyDraft, setPartyFirm } from '../lib/partyQueries'
 import { fetchArchitect } from '../lib/architectQueries'
@@ -220,6 +222,11 @@ function ActivityLog() {
   // CHECK; see src/lib/meetingLocationOptions.js.
   const [meetingLocation, setMeetingLocation] = useState('')
   const [orderValue, setOrderValue] = useState('')
+  // The optional "Change lead stage" pick ('' = leave it), and where an on-hold
+  // lead paused, which the forward-only and RFQ-gate rules rank it by.
+  const [newStage, setNewStage] = useState('')
+  const [pausedAtStage, setPausedAtStage] = useState(null)
+  const stageGateLive = useRfqDeskLive()
   const [nextFollowupDate, setNextFollowupDate] = useState('')
   // Rule 4.6 — the optional note that turns a bare date into a reminder that
   // actually says what to do. Its absence on every other reminder surface is
@@ -364,6 +371,19 @@ function ActivityLog() {
     setSiteStage(stage && SITE_STAGE_OPTIONS.includes(stage) ? stage : '')
   }, [selectedLead])
 
+  useEffect(() => {
+    setNewStage('')
+    setPausedAtStage(null)
+    if (selectedLead?.current_stage !== 'on_hold') return
+    let active = true
+    resolvePausedAtStage(selectedLead.id).then((stage) => {
+      if (active) setPausedAtStage(stage)
+    })
+    return () => {
+      active = false
+    }
+  }, [selectedLead?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // RFQ Raised opens on the lead's own products — the same list Lead Detail
   // shows — whenever the lead or the type changes.
   useEffect(() => {
@@ -469,7 +489,22 @@ function ActivityLog() {
   //              migration_rfq_desk_advance_fix.sql), so the hint says "once
   //              approved" instead of promising it now.
   const leadBeforeRfq = isRfqRaised && selectedLead && shouldAdvanceToRfq(selectedLead.current_stage ?? 'calling')
-  const rfqWillAdvance = leadBeforeRfq && resolvedRfqKind === FRESH_RFQ && !deskLive
+  // The stage dropdown: what it offers, and the pick that will be written. One
+  // value read by the field and the save, so nothing unshown is ever written.
+  // Waits for an on-hold lead's paused stage rather than guessing it.
+  const stageRules = {
+    current: selectedLead?.current_stage,
+    pausedAt: pausedAtStage,
+    canMoveBackward: isCoordinator,
+  }
+  const rfqGate = stageGateLive && !canSkipRfqDesk(employee?.role)
+  const stageOptions =
+    needsAnchor && selectedLead && (selectedLead.current_stage !== 'on_hold' || pausedAtStage)
+      ? loggingStageOptions({ ...stageRules, rfqGate })
+      : []
+  const stageChange = stageOptions.includes(newStage) ? newStage : ''
+  const stageGateHides = stageOptions.length > 0 && loggingStageOptions(stageRules).length > stageOptions.length
+  const rfqWillAdvance = leadBeforeRfq && resolvedRfqKind === FRESH_RFQ && !deskLive && !stageChange
   // A whole number of windows above zero (the database's own CHECK), and at
   // least one segment.
   const rfqWindowNumber = Number(rfqWindowCount)
@@ -608,9 +643,17 @@ function ActivityLog() {
   }
 
   function resetForm() {
+    // The lead this screen was opened with may have just moved stage — restore
+    // it at its new one, not the one it was fetched at.
+    const nextLead =
+      preselectedLead && result?.movedTo && result.activity.lead_id === preselectedLead.id
+        ? { ...preselectedLead, current_stage: result.movedTo }
+        : preselectedLead
+    setPreselectedLead(nextLead)
     setActivityType(null)
-    setSelectedLead(preselectedLead)
-    setRememberedLead(preselectedLead)
+    setSelectedLead(nextLead)
+    setRememberedLead(nextLead)
+    setNewStage('')
     setSelectedArchitect(null)
     setFirmParty(null)
     setChangingLead(false)
@@ -690,6 +733,7 @@ function ActivityLog() {
       willAdvanceToRfq =
         !sendsToDesk &&
         !loggingOnTeamLead &&
+        !stageChange &&
         finalRfqKind === FRESH_RFQ &&
         shouldAdvanceToRfq(selectedLead.current_stage ?? 'calling')
     }
@@ -786,6 +830,8 @@ function ActivityLog() {
     // "Stage moved to RFQ Raised" confirmation on the success card. Declared
     // outside the block below so it's still in scope when setResult reads it.
     let stageMovedToRfq = false
+    // The stage the lead actually ended up moved to, by either route.
+    let movedTo = null
 
     if (selectedLead) {
       const leadUpdates = {}
@@ -843,6 +889,7 @@ function ActivityLog() {
           warnings.push(`Activity logged, but updating the lead failed: ${errorMessage(leadUpdateError)}`)
         } else if (willAdvanceToRfq) {
           stageMovedToRfq = true
+          movedTo = 'rfq'
           // Same two-write shape LeadStageSection's applyStage always uses —
           // stage_history is the only place the funnel reach-counts,
           // avg-days-in-stage, and the Deal progress stepper's per-stage
@@ -856,6 +903,32 @@ function ActivityLog() {
 
           if (stageHistoryError) {
             warnings.push(`Stage moved to RFQ Raised, but logging the stage history failed: ${errorMessage(stageHistoryError)}`)
+          }
+        }
+      }
+
+      // The stage picked in the dropdown. Its own update, so a refusal can't
+      // sink the order value or products above; .select().single() because an
+      // RLS-rejected update is otherwise a silent no-op. Same two writes the
+      // lead page makes (stage, then its stage_history row).
+      if (stageChange) {
+        const { error: stageError } = await supabase
+          .from('leads')
+          .update({ current_stage: stageChange })
+          .eq('id', selectedLead.id)
+          .select('id')
+          .single()
+
+        if (stageError) {
+          warnings.push(`Activity logged, but the lead stage wasn't changed: ${errorMessage(stageError)}`)
+        } else {
+          movedTo = stageChange
+          const { error: stageHistoryError } = await supabase
+            .from('stage_history')
+            .insert({ lead_id: selectedLead.id, stage: stageChange, changed_by: employee?.id ?? null })
+
+          if (stageHistoryError) {
+            warnings.push(`Stage changed, but logging the stage history failed: ${errorMessage(stageHistoryError)}`)
           }
         }
       }
@@ -960,7 +1033,7 @@ function ActivityLog() {
     }
 
     setSubmitting(false)
-    setResult({ activity, warnings, stageMovedToRfq, reminderClosed, deskOutcome, replacedCount })
+    setResult({ activity, warnings, stageMovedToRfq, movedTo, reminderClosed, deskOutcome, replacedCount })
     // The lead's remembered copy (Lead Detail and this page's desktop column
     // read the same ['lead', id] query) now lacks this activity — refetch it.
     if (selectedLead) queryClient.invalidateQueries({ queryKey: scopedKey(['lead', String(selectedLead.id)]) })
@@ -1064,7 +1137,9 @@ function ActivityLog() {
                   ))}
                 </div>
               )}
-              {result.stageMovedToRfq && <p className="vip-la-done-note">Stage moved to RFQ Raised.</p>}
+              {result.movedTo && (
+                <p className="vip-la-done-note">Stage moved to {stageLabel(result.movedTo)}.</p>
+              )}
               {result.deskOutcome != null && (
                 <p className="vip-la-done-note">Sent to the technical check.{result.deskOutcome}</p>
               )}
@@ -1115,6 +1190,22 @@ function ActivityLog() {
   // alone marks the seam (.vip-la-next's top hairline, inside the card).
   const nextStepBlock = (
     <div className="vip-la-next">
+      {stageOptions.length > 0 && (
+        <label className="vip-field vip-la-next-stage">
+          Change lead stage <span className="vip-field-hint">optional</span>
+          <select className="vip-select" value={newStage} onChange={(e) => setNewStage(e.target.value)}>
+            <option value="">— Keep at {stageLabel(selectedLead.current_stage ?? 'calling')} —</option>
+            {stageOptions.map((stage) => (
+              <option key={stage} value={stage}>
+                {stageLabel(stage)}
+              </option>
+            ))}
+          </select>
+          {stageGateHides && (
+            <span className="vip-field-hint">RFQ Raised and later open once an RFQ passes the technical check.</span>
+          )}
+        </label>
+      )}
       <label className="vip-field vip-la-next-date">
         Next follow-up{' '}
         <span className="vip-field-hint">

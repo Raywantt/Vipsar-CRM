@@ -82,3 +82,19 @@ export function isPastRfqGateMove(fromStage, toStage, pausedAt = null) {
   if (fromRank == null || toRank == null) return false
   return fromRank < gate && toRank >= gate
 }
+
+// What Log Activity's optional "Change lead stage" dropdown offers (owner's
+// choice, 2026-12-23): funnel stages only — On hold, Won and Lost ask for more
+// and stay on the lead page. The same two rules as the lead page's chips:
+// forward only unless canMoveBackward, and nothing past the RFQ desk gate.
+// A won or lost lead gets nothing, so logging can never reopen one.
+export function loggingStageOptions({ current, pausedAt = null, canMoveBackward = false, rfqGate = false }) {
+  const from = current ?? 'calling'
+  if (from === 'won' || from === 'lost') return []
+  return FUNNEL_SEQUENCE.filter(
+    (to) =>
+      to !== from &&
+      (canMoveBackward || !isBackwardStageMove(from, to, pausedAt)) &&
+      !(rfqGate && isPastRfqGateMove(from, to, pausedAt)),
+  )
+}

@@ -5894,6 +5894,7 @@ a.vip-fu-quick-btn:hover { text-decoration: none; }
   .vip-la-form { padding: 22px; }
   .vip-la-pair { display: grid; grid-template-columns: 1fr 1fr; }
   .vip-la-next { display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: start; }
+  .vip-la-next > .vip-la-next-stage { grid-column: 1 / -1; }
   .vip-la-hint-more { display: none; }
   .vip-la-foot { flex-direction: row; justify-content: flex-end; padding-top: 16px; border-top: 1px solid var(--vip-line-soft); }
   .vip-la-foot .vip-btn { width: auto; min-height: 36px; height: 36px; padding: 0 13px; font-size: 14px; font-weight: 600; }
