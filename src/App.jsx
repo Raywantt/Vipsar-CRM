@@ -25,6 +25,7 @@ import ArchitectProfile from './pages/ArchitectProfile'
 import ArchitectNetwork from './pages/ArchitectNetwork'
 import FirmProfile from './pages/FirmProfile'
 import RfqDesk from './pages/RfqDesk'
+import MyRfqs from './pages/MyRfqs'
 import TeamReport from './pages/TeamReport'
 import Orders from './pages/Orders'
 import {
@@ -34,6 +35,7 @@ import {
   canOpenEmployeeProfiles,
   canSeeArchitectNetwork,
   canSeeRfqDesk,
+  canSeeMyRfqs,
   canSeeOrdersBoard,
   canOpenLeads,
   canSearch,
@@ -230,6 +232,15 @@ function App() {
               // The owner's RFQ Desk — owner only (canSeeRfqDesk, RFQ-DESK.md Step 7).
               <ProtectedRoute allowedRoles={rolesWith(canSeeRfqDesk)}>
                 <RfqDesk />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-rfqs"
+            element={
+              // A rep's own RFQs — sales executives and managers (canSeeMyRfqs).
+              <ProtectedRoute allowedRoles={rolesWith(canSeeMyRfqs)}>
+                <MyRfqs />
               </ProtectedRoute>
             }
           />

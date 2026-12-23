@@ -27,6 +27,7 @@ const ROUTE_HEADERS = {
   '/team-report': { title: 'Team Report', sub: 'By week, month, quarter or year' },
   '/architects': { title: 'My Architects', sub: 'Your architect portfolio' },
   '/network': { title: 'Architect Network', sub: 'BDMs and every architect' },
+  '/my-rfqs': { title: 'My RFQs', sub: 'Where each one is, and what came back' },
   '/rfq-desk': { title: 'RFQ Desk', sub: 'Technical check, estimation and Lixil' },
   '/orders': { title: 'Orders', sub: 'Every deal after it is won' },
 }

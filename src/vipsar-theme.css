@@ -7329,3 +7329,17 @@ div.vip-or-row { cursor: default; }
 }
 .vip-ob-bookonly { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; min-width: 0; }
 .vip-ob-steps .vip-nl-opt { flex: 0 0 auto; width: auto; min-width: 0; padding-left: 14px; padding-right: 14px; }
+
+/* ===========================================================================
+   59. My RFQs (`/my-rfqs`, exec and manager). The wrapper carries `.vip-e2`
+   (queue rows) and `.vip-rd` (cards, hints); this only adds the layout.
+   =========================================================================== */
+.vip-myr .vip-t2-card-head { padding-bottom: 4px; }
+.vip-myr .vip-rd-grid > .vip-t2-card { width: 100%; justify-self: stretch; }
+.vip-myr .vip-myr-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 16px 12px; }
+.vip-myr .vip-myr-filters .vip-nl-opt { flex: 0 0 auto; width: auto; min-width: 0; padding-left: 14px; padding-right: 14px; }
+.vip-myr .vip-myr-act { align-self: flex-start; }
+@media (min-width: 1024px) {
+  .vip-myr .vip-myr-history .vip-rfq-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .vip-myr .vip-myr-history .vip-rfq-rows > :not(.vip-rfq-qrow) { grid-column: 1 / -1; }
+}

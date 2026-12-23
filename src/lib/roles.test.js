@@ -23,6 +23,7 @@ import {
   canReviewRfqs,
   canEstimateRfqs,
   canSeeRfqDesk,
+  canSeeMyRfqs,
   canRecordBooking,
   canUndoBooking,
   isAccountant,
@@ -249,6 +250,10 @@ describe('RFQ-desk roles', () => {
 
   it('give the RFQ Desk screen to the owner only', () => {
     expect(rolesWith(canSeeRfqDesk)).toEqual([ROLES.OWNER])
+  })
+
+  it('give My RFQs to sales executives and managers', () => {
+    expect(rolesWith(canSeeMyRfqs)).toEqual([ROLES.SALES_EXECUTIVE, ROLES.SALES_MANAGER])
   })
 })
 

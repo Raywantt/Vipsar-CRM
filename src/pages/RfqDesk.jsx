@@ -25,7 +25,7 @@ import {
   turnaroundLabel,
   waitingOnExec,
 } from '../lib/rfqDeskReport'
-import { RFQ_WAIT_LIMITS, revisionLabel, rfqLeadName } from '../lib/rfqDesk'
+import { RFQ_WAIT_LIMITS, revisionLabel, rfqLeadName, sentBackNote } from '../lib/rfqDesk'
 import { rangeForPreset, rangeLabelFor } from '../lib/dateRanges'
 import { todayISO } from '../lib/followupDates'
 import { parseTimestamp } from '../lib/dbTime'
@@ -107,13 +107,6 @@ function Lane({ lane, rows, loading, active }) {
       )}
     </section>
   )
-}
-
-function sentBackNote(rfq) {
-  const by = firstName(rfq.sender)
-  const step = rfq.sent_back_from === 'estimation' ? 'estimation' : 'the technical check'
-  const who = by ? `Sent back by ${by} (${step})` : `Sent back by ${step}`
-  return rfq.send_back_note?.trim() ? `${who}: “${rfq.send_back_note.trim()}”` : `${who} — no note`
 }
 
 // "Sent back, waiting on the exec: N ›" — a line under the lanes that opens

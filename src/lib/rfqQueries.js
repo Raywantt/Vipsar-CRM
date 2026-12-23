@@ -294,6 +294,26 @@ export async function fetchUnseenRfqUpdates(employeeId) {
     .limit(RFQ_UPDATES_LIMIT)
 }
 
+// ---- The exec's and manager's My RFQs screen ----
+
+// Every desk RFQ the viewer can read, with enough of its lead to name it and to
+// say whether a quote has gone to the client (myRfqs.js splits them). RLS is
+// the scope: the RFQs on leads they can see plus the ones they (or their team)
+// raised; a lead handed on since comes back null.
+const MINE_SELECT =
+  RFQ_SELECT +
+  ', leads(id, current_stage, office_territory, owner_employee_id, quote_sent, quote_sent_at, parties!party_id(name), sites(nickname, locality, house_no))'
+
+export function fetchMyRfqs() {
+  return fetchAllRows(() =>
+    supabase
+      .from('rfqs')
+      .select(MINE_SELECT, { count: 'exact' })
+      .order('raised_at', { ascending: false }),
+    { ascending: false }
+  )
+}
+
 // ---- The owner's RFQ Desk (RFQ-DESK.md Step 7) ----
 
 // The live half: every RFQ waiting at a desk step, plus every sent-back one

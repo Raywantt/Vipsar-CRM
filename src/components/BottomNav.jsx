@@ -10,6 +10,7 @@ import {
   canSeeMyArchitects as canSeeMyArchitectsFor,
   canSeeArchitectNetwork as canSeeArchitectNetworkFor,
   canSeeRfqDesk as canSeeRfqDeskFor,
+  canSeeMyRfqs as canSeeMyRfqsFor,
   canSeeOrdersBoard as canSeeOrdersBoardFor,
   canSeeSalesDashboard as canSeeSalesDashboardFor,
   canSearch as canSearchFor,
@@ -110,6 +111,9 @@ function BottomNav() {
   // The RFQ Desk (owner only, RFQ-DESK.md Step 7). Its mobile path is a tile
   // on the owner's Dashboard, which reads the same function.
   const canSeeRfqDesk = canSeeRfqDeskFor(employee?.role)
+  // My RFQs (exec, manager). Its mobile path is a tile on the Dashboard,
+  // which reads the same function.
+  const canSeeMyRfqs = canSeeMyRfqsFor(employee?.role)
   // Post-sales (POST-SALES.md section 7): the one Orders screen, for every role
   // with a deal to follow or a job in it. Roles with the sales Dashboard get a
   // sidebar link and a phone tile there (same function); roles without one (the
@@ -275,6 +279,12 @@ function BottomNav() {
           <NavLink to="/rfq-desk" className={extraTabClass} title="RFQ Desk">
             <IconRfqDesk />
             <span className="vip-nav-label">RFQ Desk</span>
+          </NavLink>
+        )}
+        {canSeeMyRfqs && (
+          <NavLink to="/my-rfqs" className={extraTabClass} title="My RFQs">
+            <IconRfqDesk />
+            <span className="vip-nav-label">My RFQs</span>
           </NavLink>
         )}
         {showOrdersLink && (

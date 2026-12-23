@@ -2175,6 +2175,19 @@ the workbook: `teamReportFile.js`; reads: `teamReportQueries.js`
 * **Known data issue, left for the owner:** lead #1499 is won at an order value
   of ₹1 (the BDM's own lead) — the BDM row reads ₹1.
 
+### My RFQs (`/my-rfqs`, `MyRfqs.jsx`, 2026-12-23)
+
+**Sales executive and sales manager** (`canSeeMyRfqs`; Tostem only): a sidebar
+link, and on a phone a tile on the Dashboard only (owner's choice). Three
+sections: **Needs you** (per open lead, its newest RFQ when sent back with
+nothing re-logged, or quoted and not sent to the client — `rfqBackWithExec`,
+without Needs Attention's wait), **With the desk**, and **History** (every
+finished RFQ; All / Quoted / Sent back / Withdrawn). A manager switches My RFQs
+/ My team. Actions: **Mark quote sent** (the lead owner's own rows only) and
+**Withdraw** (`canWithdrawRfq`). Scope is RLS; the split is `src/lib/myRfqs.js`;
+rows are the desk's `RfqQueueRow`. Verified with sample data only (375px and
+1280px); not yet as a signed-in exec or manager.
+
 ### Follow-ups (personal + owner-assigned reminders, with push)
 
 > ⚠️ **SUPERSEDED by `FOLLOWUPS.md` (repo root).** Read that file before

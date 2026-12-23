@@ -152,6 +152,14 @@ export function canSeeRfqDesk(role) {
   return CONFIG.rfqDesk && role === ROLES.OWNER
 }
 
+// /my-rfqs — a rep's own RFQs: where each one is, what came back, and the
+// history. The two roles that carry their own leads (owner's choice,
+// 2026-12-23); the owner has the RFQ Desk. ONE flag: the route, the sidebar
+// link and the Dashboard's phone tile read it.
+export function canSeeMyRfqs(role) {
+  return CONFIG.rfqDesk && carriesOwnLeads(role)
+}
+
 // Post-sales Step 1 (POST-SALES.md §4). Each mirrors the role test inside its
 // SQL function (Schema/migration_post_sales.sql STEP 6–8), which is the real
 // boundary — these only decide which controls a screen offers. Tostem only:

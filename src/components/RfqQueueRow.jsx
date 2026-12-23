@@ -29,7 +29,10 @@ function sinceTitle(value) {
   return `Since ${d.toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`
 }
 
-function RfqQueueRow({ rfq, others = [], note, children }) {
+// My RFQs (MyRfqs.jsx) also passes: `step`, the desk step a waiting RFQ is at;
+// `when`, replacing the waiting age on a finished one ("Quote in · 3 Oct").
+// A lead the viewer can no longer read is named without a link.
+function RfqQueueRow({ rfq, others = [], note, step, when, children }) {
   const productMap = useProductMap()
   const level = rfqWaitLevel(rfq)
   const age = rfqWaitLabel(rfq)
@@ -47,10 +50,15 @@ function RfqQueueRow({ rfq, others = [], note, children }) {
   return (
     <div className="vip-rfq-row vip-rfq-qrow">
       <div className="vip-rfq-qrow-head">
-        <Link to={`/leads/${rfq.lead_id}`} className="vip-rfq-qrow-lead">
-          {rfqLeadName(rfq)}
-        </Link>
-        {age && (
+        {rfq.leads ? (
+          <Link to={`/leads/${rfq.lead_id}`} className="vip-rfq-qrow-lead">
+            {rfqLeadName(rfq)}
+          </Link>
+        ) : (
+          <span className="vip-rfq-qrow-lead">{rfqLeadName(rfq)}</span>
+        )}
+        {when && <span className="vip-rfq-wait vip-rfq-wait-ok">{when}</span>}
+        {!when && age && (
           // The age and a " · late" word in their own spans, so brand v2
           // (section 37) can colour just the figure; the older look shows
           // the same words in its tinted pill and hides the late word.
@@ -62,6 +70,7 @@ function RfqQueueRow({ rfq, others = [], note, children }) {
       </div>
       <div className="vip-rfq-qrow-meta">
         <span className="vip-rfq-rev">{revisionLabel(rfq)}</span>
+        {step && <span className="vip-rfq-facts">{step}</span>}
         {who && <span className="vip-rfq-facts">{who}</span>}
         {FLAGGED_STAGES.has(stage) && <span className={`${stageChipClass(stage)} vip-rfq-qrow-stage`}>Lead {stageLabel(stage)}</span>}
       </div>

@@ -97,6 +97,7 @@ import { todayISO } from '../lib/followupDates'
 import {
   canSeeArchitectNetwork as canSeeArchitectNetworkFor,
   canSeeRfqDesk as canSeeRfqDeskFor,
+  canSeeMyRfqs as canSeeMyRfqsFor,
   canSeeOrdersBoard as canSeeOrdersBoardFor,
   canSeeBdmFollowUps,
   canSeeTeamDirectory as canSeeTeamDirectoryFor,
@@ -160,6 +161,8 @@ function Dashboard() {
   // same function (BDM.md Step 6).
   const canSeeArchitectNetwork = canSeeArchitectNetworkFor(employee?.role)
   const canSeeRfqDesk = canSeeRfqDeskFor(employee?.role)
+  // My RFQs' phone path (desktop: BottomNav's sidebar link, same function).
+  const canSeeMyRfqs = canSeeMyRfqsFor(employee?.role)
   // Post-sales (POST-SALES.md section 7): Orders is for every role with a deal
   // to follow or a job in it; this tile is its phone path (the desktop path is
   // a side-rail link reading the same function).
@@ -1104,6 +1107,15 @@ function Dashboard() {
               <div>
                 <div className="vip-tile-label">RFQ Desk</div>
                 <div className="vip-tile-desc">Technical check, estimation and Lixil</div>
+              </div>
+              <div className="vip-tile-chevron" aria-hidden="true">›</div>
+            </Link>
+          )}
+          {canSeeMyRfqs && (
+            <Link to="/my-rfqs" className="vip-tile vip-only-mobile" style={{ textDecoration: 'none' }}>
+              <div>
+                <div className="vip-tile-label">My RFQs</div>
+                <div className="vip-tile-desc">Where each one is, and what came back</div>
               </div>
               <div className="vip-tile-chevron" aria-hidden="true">›</div>
             </Link>

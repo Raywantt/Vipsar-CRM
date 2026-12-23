@@ -428,6 +428,14 @@ export function isRfqMovedOnError(error) {
   return error?.code === '23514' || error?.code === 'P0002'
 }
 
+// "Sent back by Harjot (the technical check): “…”" — the note is optional.
+export function sentBackNote(rfq) {
+  const by = rfq.sender?.name?.trim().split(/\s+/)[0]
+  const step = rfq.sent_back_from === 'estimation' ? 'estimation' : 'the technical check'
+  const who = by ? `Sent back by ${by} (${step})` : `Sent back by ${step}`
+  return rfq.send_back_note?.trim() ? `${who}: “${rfq.send_back_note.trim()}”` : `${who} — no note`
+}
+
 // ---- Who may do what (mirrors the SQL; the SQL is the boundary) ----
 
 // rfq_withdraw(): the exec it's credited to, whoever logged it, or the owner —
