@@ -472,8 +472,8 @@ describe('buildDaySheetPanel', () => {
 })
 
 // A meeting someone went ALONG to on a colleague's lead. The owner's ruling
-// (2026-09-18): it shows in their CRM with an "Accompanied" tag, but never
-// counts, and is named without a link. These pin all three halves.
+// (2026-12-23): it counts for them as well as for whoever logged it, shows with
+// an "Accompanied" tag, and is named without a link. These pin all three.
 describe('accompanied activities', () => {
   // Rajan (1) owns lead 10 and logged the meeting; Preeti (2) went along.
   // `logged` is Rajan's own row; `acc` is the same meeting as Preeti sees it
@@ -493,16 +493,17 @@ describe('accompanied activities', () => {
     data, dateISO: '2026-08-10', isPast: true, changesUnavailable: false, changeLogStart: null, onReschedule: () => {},
   }
 
-  it('never counts toward the colleague\'s day-review columns', () => {
+  it('counts for both, and twice in the team total', () => {
     const [rajan, preeti] = buildDayRows(EMPLOYEES, data, true)
     expect(rajan.total).toBe(1)
-    expect(preeti.total).toBe(0)
-    expect(preeti.touched).toBe(0)
-    expect(preeti.firstActivityAt).toBeNull()
-    expect(buildDayTotals([rajan, preeti]).total).toBe(1)
+    expect(preeti.total).toBe(1)
+    expect(preeti.meetings).toBe(1)
+    expect(preeti.touched).toBe(1)
+    expect(preeti.firstActivityAt).not.toBeNull()
+    expect(buildDayTotals([rajan, preeti]).total).toBe(2)
   })
 
-  it('lists it on the colleague\'s day sheet, tagged, unlinked and uncounted', () => {
+  it('lists it on the colleague\'s day sheet, tagged, unlinked and counted', () => {
     const panel = buildDaySheetPanel({ ...base, employee: PREETI })
     expect(panel.activities).toHaveLength(1)
     const [row] = panel.activities
@@ -510,9 +511,9 @@ describe('accompanied activities', () => {
     expect(row.leadId).toBeNull()
     expect(row.accompaniedWith).toBe('with Rajan Sharma')
     expect(row.notes).toBeNull()
-    expect(panel.loggedCount).toBe(0)
+    expect(panel.loggedCount).toBe(1)
     expect(panel.accompaniedCount).toBe(1)
-    expect(panel.stats[0].value).toBe('0')
+    expect(panel.stats[0].value).toBe('1')
   })
 
   it('leaves the lead owner\'s own day sheet exactly as it was', () => {

@@ -62,7 +62,7 @@ function splitFollowUps(allRows, isPast) {
 
 // Every lead the exec put a hand on: logged an activity against, edited a
 // field of, moved a stage on, or created.
-function touchedLeadIds({ activities, changes, stageChanges, newLeads }) {
+function touchedLeadIds({ counted: activities, changes, stageChanges, newLeads }) {
   const ids = new Set()
   activities.forEach((a) => a.lead_id && ids.add(a.lead_id))
   changes.forEach((c) => c.lead_id && ids.add(c.lead_id))
@@ -77,8 +77,13 @@ function touchedLeadIds({ activities, changes, stageChanges, newLeads }) {
 // owner_employee_id (who holds it now), so a reassignment can't retroactively
 // rewrite an old day.
 function scopeToEmployee(data, employeeId) {
+  const activities = data.activities.filter((a) => a.employee_id === employeeId)
+  const accompanied = (data.accompanied ?? []).filter((a) => a.accompanied_by === employeeId)
   return {
-    activities: data.activities.filter((a) => a.employee_id === employeeId),
+    activities,
+    // What every count reads: what they logged plus what they went along to
+    // (the owner's ruling, 2026-12-23 — it counts for both people).
+    counted: [...activities, ...accompanied.map((a) => ({ ...a, employee_id: employeeId, lead_id: a.leads?.id ?? null }))],
     changes: data.changes.filter((c) => c.changed_by === employeeId),
     // stage_history SELECT is RLS-scoped, but a sales exec's rows on leads
     // they don't own can still arrive with a null `leads` embed — dropped
@@ -88,11 +93,9 @@ function scopeToEmployee(data, employeeId) {
     followUps: data.followUps.filter((f) => f.assigned_to === employeeId),
     tomorrowFollowUps: data.tomorrowFollowUps.filter((f) => f.assigned_to === employeeId),
     quotesSent: data.quotesSent.filter((l) => l.owner_employee_id === employeeId),
-    // Meetings this person went ALONG to on a colleague's lead. Kept apart
-    // from `activities` on purpose: every count below reads `activities`, and
-    // an accompanied meeting is shown, never counted (the owner's ruling —
-    // see accompaniedQueries.js). Only the display lists read this.
-    accompanied: (data.accompanied ?? []).filter((a) => a.accompanied_by === employeeId),
+    // Kept apart too, for the lists: these rows are tagged, name-only and
+    // unlinked there.
+    accompanied,
   }
 }
 
@@ -108,8 +111,7 @@ function accompaniedWith(a) {
 export const CLIENT_MEETING_TYPES = ['client_meeting_old', 'client_meeting_new', 'client_meeting']
 
 // One person's day as a time-ordered list: what they logged AND what they went
-// along to, for the day sheet. An accompanied meeting is listed, never counted —
-// every count reads `own.activities`, not this list's length.
+// along to, for the day sheet.
 function buildActivityEntries(own) {
   return [
     ...own.activities.map((a) => {
@@ -162,17 +164,17 @@ export function buildDayRows(employees, data, isPast) {
       // lighter personal number next to someone whose whole job is selling.
       role: emp.role ?? null,
       initials: getInitials(emp.name),
-      total: own.activities.length,
-      calls: own.activities.filter((a) => a.activity_type === 'call').length,
-      visits: own.activities.filter((a) => a.activity_type === 'site_visit').length,
+      total: own.counted.length,
+      calls: own.counted.filter((a) => a.activity_type === 'call').length,
+      visits: own.counted.filter((a) => a.activity_type === 'site_visit').length,
       // Client meetings, both buckets in ONE column (the owner's ruling,
       // 2026-12-04) — the expanded row still names each as Old or New.
-      meetings: own.activities.filter((a) => CLIENT_MEETING_TYPES.includes(a.activity_type)).length,
-      architectMeetings: own.activities.filter((a) => a.activity_type === 'architect_meeting').length,
+      meetings: own.counted.filter((a) => CLIENT_MEETING_TYPES.includes(a.activity_type)).length,
+      architectMeetings: own.counted.filter((a) => a.activity_type === 'architect_meeting').length,
       // The raw tally of RFQ Raised activities logged that day, revisions
       // included — the Activity counts card's rule, NOT the RFQ target's (which
       // counts a fresh RFQ once, on approval). This table says what was done.
-      rfqs: own.activities.filter((a) => a.activity_type === 'rfq_raised').length,
+      rfqs: own.counted.filter((a) => a.activity_type === 'rfq_raised').length,
       touched: touchedLeadIds(own).size,
       newLeads: own.newLeads.length,
       // "Changes" is field-level edits plus stage moves. Creation rows are
@@ -191,8 +193,8 @@ export function buildDayRows(employees, data, isPast) {
       // Only the exec's own Today screen uses these two — the team table has
       // no column for either, but they come free from rows already scoped.
       quotesValue: own.quotesSent.reduce((s, l) => s + Number(l.quote_value ?? 0), 0),
-      firstActivityAt: own.activities.length
-        ? formatClockTime(own.activities.map((a) => parseTimestamp(a.created_at)).filter(Boolean).sort((a, b) => a - b)[0])
+      firstActivityAt: own.counted.length
+        ? formatClockTime(own.counted.map((a) => parseTimestamp(a.created_at)).filter(Boolean).sort((a, b) => a - b)[0])
         : null,
     }
   })
@@ -278,8 +280,8 @@ export const BDM_DAY_SUM_KEYS = ['total', 'calls', 'meetings', 'newLeads', 'join
 
 function bdmDayCounts(own) {
   return {
-    calls: own.activities.filter((a) => a.activity_type === 'call').length,
-    meetings: own.activities.filter((a) => BDM_DAY_MEETING_TYPES.includes(a.activity_type)).length,
+    calls: own.counted.filter((a) => a.activity_type === 'call').length,
+    meetings: own.counted.filter((a) => BDM_DAY_MEETING_TYPES.includes(a.activity_type)).length,
     // New leads = every lead they created that day; Joineries = the subset
     // captured with "Joinery received: yes". Overlapping on purpose — the
     // same pair of rules as the BDM targets (computeBdmTargetActuals).
@@ -297,7 +299,7 @@ export function buildBdmDayRows(bdms, data, isPast) {
       name: emp.name,
       role: emp.role ?? null,
       initials: getInitials(emp.name),
-      total: own.activities.length,
+      total: own.counted.length,
       ...bdmDayCounts(own),
       done: fu.done,
       missed: fu.missed,
@@ -733,8 +735,8 @@ export function buildDaySheetPanel({ employee, data, dateISO, isPast, changesUna
   // printing "worked — – —" (§5.1).
   const workedSpan = times.length ? `logged ${formatClockTime(times[0])} – ${formatClockTime(times[times.length - 1])}` : null
 
-  const sites = [...new Set(own.activities.filter((a) => a.activity_type === 'site_visit').map((a) => siteName(a.leads)).filter(Boolean))]
-  const otherCount = own.activities.length - own.activities.filter((a) => a.activity_type === 'call').length - own.activities.filter((a) => a.activity_type === 'site_visit').length
+  const sites = [...new Set(own.counted.filter((a) => a.activity_type === 'site_visit').map((a) => siteName(a.leads)).filter(Boolean))]
+  const otherCount = own.counted.length - own.counted.filter((a) => a.activity_type === 'call').length - own.counted.filter((a) => a.activity_type === 'site_visit').length
   const touched = touchedLeadIds(own).size
   const changeCount = changeRows.filter((r) => r.type !== 'created').length
   const changedLeadCount = new Set(changeRows.filter((r) => r.type !== 'created').map((r) => r.leadId)).size
@@ -759,8 +761,8 @@ export function buildDaySheetPanel({ employee, data, dateISO, isPast, changesUna
     stats: bdmStats ? bdmSheetStats(own, fu, isPast) : [
       {
         label: 'Activities',
-        value: String(own.activities.length),
-        sub: `${own.activities.filter((a) => a.activity_type === 'call').length} calls · ${own.activities.filter((a) => a.activity_type === 'site_visit').length} visits · ${otherCount} other`,
+        value: String(own.counted.length),
+        sub: `${own.counted.filter((a) => a.activity_type === 'call').length} calls · ${own.counted.filter((a) => a.activity_type === 'site_visit').length} visits · ${otherCount} other`,
       },
       {
         label: 'Follow-ups',
@@ -791,11 +793,9 @@ export function buildDaySheetPanel({ employee, data, dateISO, isPast, changesUna
     onReschedule,
 
     // One time-ordered list of what they logged AND what they went along to,
-    // so the day reads as it happened. Only `loggedCount` is a count: the
-    // Activities stat above and the block's own hint read it, never this
-    // list's length, because an accompanied meeting is shown, not counted.
+    // so the day reads as it happened.
     activities: buildActivityEntries(own),
-    loggedCount: own.activities.length,
+    loggedCount: own.counted.length,
     accompaniedCount: own.accompanied.length,
 
     changeRows,
@@ -820,14 +820,14 @@ export function buildDaySheetPanel({ employee, data, dateISO, isPast, changesUna
 
 function bdmSheetStats(own, fu, isPast) {
   const c = bdmDayCounts(own)
-  const other = own.activities.length - c.calls - c.meetings
+  const other = own.counted.length - c.calls - c.meetings
   const architectsMet = new Set(
-    own.activities.filter((a) => a.activity_type === 'architect_meeting' && a.party_id).map((a) => a.party_id)
+    own.counted.filter((a) => a.activity_type === 'architect_meeting' && a.party_id).map((a) => a.party_id)
   ).size
   return [
     {
       label: 'Activities',
-      value: String(own.activities.length),
+      value: String(own.counted.length),
       sub: `${c.calls} calls · ${c.meetings} meetings · ${other} other`,
     },
     {

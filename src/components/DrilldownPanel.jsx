@@ -921,12 +921,13 @@ function ActivitiesBody({ panel }) {
         ) : (
           view.topLeads.map((l) => {
             const n = names.get(l.leadId)
+            const Row = l.noLink ? 'div' : Link
             return (
-              <Link key={l.leadId} to={`/leads/${l.leadId}`} className="vip-dd-lead-row">
-                <span className="vip-dd-lead-party">{n?.party ?? `Lead #${l.leadId}`}</span>
+              <Row key={l.leadId} to={l.noLink ? undefined : `/leads/${l.leadId}`} className="vip-dd-lead-row">
+                <span className="vip-dd-lead-party">{n?.party ?? l.name ?? `Lead #${l.leadId}`}</span>
                 {n && <span className={n.chipClass}>{n.stage}</span>}
                 <span className="vip-act-lead-count">{l.count} logged</span>
-              </Link>
+              </Row>
             )
           })
         )}
@@ -2795,11 +2796,9 @@ function DaySheetBody({ panel, onDrill }) {
       <div className="vip-dd-section">
         <div className="vip-dd-section-head">
           <div className="vip-dd-section-title">Activities logged</div>
-          {/* loggedCount, not the list's length — the list also carries
-              meetings they only went along to, which are never counted. */}
           <div className="vip-dd-hint">
             {panel.loggedCount ?? panel.activities.length} that day
-            {panel.accompaniedCount > 0 && ` · ${panel.accompaniedCount} accompanied`}
+            {panel.accompaniedCount > 0 && ` · ${panel.accompaniedCount} of them accompanied`}
           </div>
         </div>
         {panel.activities.length === 0 ? (

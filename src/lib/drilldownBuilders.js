@@ -432,7 +432,12 @@ function computeActivitiesView({ activities, previous, ownerKey, type, range, ta
   const topLeads = [...perLead.entries()]
     .sort((a, b) => b[1] - a[1] || a[0] - b[0])
     .slice(0, TOP_LEADS)
-    .map(([leadId, count]) => ({ leadId, count }))
+    .map(([leadId, count]) => {
+      // A lead reached only by going along belongs to a colleague: named from
+      // the row itself (the viewer may not be able to read it) and not linked.
+      const own = rows.some((a) => a.lead_id === leadId && !a.accompanied)
+      return own ? { leadId, count } : { leadId, count, name: leadDisplayName(rows.find((a) => a.lead_id === leadId).leads), noLink: true }
+    })
 
   // ---- by activity type (follows the owner filter, not the type filter) ----
   const ownerRows = activities.filter(byOwner)
@@ -592,7 +597,8 @@ export function shapeActivityEntry(r) {
     exec: r.employees?.name ?? null,
     execId: r.employee_id ?? null,
     party: r.leads ? leadDisplayName(r.leads) : (r.parties?.name ?? null),
-    leadId: r.lead_id ?? null,
+    // Name only for a meeting they went along to — never a link.
+    leadId: r.accompanied ? null : (r.lead_id ?? null),
     stage: stage ? stageLabel(stage) : null,
     chipClass: stage ? stageChipClass(stage) : null,
     notes: r.notes?.trim() || null,
@@ -768,6 +774,7 @@ function buildLogPanelCore({ employee, activityType, targets, range, rangeLabel,
       // from the form (2026-08-18) — the leads_generated fallback stays for
       // the entries logged while that field existed.
       const meta =
+        (r.accompanied ? `Accompanied · with ${r.withName ?? 'a colleague'}` : null) ??
         (r.accompanied_by ? `with ${r.employees?.name ?? 'colleague'}` : null) ??
         officeDayDetail(r).hours ??
         (r.leads_generated != null ? `${r.leads_generated} leads generated` : null)

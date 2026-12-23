@@ -2604,11 +2604,13 @@ insert all read `offersAccompaniedBy`. The insert also refuses to tag the
 credited employee (a coordinator can switch "Who is this for?" onto the
 person already picked).
 
-**The colleague sees it in their own CRM — shown, never counted, name
-only.** Today's recap, the Day Review day sheet (theirs, or a supervisor's
-view of it) and the Sales Exec Profile's Activity log list it with an
-"Accompanied" tag and "with {owner}"; the lead's name is plain text, never a
-link, since they still can't open that lead.
+**It counts for both people** (owner's ruling, 2026-12-23, replacing "shown,
+never counted"): the colleague gets the activity in every activity figure and
+target (Today, Day Review, Dashboard and its popups, targets, Sales Exec
+Profile, Team Report, BDM targets), as does whoever logged it, and **team and
+company totals count it twice** — they are the sum of everyone's. In lists it
+keeps the "Accompanied" tag and "with {name}"; the lead's name is plain text,
+never a link, since they still can't open that lead.
 
 * **Read only through the `accompanied_activities()` RPC**
   (`migration_accompanied_activities.sql`, SECURITY DEFINER), never an RLS
@@ -2618,10 +2620,12 @@ link, since they still can't open that lead.
   the naming fields only (no notes, no values) and re-applies
   `hide_test_accounts` itself, since DEFINER skips RLS. Visible to the
   colleague, an owner, and the colleague's coordinator/manager.
-* **Kept in its own `accompanied` array** (`fetchDayReview`, `scopeToEmployee`,
-  `mergeActivityLog`) and merged into display lists only. The day sheet
-  reads `loggedCount`, not the list's length. **A new surface that counts
-  activities must not read it.**
+* **Any figure that reads `activities` must add these rows**:
+  `addAccompanied()` / `fetchCountedAccompanied()` (`accompaniedQueries.js`)
+  credit each to the colleague (`employee_id` = theirs, id `acc{n}`); the Day
+  Review does the same from its `accompanied` array (`scopeToEmployee`'s
+  `counted`). Architect profile and firm page figures are about the meeting,
+  not a person's count, and deliberately don't add them.
 * **Fails soft** — an RPC error is treated as "none", so the app can run
   ahead of the migration.
 * **Known gap:** the owner, a coordinator or the BDM can be tagged, but none

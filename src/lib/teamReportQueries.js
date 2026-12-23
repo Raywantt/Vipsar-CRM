@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient'
 import { fetchAllRows } from './fetchAllRows'
+import { addAccompanied } from './accompaniedQueries'
 import { withoutPoolLeadRows } from './poolLeads'
 import { fetchCountedRfqs, fetchRfqDeskSettings } from './rfqQueries'
 import { NEW_MEETING, OLD_MEETING } from './meetingBucket'
@@ -20,13 +21,16 @@ import { NEW_MEETING, OLD_MEETING } from './meetingBucket'
 const REPORT_ACTIVITY_TYPES = ['call', 'site_visit', NEW_MEETING, OLD_MEETING, 'architect_meeting', 'rfq_raised']
 
 export function fetchReportActivities(span) {
-  return fetchAllRows(() =>
-    supabase
-      .from('activities')
-      .select('activity_type, employee_id, rfq_kind, created_at', { count: 'exact' })
-      .in('activity_type', REPORT_ACTIVITY_TYPES)
-      .gte('created_at', span.start.toISOString())
-      .lte('created_at', span.end.toISOString())
+  return addAccompanied(
+    fetchAllRows(() =>
+      supabase
+        .from('activities')
+        .select('activity_type, employee_id, rfq_kind, created_at', { count: 'exact' })
+        .in('activity_type', REPORT_ACTIVITY_TYPES)
+        .gte('created_at', span.start.toISOString())
+        .lte('created_at', span.end.toISOString())
+    ),
+    { startISO: span.start.toISOString(), endISO: span.end.toISOString(), types: REPORT_ACTIVITY_TYPES }
   )
 }
 

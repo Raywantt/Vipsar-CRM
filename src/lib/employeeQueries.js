@@ -161,8 +161,8 @@ export function fetchActivityLogForEmployee(employeeId, limit = 20) {
 }
 
 // The meetings this person went ALONG to on a colleague's lead, over the same
-// 60-day window as fetchActivityLogForEmployee — merged into that card only,
-// never into the counts above it (see accompaniedQueries.js). Fails soft to
+// 60-day window as fetchActivityLogForEmployee — for that card's list (the
+// counts add their own, see fetchActivityCounts) (see accompaniedQueries.js). Fails soft to
 // an empty list, like every caller of that RPC.
 export function fetchAccompaniedLogForEmployee(employeeId) {
   const since = new Date()

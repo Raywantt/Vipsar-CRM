@@ -1,3 +1,5 @@
+import { addAccompanied, fetchCountedAccompanied } from './accompaniedQueries'
+import { parseTimestamp } from './dbTime'
 import { supabase } from './supabaseClient'
 import { sanitizeForIlike } from './sanitizeForIlike'
 import { MIN_QUERY_LENGTH } from './searchQueries'
@@ -40,15 +42,18 @@ import { applyPoolExclusion, withoutPoolLeadRows } from './poolLeads'
 // Vishal Kumar: 55 calls / 7 site visits this month, chart showed 0/0).
 export function fetchActivityCounts(range) {
   return cachedQuery(`activities:counts:${range.start.toISOString()}:${range.end.toISOString()}`, () =>
-    fetchAllRows(() =>
-      supabase
-        .from('activities')
-        // `lead_id` rides along for the Activities logged popup's "leads
-        // touched" and most-worked-leads figures; every other consumer only
-        // counts rows, so for them it is an unused extra column.
-        .select('activity_type, employee_id, rfq_kind, created_at, lead_id, employees!employee_id(name)', { count: 'exact' })
-        .gte('created_at', range.start.toISOString())
-        .lte('created_at', range.end.toISOString())
+    addAccompanied(
+      fetchAllRows(() =>
+        supabase
+          .from('activities')
+          // `lead_id` rides along for the Activities logged popup's "leads
+          // touched" and most-worked-leads figures; every other consumer only
+          // counts rows, so for them it is an unused extra column.
+          .select('activity_type, employee_id, rfq_kind, created_at, lead_id, employees!employee_id(name)', { count: 'exact' })
+          .gte('created_at', range.start.toISOString())
+          .lte('created_at', range.end.toISOString())
+      ),
+      { startISO: range.start.toISOString(), endISO: range.end.toISOString() }
     )
   )
 }
@@ -69,7 +74,7 @@ export function fetchActivityCounts(range) {
 // All Leads' Site stage filter: a plain embed with a filter on it keeps the
 // activity and merely nulls the lead, filtering nothing. It also drops the
 // lead-less entries (an Office Day), which belong to no office.
-export function fetchActivityEntries(range, { employeeId = null, employeeIds = null, activityType = null, office = null, limit = 30 } = {}) {
+export async function fetchActivityEntries(range, { employeeId = null, employeeIds = null, activityType = null, office = null, limit = 30 } = {}) {
   const leadEmbed = `leads${office ? '!inner' : ''}(id, current_stage, parties!party_id(name), sites(nickname, locality, house_no))`
   let query = supabase
     .from('activities')
@@ -85,7 +90,24 @@ export function fetchActivityEntries(range, { employeeId = null, employeeIds = n
   if (activityType) query = query.eq('activity_type', activityType)
   if (office === 'none') query = query.is('leads.office_territory', null)
   else if (office) query = query.eq('leads.office_territory', office)
-  return query
+
+  const [base, extra, offices] = await Promise.all([
+    query,
+    fetchCountedAccompanied({
+      startISO: range.start.toISOString(),
+      endISO: range.end.toISOString(),
+      companionIds: employeeId != null ? [employeeId] : employeeIds,
+      types: activityType ? [activityType] : null,
+    }),
+    office ? fetchLeadOffices() : null,
+  ])
+  if (base.error || !extra.length) return base
+  const officeOf = new Map((offices?.data ?? []).map((l) => [l.id, l.office_territory ?? 'none']))
+  const inOffice = office ? extra.filter((r) => officeOf.get(r.lead_id) === office) : extra
+  const data = [...(base.data ?? []), ...inOffice]
+    .sort((a, b) => parseTimestamp(b.created_at) - parseTimestamp(a.created_at))
+    .slice(0, limit)
+  return { ...base, data }
 }
 
 // Every lead's office, and nothing else — the lookup behind the popups' Office
@@ -472,18 +494,24 @@ export function fetchActivityLogForExec(employeeId, activityType, rangeStart) {
   const rhythmFloor = new Date()
   rhythmFloor.setDate(rhythmFloor.getDate() - 30)
   const since = rangeStart && rangeStart < rhythmFloor ? rangeStart : rhythmFloor
-  return fetchAllRows(() =>
-    supabase
-      .from('activities')
-      .select(
-        // `lead_id` is what the popup's Office filter places an entry by.
-        'id, lead_id, notes, work_summary, created_at, leads_generated, start_time, end_time, accompanied_by, rfq_kind, leads(current_stage, parties!party_id(name)), parties!party_id(name), employees!accompanied_by(name)',
-        { count: 'exact' }
-      )
-      .eq('employee_id', employeeId)
-      .eq('activity_type', activityType)
-      .gte('created_at', since.toISOString())
-      .order('created_at', { ascending: false })
+  return addAccompanied(
+    fetchAllRows(() =>
+      supabase
+        .from('activities')
+        .select(
+          // `lead_id` is what the popup's Office filter places an entry by.
+          'id, lead_id, notes, work_summary, created_at, leads_generated, start_time, end_time, accompanied_by, rfq_kind, leads(current_stage, parties!party_id(name)), parties!party_id(name), employees!accompanied_by(name)',
+          { count: 'exact' }
+        )
+        .eq('employee_id', employeeId)
+        .eq('activity_type', activityType)
+        .gte('created_at', since.toISOString())
+        .order('created_at', { ascending: false })
+    ),
+    { startISO: since.toISOString(), endISO: new Date().toISOString(), companionIds: [employeeId], types: [activityType] }
+  ).then((res) =>
+    // The log panel reads these newest-first; the added rows arrive at the end.
+    res.error ? res : { ...res, data: [...res.data].sort((a, b) => parseTimestamp(b.created_at) - parseTimestamp(a.created_at)) }
   )
 }
 
@@ -525,11 +553,14 @@ export function fetchActivitiesTrendWindow() {
   // milliseconds on every call, and keying on that would produce a fresh
   // cache entry every time and never hit.
   return cachedQuery(`activities:trend-8w:${since.toISOString().slice(0, 10)}`, () =>
-    fetchAllRows(() =>
-      supabase
-        .from('activities')
-        .select('activity_type, employee_id, created_at', { count: 'exact' })
-        .gte('created_at', since.toISOString())
+    addAccompanied(
+      fetchAllRows(() =>
+        supabase
+          .from('activities')
+          .select('activity_type, employee_id, created_at', { count: 'exact' })
+          .gte('created_at', since.toISOString())
+      ),
+      { startISO: since.toISOString(), endISO: new Date().toISOString() }
     )
   )
 }

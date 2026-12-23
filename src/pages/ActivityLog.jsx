@@ -1147,7 +1147,7 @@ function ActivityLog() {
 
   // A colleague who came along — typically a manager at a negotiation. The
   // lead's owner logs the meeting once and tags them here; the colleague then
-  // sees it in their own CRM with an "Accompanied" tag, uncounted and
+  // sees it in their own CRM with an "Accompanied" tag, counted for them too,
   // name-only (see src/lib/accompaniedQueries.js). Every active employee is
   // offered, as Site Visit always did (the owner's ruling, 2026-09-18).
   // Defined once and placed in each branch as a fact about the meeting, ahead

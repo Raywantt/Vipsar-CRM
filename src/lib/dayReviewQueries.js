@@ -190,7 +190,7 @@ export async function fetchDayReview(dateISO) {
     tomorrowFollowUps: tomorrowFollowUps.data ?? [],
     quotesSent: quotesSent.data ?? [],
     // Meetings someone went ALONG to on a colleague's lead — shown on their
-    // day sheet and Today recap, never counted (see accompaniedQueries.js).
+    // day sheet and Today recap, and counted for them (see accompaniedQueries.js).
     // Deliberately left out of firstError: until its migration runs the RPC
     // is missing, and that must not fail the whole Day Review.
     accompanied: accompanied.data ?? [],

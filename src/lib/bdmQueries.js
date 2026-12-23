@@ -1,3 +1,4 @@
+import { addAccompanied } from './accompaniedQueries'
 import { supabase } from './supabaseClient'
 import { fetchAllRows } from './fetchAllRows'
 import { cachedQuery } from './queryCache'
@@ -169,16 +170,25 @@ export function fetchActiveBdms() {
 export function fetchBdmsArchitectMeetings(bdmIds, range) {
   const ids = [...new Set(bdmIds ?? [])].filter(Boolean)
   if (!ids.length || !range) return Promise.resolve({ data: [], error: null })
-  return fetchAllRows(() =>
-    supabase
-      .from('activities')
-      .select('id, activity_type, employee_id, party_id, created_at, parties!party_id(id, name, party_type)', {
-        count: 'exact',
-      })
-      .eq('activity_type', 'architect_meeting')
-      .in('employee_id', ids)
-      .gte('created_at', range.start.toISOString())
-      .lte('created_at', range.end.toISOString())
+  return addAccompanied(
+    fetchAllRows(() =>
+      supabase
+        .from('activities')
+        .select('id, activity_type, employee_id, party_id, created_at, parties!party_id(id, name, party_type)', {
+          count: 'exact',
+        })
+        .eq('activity_type', 'architect_meeting')
+        .in('employee_id', ids)
+        .gte('created_at', range.start.toISOString())
+        .lte('created_at', range.end.toISOString())
+    ),
+    {
+      startISO: range.start.toISOString(),
+      endISO: range.end.toISOString(),
+      companionIds: ids,
+      types: ['architect_meeting'],
+      withPartyTypes: true,
+    }
   )
 }
 

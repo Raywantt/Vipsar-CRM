@@ -98,9 +98,8 @@ function leadTitle(lead) {
 
 // The Activity log card's list: what they logged, plus meetings they went
 // ALONG to on a colleague's lead (accompaniedQueries.js), newest first and
-// capped at the same 20 fetchActivityLogForEmployee already caps at. Only
-// this card merges them — every count on this page reads `activities`, and an
-// accompanied meeting is shown, never counted.
+// capped at the same 20 fetchActivityLogForEmployee already caps at. The
+// counts on this page get them separately (fetchActivityCounts adds them).
 const ACTIVITY_LOG_LIMIT = 20
 
 function mergeActivityLog(logged, accompanied) {
