@@ -474,6 +474,10 @@ function LeadDetail() {
   const isMyPoolLead = isBdmViewer && isPoolLead(lead) && lead.bdm_employee_id === employee?.id
   const isMyHandedOffLead = isBdmViewer && !isMyLead && !isPoolLead(lead) && lead.bdm_employee_id === employee?.id
   const canEdit = !orderViewOnly && (isOwner || isCoordinator || isMyLead || isMyPoolLead)
+  // Remarks reach one step further than editing: a BDM keeps adding them on a
+  // lead they brought in after it is handed off (owner, 2026-12-23;
+  // Schema/migration_bdm_remarks.sql). One flag for the card and the feed.
+  const canAddRemark = canEdit || isMyHandedOffLead
   // The RFQ desk (RFQ-DESK.md Step 2): the Production / Estimation Executive
   // read a lead that has a desk RFQ and change nothing on it — no quick
   // actions, no Log activity, and no Call client (owner's ruling, 2026-10-06:
@@ -1486,7 +1490,7 @@ function LeadDetail() {
           remarks that exist. */}
       {!limitedViewer && (
         <fieldset className="vip-lock vip-only-desktop" disabled={editsLocked}>
-          <LeadRemarks remarks={remarks} canAdd={canEdit} onAdd={addRemark} />
+          <LeadRemarks remarks={remarks} canAdd={canAddRemark} onAdd={addRemark} />
         </fieldset>
       )}
       <div className="vip-only-desktop">
@@ -1522,7 +1526,7 @@ function LeadDetail() {
           remarks={remarks}
           stageOnly={limitedViewer}
           variant="feed"
-          canAddRemark={canEdit}
+          canAddRemark={canAddRemark}
           onAddRemark={addRemark}
         />
       </fieldset>
@@ -1554,7 +1558,7 @@ function LeadDetail() {
       <div className="vip-l2 vip-wide" data-tab={tab}>
         <p className="vip-handoff-note">
           You brought this lead in — it's now with {lead.employees?.name ?? 'a sales executive'}. You can follow it
-          here but not change it.
+          here and add remarks, but not change it.
         </p>
         {pageHead}
         <div className="vip-cols vip-l2-cols">

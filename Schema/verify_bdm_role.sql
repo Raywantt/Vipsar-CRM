@@ -263,9 +263,9 @@ BEGIN
 
   BEGIN
     INSERT INTO lead_remarks (lead_id, employee_id, body) VALUES (v_lead, v_bdm_id, 'ZZ late remark');
-    lines := array_append(lines, 'FAIL  T23 BDM added a remark AFTER assignment (should be capture only)');
+    lines := array_append(lines, 'PASS  T23 BDM adds a remark after assignment (migration_bdm_remarks.sql)');
   EXCEPTION WHEN OTHERS THEN
-    lines := array_append(lines, 'PASS  T23 BDM cannot add a remark after assignment');
+    lines := array_append(lines, 'FAIL  T23 BDM could not add a remark after assignment');
   END;
 
   SELECT count(*) INTO v_int FROM leads WHERE id = v_lead;
@@ -281,7 +281,7 @@ BEGIN
   SELECT count(*) INTO v_int FROM loss_reasons WHERE lead_id = v_lead;
   lines := array_append(lines, (CASE WHEN v_int = 1 THEN 'PASS' ELSE 'FAIL' END || '  T24f BDM sees the loss reason'));
   SELECT count(*) INTO v_int FROM lead_remarks WHERE lead_id = v_lead;
-  lines := array_append(lines, (CASE WHEN v_int = 1 THEN 'PASS' ELSE 'FAIL' END || '  T24g BDM reads the capture remark'));
+  lines := array_append(lines, (CASE WHEN v_int = 2 THEN 'PASS' ELSE 'FAIL' END || '  T24g BDM reads both remarks'));
   SELECT count(*) INTO v_int FROM lead_owner_history WHERE lead_id = v_lead;
   lines := array_append(lines, ('INFO  T24h BDM sees ' || v_int || ' ownership-history rows (0 expected here: this test assigns by UPDATE only, the app also writes history)'));
 

@@ -3839,7 +3839,9 @@ locked decisions; **don't reverse one without asking.**
   `lead_remarks` and `loss_reasons`. May edit a tagged lead **only while it is
   in the pool**; after assignment the page is read-only with a "now with
   {rep}" note (`isMyPoolLead`/`isMyHandedOffLead` in `LeadDetail`), no quick
-  actions, no Log activity. Remarks can be added at capture/pool only. **Never
+  actions, no Log activity. **Remarks can be added on every lead they brought
+  in, at any stage, and on leads they work themselves** (owner, 2026-12-23;
+  `canAddRemark`, `migration_bdm_remarks.sql`). **Never
   an exec's own lead, client or activity.** Architects/firms are universal for
   every role (`migration_architects_universal_visibility.sql`).
 * **Notifications** (trigger-written, `app.skip_assignment_notifications`
@@ -4725,6 +4727,11 @@ it leaves orphaned Auth logins to clean up by hand; scripting that risks
 removing your own login.
 
 ### Outstanding migrations
+
+* **`migration_bdm_remarks.sql`** (2026-12-23, **run by the owner the same
+  day**; its check query was not read back and no remark on a handed-off lead
+  has been driven live) — a BDM may add remarks on any lead they brought in. Replaces
+  policy `bdm_pool_insert` with `bdm_tagged_insert`.
 
 * **`migration_final_measurement.sql`** (2026-12-23, **not yet run — run it BEFORE
   the deploy**; check with `Schema/verify_final_measurement.sql`, which rolls itself
