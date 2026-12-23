@@ -79,6 +79,7 @@ describe('orderNextStep', () => {
     const after = (over) => orderNextStep({ ...gate, order_visits: [visit({ visit_no: 1, done_on: '2026-12-10', ...over })] }, NOW)
     expect(after({ ready_for_measurement: false })).toMatchObject({ key: 'next', text: 'Next visit to be set' })
     expect(after({ ready_for_measurement: true })).toMatchObject({ key: 'measure' })
+    expect(orderNextStep({ ...gate, measurement: { id: 1 }, order_visits: [visit({ visit_no: 1, done_on: '2026-12-10', ready_for_measurement: true })] }, NOW)).toMatchObject({ key: 'measured', text: 'Final measurement done' })
   })
 })
 
@@ -90,7 +91,9 @@ describe('journeySteps', () => {
   })
   it('ready for measurement closes the visits', () => {
     const o = { ...gate, order_visits: [visit({ visit_no: 1, done_on: '2026-12-10', ready_for_measurement: true })] }
-    expect(states(o)).toEqual(['done', 'done', 'done', 'done'])
+    // The site is ready; the measurement itself is the step still to do.
+    expect(states(o)).toEqual(['done', 'done', 'done', 'current'])
+    expect(states({ ...o, measurement: { id: 1 } })).toEqual(['done', 'done', 'done', 'done'])
     const again = { ...o, order_visits: [...o.order_visits, visit({ visit_no: 2, status: 'planned' })] }
     expect(states(again)).toEqual(['done', 'done', 'current', 'todo'])
   })

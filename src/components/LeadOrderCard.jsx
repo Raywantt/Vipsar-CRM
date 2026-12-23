@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { BookingBlock } from './BookingBlock'
 import { cancelVisit } from '../lib/orderQueries'
 import { errorMessage } from '../lib/errorMessage'
-import { DocumentRow, FirstVisitForm, NextVisitForm, RecordVisitForm } from './OrderForms'
+import { DocumentRow, FirstVisitForm, MeasurementForm, NextVisitForm, RecordVisitForm } from './OrderForms'
 import {
   ORDER_DOCUMENTS,
   civilReadyLabel,
+  daysFromFirstVisit,
   journeySteps,
   orderNextStep,
   orderStamp,
@@ -28,6 +29,7 @@ const ACTIONS = {
   first_visit: { label: 'Set first visit', form: { type: 'first' } },
   record: { label: 'Record visit' },
   next: { label: 'Set next visit', form: { type: 'next' } },
+  measure: { label: 'Record final measurement', form: { type: 'measure' } },
 }
 
 function Fact({ k, v }) {
@@ -111,6 +113,24 @@ function VisitCard({ visit, canHandle, onRecord, onChange, onCancelVisit, childr
         </p>
       )}
       {children}
+    </div>
+  )
+}
+
+// What the final measurement found, once it is recorded.
+function MeasurementFacts({ order }) {
+  const m = order.measurement
+  const days = daysFromFirstVisit(order)
+  return (
+    <div className="vip-la-facts">
+      <Fact k="Measured on" v={visitDayLabel(m.measured_on)} />
+      <Fact k="Days after the first visit" v={days == null ? null : String(days)} />
+      <Fact k="Measured by" v={m.site_engineers?.name} />
+      <Fact k="Windows" v={String(m.windows)} />
+      <Fact k="Frost glass" v={m.frost_glass ? 'Yes' : 'No'} />
+      <Fact k="Exhaust cut" v={m.exhaust_cut ? 'Yes' : 'No'} />
+      <Fact k="Remarks" v={m.remarks} />
+      <Fact k="Recorded" v={m.recorded_at ? [m.recorder?.name, orderStamp(m.recorded_at)].filter(Boolean).join(' · ') : null} />
     </div>
   )
 }
@@ -214,7 +234,17 @@ function LeadOrderCard({ order, viewer, ownerName, engineers = [], onSiteStage, 
         )}
       </>
     ),
-    measure: null,
+    measure: (
+      <>
+        {order.measurement && <MeasurementFacts order={order} />}
+        {next.key === 'measure' && !form && <span className="vip-or-quiet">Ready to be measured.</span>}
+        {canHandle && form?.type === 'measure' && (
+          <div ref={formRef}>
+            <MeasurementForm order={order} engineers={engineers} onSaved={done} onCancel={close} />
+          </div>
+        )}
+      </>
+    ),
   }
 
   function start() {

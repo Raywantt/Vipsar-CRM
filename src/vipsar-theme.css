@@ -7310,7 +7310,7 @@ div.vip-or-row { cursor: default; }
 .vip-ob-cell { display: inline; }
 .vip-ob-phase { font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--vip-muted); }
 .vip-ob-phase-waiting { color: var(--vip-v2-pace, var(--vip-lost)); }
-.vip-ob-phase-ready, .vip-ob-phase-measure, .vip-ob-phase-booked { color: var(--vip-teal); }
+.vip-ob-phase-ready, .vip-ob-phase-measure, .vip-ob-phase-measured, .vip-ob-phase-booked { color: var(--vip-teal); }
 .vip-ob-steptext { font-size: 13px; color: var(--vip-body); }
 
 /* Phone: each row is a card; each cell a labelled line. */

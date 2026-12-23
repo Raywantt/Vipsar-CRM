@@ -4726,6 +4726,16 @@ removing your own login.
 
 ### Outstanding migrations
 
+* **`migration_final_measurement.sql`** (2026-12-23, **not yet run — run it BEFORE
+  the deploy**; check with `Schema/verify_final_measurement.sql`, which rolls itself
+  back) — the final measurement: `order_measurements` (one row per order),
+  `order_record_measurement()` (the order's coordinator or an owner, once, after a
+  visit found the site ready) and a re-created `orders_board()` with a
+  `measurement` column. **Re-running `migration_orders_board.sql` removes that column
+  and re-running `migration_orders_simplify.sql` narrows `order_events_event_check` —
+  re-run this file after either.** Owner's ruling: no lots, no approval, no
+  square footage; frost glass and exhaust cut are yes / no.
+
 * **`migration_orders_simplify.sql`** (2026-12-23, **not yet run — run it BEFORE
   the deploy**; check with `Schema/verify_orders_simplify.sql`, which rolls itself
   back) — owner's changes after the first walk-through: **the booking step is a

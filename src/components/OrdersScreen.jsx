@@ -37,7 +37,7 @@ import { territoryLabel } from '../lib/territoryOptions'
 // Claude Design will redraw it.
 
 const NO_ROWS = []
-const SHORT = { booking: 'Booking', documents: 'Documents', visits: 'Visits', measure: 'Measure' }
+const SHORT = { booking: 'Booking', documents: 'Documents', visits: 'Visits', measure: 'Measurement' }
 
 function Marks({ row }) {
   return (

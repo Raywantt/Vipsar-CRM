@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import Switch from './Switch'
-import { tickOrderDocument, setFirstVisit, recordVisit, setNextVisit } from '../lib/orderQueries'
+import { tickOrderDocument, setFirstVisit, recordVisit, setNextVisit, recordMeasurement } from '../lib/orderQueries'
+import NumPadInput from './NumPadInput'
 import {
   CIVIL_READY_OPTIONS,
   documentReceivedAt,
+  measurementError,
   orderStamp,
   visitDayLabel,
   visitRecordError,
@@ -276,6 +278,69 @@ export function RecordVisitForm({ order, visit, engineers, onSaved, onCancel }) 
         </fieldset>
       )}
       <Foot hint={problem} error={error} saving={saving} disabled={Boolean(problem)} label="Save visit" onCancel={onCancel} />
+    </form>
+  )
+}
+
+// The final measurement (owner, 2026-12-23): one entry per order, like a visit
+// with more to say. Every question but Remarks is asked; frost glass and exhaust
+// cut are plain yes / no.
+export function MeasurementForm({ order, engineers, onSaved, onCancel }) {
+  const today = todayISO()
+  const [values, setValues] = useState(() => ({
+    measuredOn: today,
+    engineerId: null,
+    windows: '',
+    frost: null,
+    exhaust: null,
+    remarks: '',
+  }))
+  const set = (key) => (value) => setValues((prev) => ({ ...prev, [key]: value }))
+  const { saving, error, save } = useSave(onSaved)
+  const problem = measurementError(values, today)
+
+  function handleSave(e) {
+    e.preventDefault()
+    if (problem) return
+    save(() => recordMeasurement(order.id, values), `Final measurement recorded — ${visitDayLabel(values.measuredOn)}.`)
+  }
+
+  const yesNo = [
+    { value: true, label: 'Yes' },
+    { value: false, label: 'No' },
+  ]
+
+  return (
+    <form className="vip-or-form" onSubmit={handleSave} noValidate>
+      <DateField id="vip-aw-measured-on" label="Date measured *" value={values.measuredOn} onChange={set('measuredOn')} max={today} />
+      <EngineerChoices engineers={engineers} value={values.engineerId} onChange={set('engineerId')} label="Measured by *" />
+      <div className="vip-field">
+        <label htmlFor="vip-aw-windows">Number of windows *</label>
+        <NumPadInput
+          id="vip-aw-windows"
+          className="vip-input"
+          type="text"
+          variant="integer"
+          label="Number of windows"
+          maxLength={3}
+          value={values.windows}
+          onChange={(e) => set('windows')(e.target.value)}
+          autoComplete="off"
+        />
+      </div>
+      <Choices label="Does the site need frost glass? *" options={yesNo} value={values.frost} onChange={set('frost')} />
+      <Choices label="Does the site need an exhaust cut? *" options={yesNo} value={values.exhaust} onChange={set('exhaust')} />
+      <div className="vip-field">
+        <label htmlFor="vip-aw-measure-remarks">Remarks</label>
+        <textarea
+          id="vip-aw-measure-remarks"
+          className="vip-input"
+          rows={2}
+          value={values.remarks}
+          onChange={(e) => set('remarks')(e.target.value)}
+        />
+      </div>
+      <Foot hint={problem} error={error} saving={saving} disabled={Boolean(problem)} label="Save measurement" onCancel={onCancel} />
     </form>
   )
 }

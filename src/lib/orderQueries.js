@@ -110,6 +110,20 @@ export function recordVisit(orderId, visitId, values) {
   })
 }
 
+// Record the final measurement — once per order, after a visit found the site
+// ready (order_record_measurement). `values` is the form's state.
+export function recordMeasurement(orderId, values) {
+  return supabase.rpc('order_record_measurement', {
+    p_order_id: orderId,
+    p_measured_on: values.measuredOn,
+    p_site_engineer_id: values.engineerId,
+    p_windows: Number(values.windows),
+    p_frost_glass: values.frost,
+    p_exhaust_cut: values.exhaust,
+    p_remarks: values.remarks?.trim() ? values.remarks.trim() : null,
+  })
+}
+
 // Plan (or move) the visit after the last recorded one. Alerts nobody.
 export function setNextVisit(orderId, date, siteEngineerId) {
   return supabase.rpc('order_set_next_visit', {

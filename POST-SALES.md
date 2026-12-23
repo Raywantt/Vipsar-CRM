@@ -322,3 +322,7 @@ Simulation rows (lead 2074, order 17) are still in the live DB, test-flagged.
 - The exec's alert names the visit day; the accountant's "deal won" alert shows on her Today.
 - SQL: `Schema/migration_orders_simplify.sql` + `Schema/verify_orders_simplify.sql`.
 - **Old screens removed (2026-12-23).** The accountant's Today list, the order panel it used, the Estimation Executive's Booked orders page and tab, and the earlier Won-orders organiser are gone; `/booked-orders` and `/won-orders` redirect to `/orders`. The accountant's Today is a greeting, her alerts and an Orders tile. The database functions `accountant_orders()` and `coordinator_orders()` stay in place, unused.
+
+## 2026-12-23 — Step 4, the final measurement (built, SQL not yet run)
+
+Owner's ruling: **no lots, no client approval, no "submitted to" step** — a single entry per order, like a site visit with more to say. Fields: date measured, measured by (a site engineer), number of windows, "needs frost glass?" yes/no, "needs an exhaust cut?" yes/no, remarks (the only optional one). "Days from the first visit" is worked out on screen. No square footage, no submitted or approval dates. The order's coordinator or an owner records it, once, only after a visit found the site ready and nothing is still planned; everyone who can read the visits reads it (not the accountant). Nothing can edit it after it is saved (as with a recorded visit). SQL: `Schema/migration_final_measurement.sql` + `Schema/verify_final_measurement.sql`. The Orders table gains a "Measured" step.

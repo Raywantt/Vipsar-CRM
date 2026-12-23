@@ -198,7 +198,11 @@ export function orderNextStep(order, now = new Date()) {
     return { key: 'planned', text: `Visit ${n} on ${label}`, visit: planned }
   }
   if (last) {
-    if (last.ready_for_measurement) return { key: 'measure', text: 'Ready for final measurement' }
+    if (last.ready_for_measurement) {
+      return order?.measurement
+        ? { key: 'measured', text: 'Final measurement done' }
+        : { key: 'measure', text: 'Ready for final measurement' }
+    }
     return { key: 'next', text: 'Next visit to be set' }
   }
   if (missing.length === 0) return { key: 'first_visit', text: 'First site visit to be set' }
@@ -220,12 +224,13 @@ export function journeySteps(order) {
   const last = lastDoneVisit(order)
   const planned = plannedVisit(order)
   const ready = Boolean(last?.ready_for_measurement) && !planned
+  const measured = ready && Boolean(order?.measurement)
   const gate = booked && docs
   return [
     { key: 'booking', label: 'Booking amount', state: booked ? 'done' : 'current' },
     { key: 'documents', label: 'Documents from the sales exec', state: docs ? 'done' : 'current' },
     { key: 'visits', label: 'Site visits', state: ready ? 'done' : gate || last || planned ? 'current' : 'todo' },
-    { key: 'measure', label: 'Ready for final measurement', state: ready ? 'done' : 'todo' },
+    { key: 'measure', label: 'Final measurement', state: measured ? 'done' : ready ? 'current' : 'todo' },
   ]
 }
 
@@ -243,5 +248,40 @@ export function visitRecordError(values, today) {
   if (ready === false && (nextDate || nextEngineerId != null) && (!nextDate || nextDate < today || nextEngineerId == null)) {
     return 'For the next visit, pick a date from today and a site engineer.'
   }
+  return null
+}
+
+// ---------------------------------------------------------------------------
+// The final measurement (owner, 2026-12-23; Schema/migration_final_measurement.sql):
+// ONE entry per order, made once a site visit has found the site ready — like a
+// visit, with more to say. No lots, no approval, no "submitted to" step.
+// `order.measurement` is orders_board()'s object, or null until recorded.
+
+// The day the first visit was made, for "N days after the first visit".
+function firstVisitDay(order) {
+  const first = visitList(order).find((v) => v.status === 'done') ?? null
+  return first?.done_on ?? null
+}
+
+// Whole days from the first visit to the measurement, or null when either day
+// is missing. Worked out here, never stored.
+export function daysFromFirstVisit(order) {
+  const a = dayOf(firstVisitDay(order))
+  const b = dayOf(order?.measurement?.measured_on)
+  if (!a || !b) return null
+  return Math.round((b.getTime() - a.getTime()) / 86400000)
+}
+
+// What's wrong with a measurement before it's sent, in the database's words
+// (order_record_measurement). null when it's fine. `values` is the form's
+// state; `today` is 'YYYY-MM-DD'.
+export function measurementError(values, today) {
+  const { measuredOn, engineerId, windows, frost, exhaust } = values ?? {}
+  if (!measuredOn || measuredOn > today) return 'Pick the day it was measured — today or earlier.'
+  if (engineerId == null) return 'Pick who measured from the list.'
+  const n = Number(windows)
+  if (!Number.isInteger(n) || n <= 0) return 'Enter the number of windows (more than 0).'
+  if (frost == null) return 'Say whether the site needs frost glass.'
+  if (exhaust == null) return 'Say whether the site needs an exhaust cut.'
   return null
 }

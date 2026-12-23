@@ -54,6 +54,7 @@ export const ORDER_PHASES = [
   { key: 'ready', label: 'Ready for first visit' },
   { key: 'visits', label: 'Site visits' },
   { key: 'measure', label: 'Ready to measure' },
+  { key: 'measured', label: 'Measured' },
   { key: 'booked', label: 'Booked' },
 ]
 
@@ -62,7 +63,7 @@ export function orderPhase(row) {
   const order = boardOrder(row)
   if (plannedVisit(order)) return 'visits'
   const last = lastDoneVisit(order)
-  if (last) return last.ready_for_measurement ? 'measure' : 'visits'
+  if (last) return last.ready_for_measurement ? (order.measurement ? 'measured' : 'measure') : 'visits'
   return visitGateMissing(order).length === 0 ? 'ready' : 'waiting'
 }
 
