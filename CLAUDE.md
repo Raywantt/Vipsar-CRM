@@ -4762,9 +4762,10 @@ removing your own login.
   has been driven live) — a BDM may add remarks on any lead they brought in. Replaces
   policy `bdm_pool_insert` with `bdm_tagged_insert`.
 
-* **`migration_production_docket.sql`** (2026-12-24, **not yet run — run it BEFORE
-  the deploy**; check with `Schema/verify_production_docket.sql`, which rolls itself
-  back) — the production docket (POST-SALES.md Step 5): `docket_colours` (the pick
+* **`migration_production_docket.sql`** (2026-12-24, **run and verified live the
+  same day** — `verify_production_docket.sql` 29/29 PASS; app pushed (`5b999f1`) and
+  `send-followup-reminders` redeployed by pasting it in the dashboard; the two pushes
+  and the screens are not yet driven as real Production / Estimation sessions) — the production docket (POST-SALES.md Step 5): `docket_colours` (the pick
   list, seeded with the owner's four; an order's docket holds one or more), `order_dockets` (one per order),
   `order_make_docket()` / `order_correct_docket()` (Production Executive or owner),
   `docket_queue()` (her waiting list: order details + measurement facts only), the

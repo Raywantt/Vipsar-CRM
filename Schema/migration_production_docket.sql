@@ -345,6 +345,7 @@ RETURNS TABLE (
   site_house_no    text,
   site_area        text,
   office_territory text,
+  owner_name       text,
   measured_on      date,
   windows          integer,
   frost_glass      boolean,
@@ -355,12 +356,13 @@ RETURNS TABLE (
 )
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT o.id, o.lead_id, p.name, s.nickname, s.locality, s.house_no, a.area_name,
-         l.office_territory,
+         l.office_territory, ow.name,
          m.measured_on, m.windows, m.frost_glass, m.exhaust_cut, m.remarks, se.name, m.recorded_at
     FROM orders o
     JOIN order_measurements m ON m.order_id = o.id
     JOIN leads l              ON l.id = o.lead_id
     LEFT JOIN parties p       ON p.id = l.party_id
+    LEFT JOIN employees ow    ON ow.id = l.owner_employee_id
     LEFT JOIN sites s         ON s.id = l.site_id
     LEFT JOIN areas a         ON a.id = s.area_id
     LEFT JOIN site_engineers se ON se.id = m.site_engineer_id

@@ -20,13 +20,13 @@ import { territoryLabel } from '../lib/territoryOptions'
 
 function DocketRow({ row, open, onOpen, onClose, onMade }) {
   const site = [row.site_house_no, row.site_locality, row.site_area].filter(Boolean).join(', ')
-  const office = territoryLabel(row.office_territory)
+  const office = row.office_territory ? territoryLabel(row.office_territory) : null
   return (
     <div className="vip-dk-row">
       <div className="vip-dk-head">
         <div className="vip-dk-who">
           <b className="vip-dk-name">{orderLeadName(row)}</b>
-          <span className="vip-or-quiet">{[site, office].filter(Boolean).join(' · ') || '—'}</span>
+          <span className="vip-or-quiet">{site || '—'}</span>
         </div>
         {!open && (
           <button type="button" className="vip-btn" onClick={onOpen}>
@@ -35,6 +35,8 @@ function DocketRow({ row, open, onOpen, onClose, onMade }) {
         )}
       </div>
       <div className="vip-la-facts">
+        <Fact k="Office" v={office} />
+        <Fact k="Salesperson" v={row.owner_name} />
         <Fact k="Measured on" v={visitDayLabel(row.measured_on)} />
         <Fact k="Measured by" v={row.measured_by} />
         <Fact k="Windows" v={String(row.windows)} />

@@ -327,7 +327,7 @@ Simulation rows (lead 2074, order 17) are still in the live DB, test-flagged.
 
 Owner's ruling: **no lots, no client approval, no "submitted to" step** — a single entry per order, like a site visit with more to say. Fields: date measured, measured by (a site engineer), number of windows, "needs frost glass?" yes/no, "needs an exhaust cut?" yes/no, remarks (the only optional one). "Days from the first visit" is worked out on screen. No square footage, no submitted or approval dates. The order's coordinator or an owner records it, once, only after a visit found the site ready and nothing is still planned; everyone who can read the visits reads it (not the accountant). Nothing can edit it after it is saved (as with a recorded visit). SQL: `Schema/migration_final_measurement.sql` + `Schema/verify_final_measurement.sql`. The Orders table gains a "Measured" step.
 
-## 2026-12-24 — Step 5, the production docket (built, SQL not yet run)
+## 2026-12-24 — Step 5, the production docket (live; SQL verified 29/29)
 
 Owner's ruling: once the final measurement is saved, the **Production Executive** is told ("the final measurement for this client is in") and makes the **production docket**. The deal stays on her **Docket required** screen until she submits one form; the **Estimation Executive** is then told the docket is made.
 
