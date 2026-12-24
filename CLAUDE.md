@@ -4762,6 +4762,19 @@ removing your own login.
   has been driven live) — a BDM may add remarks on any lead they brought in. Replaces
   policy `bdm_pool_insert` with `bdm_tagged_insert`.
 
+* **`migration_estimation_sees_all_orders.sql`** (2026-12-24, **run and verified live the
+  same day** — `verify_estimation_sees_all_orders.sql` T01–T10 all PASS, 0 FAIL, as real
+  test sessions; no app change needed) — owner's
+  ruling: the Estimation Executive sees every won order from the win, like the owner's
+  Post-sales tab, **read only** (it was booked orders only). Changes three things and
+  nothing else: policy `orders_estimation_select`, `desk_lead_ids()`' last branch and
+  `orders_board()`'s estimation branch (verbatim live bodies minus the "booked" test).
+  She still has no booking amount and no write function. **Re-running
+  `migration_post_sales.sql`, `migration_rfq_desk_in_process.sql`,
+  `migration_final_measurement.sql`, `migration_orders_board.sql` or
+  `migration_production_docket.sql` puts the booked-only rule back — re-run this file
+  after any of them.**
+
 * **`migration_production_docket.sql`** (2026-12-24, **run and verified live the
   same day** — `verify_production_docket.sql` 29/29 PASS; app pushed (`5b999f1`) and
   `send-followup-reminders` redeployed by pasting it in the dashboard; the two pushes
