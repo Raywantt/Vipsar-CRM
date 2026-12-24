@@ -17,6 +17,7 @@ import {
   orderStagesFor,
   ownerOptions,
   phaseLabel,
+  postSalesRows,
   productionRows,
   progressMarks,
   sortOrders,
@@ -78,7 +79,8 @@ function OrdersScreen() {
   // measurement is in; the other tab lists every order.
   const isProduction = stage === 'production'
   const production = useMemo(() => productionRows(everything), [everything])
-  const all = isProduction ? production : everything
+  const postSales = useMemo(() => postSalesRows(everything), [everything])
+  const all = isProduction ? production : postSales
   const phaseOf = isProduction ? docketPhaseOf : orderPhase
   const phaseList = isProduction ? DOCKET_PHASES : ORDER_PHASES
   const counts = useMemo(() => {
@@ -132,7 +134,7 @@ function OrdersScreen() {
             }}
           >
             {s.label}
-            {rows != null && <span className="vip-t2-count">{s.key === 'production' ? production.length : rows.length}</span>}
+            {rows != null && <span className="vip-t2-count">{s.key === 'production' ? production.length : postSales.length}</span>}
           </button>
         ))}
       </div>

@@ -44,6 +44,13 @@ export function productionRows(rows = []) {
   return rows.filter((r) => docketPhase(boardOrder(r)) != null)
 }
 
+// The Post-sales & measurement tab: the orders still on their way to the final
+// measurement. Once it is saved the order moves to Production and leaves this tab
+// (owner, 2026-12-24). The accountant's rows carry no measurement, so they stay.
+export function postSalesRows(rows = []) {
+  return rows.filter((r) => docketPhase(boardOrder(r)) == null)
+}
+
 export function docketPhaseOf(row) {
   return docketPhase(boardOrder(row))
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { SHIPPING_OPTIONS, docketError, docketInitialValues, docketPhase, docketSummary } from './docket'
-import { DOCKET_PHASES, ORDER_STAGES, docketPhaseOf, filterOrders, orderStagesFor, productionRows, sortProductionRows } from './ordersBoard'
+import { DOCKET_PHASES, ORDER_STAGES, docketPhaseOf, filterOrders, orderStagesFor, postSalesRows, productionRows, sortProductionRows } from './ordersBoard'
 import { orderNextStep } from './orders'
 import { canMakeDocket, canSeeDocketQueue } from './roles'
 import { isTabRoute } from './tabRoutes'
@@ -74,6 +74,13 @@ describe('the Production tab', () => {
   })
   it('lists only the orders that are measured', () => {
     expect(productionRows(rows).map((r) => r.order_id)).toEqual([2, 3, 4])
+  })
+  it('takes a measured order off the post-sales tab, so it is in one tab only', () => {
+    const post = postSalesRows(rows).map((r) => r.order_id)
+    const prod = productionRows(rows).map((r) => r.order_id)
+    expect(post).toEqual([1])
+    expect(post.filter((id) => prod.includes(id))).toEqual([])
+    expect([...post, ...prod].sort()).toEqual(rows.map((r) => r.order_id).sort())
   })
   it('puts the waiting ones first, longest-measured first, then the made ones', () => {
     expect(sortProductionRows(productionRows(rows)).map((r) => r.order_id)).toEqual([3, 2, 4])
