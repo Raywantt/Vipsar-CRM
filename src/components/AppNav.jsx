@@ -30,6 +30,7 @@ const ROUTE_HEADERS = {
   '/my-rfqs': { title: 'My RFQs', sub: 'Where each one is, and what came back' },
   '/rfq-desk': { title: 'RFQ Desk', sub: 'Technical check, estimation and Lixil' },
   '/orders': { title: 'Orders', sub: 'Every deal after it is won' },
+  '/dockets': { title: 'Docket required', sub: 'Final measurement is in — make the docket' },
 }
 
 function routeHeader(pathname) {

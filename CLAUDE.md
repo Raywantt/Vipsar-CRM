@@ -236,7 +236,7 @@ changes the invoke URL and would silently break the configured cron.
 sales_manager** — `canSeeTeamReport`), `/architects/:id` (every role),
 `/architects` (**BDM only**), `/network`, `/firms/:id`, `/firms/by-name` and
 `/rfq-desk` (**owner only**) and
-`/orders` (every role with a deal or a job in it — `canSeeOrdersBoard`; `/booked-orders` and `/won-orders` only redirect to it). There is no
+`/orders` (every role with a deal or a job in it — `canSeeOrdersBoard`; `/booked-orders` and `/won-orders` only redirect to it). `/dockets` (**Production Executive only** — `canSeeDocketQueue`, her "Docket required" tab). There is no
 `/settings` or `/account` route; both merged into `/profile`.
 
 **Every `allowedRoles` is derived from a `roles.js` capability** —
@@ -4762,8 +4762,26 @@ removing your own login.
   has been driven live) — a BDM may add remarks on any lead they brought in. Replaces
   policy `bdm_pool_insert` with `bdm_tagged_insert`.
 
-* **`migration_final_measurement.sql`** (2026-12-23, **not yet run — run it BEFORE
-  the deploy**; check with `Schema/verify_final_measurement.sql`, which rolls itself
+* **`migration_production_docket.sql`** (2026-12-24, **not yet run — run it BEFORE
+  the deploy**; check with `Schema/verify_production_docket.sql`, which rolls itself
+  back) — the production docket (POST-SALES.md Step 5): `docket_colours` (the pick
+  list, seeded with the owner's four; an order's docket holds one or more), `order_dockets` (one per order),
+  `order_make_docket()` / `order_correct_docket()` (Production Executive or owner),
+  `docket_queue()` (her waiting list: order details + measurement facts only), the
+  two alert triggers (`order_measured` → Production Executives, `order_docket_made` →
+  Estimation Executives), and a re-created `orders_board()` with a `docket` column.
+  **Re-running `migration_final_measurement.sql` or `migration_orders_board.sql`
+  removes that column, and re-running `migration_orders_simplify.sql` or
+  `migration_post_sales_step2.sql` narrows `order_events_event_check` /
+  `notifications_kind_check` — re-run this file after any of them.** The Edge
+  Function needs redeploying for the two new pushes. Screens: `/dockets` ("Docket
+  required", Production Executive only, `canSeeDocketQueue`; a tab at both widths)
+  and the Orders screen's **Production** tab (hidden from the accountant); rules in
+  `src/lib/docket.js`.
+
+* **`migration_final_measurement.sql`** (2026-12-23, **run and verified live
+  2026-12-23**, `verify_final_measurement.sql` 13/13; was: run it BEFORE
+  the deploy; check with `Schema/verify_final_measurement.sql`, which rolls itself
   back) — the final measurement: `order_measurements` (one row per order),
   `order_record_measurement()` (the order's coordinator or an owner, once, after a
   visit found the site ready) and a re-created `orders_board()` with a

@@ -37,7 +37,10 @@ export async function fetchUnseenAssignments(employeeId) {
     // + post-sales Step 2 (POST-SALES.md §6): a won deal's documents to collect
     // (to the coordinator) and its first site visit set (to the exec); and
     // 'order_won' — a deal waiting for its booking amount (to the accountant).
-    .in('kind', ['lead_assigned', 'lixil_lead_created', 'order_docs_due', 'order_visit_set', 'order_won'])
+    // + the production docket (2026-12-24): 'order_measured' (the final measurement is
+    // in — to the Production Executive) and 'order_docket_made' (to the Estimation
+    // Executive).
+    .in('kind', ['lead_assigned', 'lixil_lead_created', 'order_docs_due', 'order_visit_set', 'order_won', 'order_measured', 'order_docket_made'])
     .is('seen_at', null)
     .order('created_at', { ascending: false })
     .limit(ASSIGNED_CARD_LIMIT)

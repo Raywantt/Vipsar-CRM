@@ -7344,3 +7344,21 @@ div.vip-or-row { cursor: default; }
   .vip-myr .vip-myr-history .vip-rfq-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .vip-myr .vip-myr-history .vip-rfq-rows > :not(.vip-rfq-qrow) { grid-column: 1 / -1; }
 }
+
+/* ===========================================================================
+   60. The production docket (2026-12-24): the Production Executive's Docket
+   required screen (`.vip-dk`, on top of `.vip-e2`'s card) and the docket
+   section in the Orders panel. Tokens only.
+   =========================================================================== */
+.vip-dk-rows { display: flex; flex-direction: column; }
+.vip-dk-row { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-top: 1px solid var(--vip-line-soft); min-width: 0; }
+.vip-dk-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.vip-dk-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vip-dk-name { font-size: 15px; color: var(--vip-ink); overflow-wrap: anywhere; }
+.vip-dk-tick { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--vip-ink); cursor: pointer; }
+.vip-dk-tick input { width: 20px; height: 20px; flex: 0 0 auto; accent-color: var(--vip-v2-accent, var(--vip-teal)); }
+.vip-dk-section { display: flex; flex-direction: column; gap: 10px; }
+@media (min-width: 1024px) {
+  .vip-dk .vip-dk-row { max-width: 760px; }
+}
+

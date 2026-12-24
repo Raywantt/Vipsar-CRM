@@ -126,6 +126,12 @@ const ASSIGNMENT_KINDS = [
   // exec is told when the first site visit is set or changed.
   'order_docs_due',
   'order_visit_set',
+  // Production docket (2026-12-24, migration_production_docket.sql): the final
+  // measurement is in → every Production Executive; the docket is made → every
+  // Estimation Executive. Written by triggers on order_measurements and
+  // order_dockets.
+  'order_measured',
+  'order_docket_made',
 ]
 const POOL_KINDS = new Set(['bdm_pool_lead', 'bdm_pool_nudge'])
 
@@ -544,6 +550,31 @@ function assignmentPayload(n, lossReasonByLead, visitByLead = new Map()) {
       body: [name, owner ? `from ${owner}` : null, 'Planned Joinery Details + Design Sheet'].filter(Boolean).join(' · '),
       url: n.lead_id ? `/leads/${n.lead_id}` : '/',
       tag: `order-docs-${n.lead_id ?? n.id}`,
+      requireInteraction: true,
+    }
+  }
+
+  if (n.kind === 'order_measured') {
+    // To the Production Executive: the final measurement is in, so the docket
+    // is hers to make. She can't open the lead, so it opens her Docket required
+    // screen.
+    return {
+      title: 'Final measurement is in',
+      body: [name, 'make the production docket'].filter(Boolean).join(' · '),
+      url: '/dockets',
+      tag: `order-measured-${n.lead_id ?? n.id}`,
+      requireInteraction: true,
+    }
+  }
+
+  if (n.kind === 'order_docket_made') {
+    // To the Estimation Executive: the production docket is made. Opens the
+    // order in her Orders screen (she can't open the lead page's edit forms).
+    return {
+      title: 'Production docket is made',
+      body: [name, who ? `by ${who}` : null].filter(Boolean).join(' · '),
+      url: '/orders',
+      tag: `order-docket-${n.lead_id ?? n.id}`,
       requireInteraction: true,
     }
   }

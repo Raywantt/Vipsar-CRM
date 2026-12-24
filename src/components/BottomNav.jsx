@@ -12,6 +12,7 @@ import {
   canSeeRfqDesk as canSeeRfqDeskFor,
   canSeeMyRfqs as canSeeMyRfqsFor,
   canSeeOrdersBoard as canSeeOrdersBoardFor,
+  canSeeDocketQueue as canSeeDocketQueueFor,
   canSeeSalesDashboard as canSeeSalesDashboardFor,
   canSearch as canSearchFor,
   createActionLabel,
@@ -22,6 +23,7 @@ import {
   IconActivity,
   IconArchitect,
   IconOrders,
+  IconDocket,
   IconBell,
   IconGrid,
   IconHome,
@@ -119,6 +121,9 @@ function BottomNav() {
   // sidebar link and a phone tile there (same function); roles without one (the
   // accountant, the Estimation Executive) get it as a tab at both widths.
   const showOrdersLink = canSeeOrdersBoardFor(employee?.role)
+  // Docket required: the Production Executive's one tab after Today (owner,
+  // 2026-12-24); tabRoutes.js's isTabRoute reads the same function.
+  const showDocketLink = canSeeDocketQueueFor(employee?.role)
   // Booked orders: the Estimation Executive's tab at both widths, her bar being
   // Today + Booked orders (tabRoutes.js's isTabRoute follows the same split).
   // The sales Dashboard (Reports / All Leads / Follow-ups) and Search. Every
@@ -291,6 +296,12 @@ function BottomNav() {
           <NavLink to="/orders" className={canSeeSalesDashboard ? extraTabClass : tabClass} title="Orders">
             <IconOrders />
             <span className="vip-nav-label">Orders</span>
+          </NavLink>
+        )}
+        {showDocketLink && (
+          <NavLink to="/dockets" className={tabClass} title="Docket required">
+            <IconDocket />
+            <span className="vip-nav-label">Docket required</span>
           </NavLink>
         )}
         {canSearch && (

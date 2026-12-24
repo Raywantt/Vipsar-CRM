@@ -199,9 +199,12 @@ export function orderNextStep(order, now = new Date()) {
   }
   if (last) {
     if (last.ready_for_measurement) {
-      return order?.measurement
-        ? { key: 'measured', text: 'Final measurement done' }
-        : { key: 'measure', text: 'Ready for final measurement' }
+      if (!order?.measurement) return { key: 'measure', text: 'Ready for final measurement' }
+      // The production docket (2026-12-24): `docket` is only known where the
+      // board's row is the source (null = not made yet, undefined = not read).
+      if (order.docket) return { key: 'measured', text: 'Production docket made' }
+      if (order.docket === null) return { key: 'measured', text: 'Waiting for the production docket' }
+      return { key: 'measured', text: 'Final measurement done' }
     }
     return { key: 'next', text: 'Next visit to be set' }
   }

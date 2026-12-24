@@ -10,6 +10,7 @@ import {
   visitGateMissing,
 } from './orders'
 import { territoryLabel } from './territoryOptions'
+import { docketPhase } from './docket'
 
 // The one Orders screen (POST-SALES.md section 7, P28-P31): the rules behind its
 // stage toggle and its table. Pure — the rows are orders_board()'s
@@ -19,12 +20,45 @@ import { territoryLabel } from './territoryOptions'
 // The toggle across the top. Only stages that exist are listed — the owner will
 // give the official steps of operations, glass procurement and installation
 // later, and each joins this list when it is built (P28).
-export const ORDER_STAGES = [{ key: 'post_sales', label: 'Post-sales & measurement' }]
+export const ORDER_STAGES = [
+  { key: 'post_sales', label: 'Post-sales & measurement' },
+  // The production docket (owner, 2026-12-24): after the final measurement.
+  { key: 'production', label: 'Production' },
+]
 
 // The stages the toggle offers a role. Every role that has the screen sees
-// every built stage for now; a later stage can be limited here.
-export function orderStagesFor() {
-  return ORDER_STAGES
+// every built stage, except the accountant, who is told nothing past the
+// booking amount (P14) — the database sends her no measurement or docket.
+export function orderStagesFor(role) {
+  return role === 'accountant' ? ORDER_STAGES.filter((s) => s.key !== 'production') : ORDER_STAGES
+}
+
+// The Production tab: the orders whose final measurement is in (the docket is
+// the next step), and where each stands on it.
+export const DOCKET_PHASES = [
+  { key: 'waiting', label: 'Waiting for docket' },
+  { key: 'made', label: 'Docket made' },
+]
+
+export function productionRows(rows = []) {
+  return rows.filter((r) => docketPhase(boardOrder(r)) != null)
+}
+
+export function docketPhaseOf(row) {
+  return docketPhase(boardOrder(row))
+}
+
+// Waiting first, the longest-measured first; then the made ones, newest first.
+export function sortProductionRows(rows = []) {
+  const at = (r) => new Date(r.measurement?.recorded_at ?? 0).getTime()
+  const madeAt = (r) => new Date(r.docket?.made_at ?? 0).getTime()
+  return [...rows].sort((a, b) => {
+    const pa = docketPhaseOf(a)
+    const pb = docketPhaseOf(b)
+    if (pa !== pb) return pa === 'waiting' ? -1 : 1
+    if (pa === 'made') return madeAt(b) - madeAt(a) || b.order_id - a.order_id
+    return at(a) - at(b) || a.order_id - b.order_id
+  })
 }
 
 // A board row as the "After the win" section reads an order: the lead page's
@@ -117,10 +151,10 @@ export function searchText(row) {
 
 // Filter by the search text, the step, the salesperson (id) and the office.
 // Each empty filter lets everything through.
-export function filterOrders(rows = [], { search = '', phase = '', owner = '', office = '' } = {}) {
+export function filterOrders(rows = [], { search = '', phase = '', owner = '', office = '', phaseOf = orderPhase } = {}) {
   const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean)
   return rows.filter((r) => {
-    if (phase && orderPhase(r) !== phase) return false
+    if (phase && phaseOf(r) !== phase) return false
     if (owner && String(r.owner_employee_id ?? '') !== String(owner)) return false
     if (office && (r.office_territory ?? '') !== office) return false
     if (words.length) {

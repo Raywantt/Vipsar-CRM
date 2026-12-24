@@ -123,6 +123,16 @@ export function IconOrders({ className = 'vip-nav-icon', ...rest }) {
   )
 }
 
+// Docket required (Production Executive) — a clipboard with lines.
+export function IconDocket({ className = 'vip-nav-icon', ...rest }) {
+  return (
+    <svg {...baseProps(className)} {...rest}>
+      <path d="M6.5 4H5v13.5h10V4h-1.5" />
+      <path d="M7.5 2.5h5v3h-5ZM7.5 9h5M7.5 12h5M7.5 15h3" />
+    </svg>
+  )
+}
+
 // Booked orders (Estimation Executive, owner) — a box with a tick: an order
 // confirmed by its booking amount.
 export function IconBooked({ className = 'vip-nav-icon', ...rest }) {

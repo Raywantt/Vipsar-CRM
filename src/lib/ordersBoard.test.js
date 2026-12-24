@@ -45,8 +45,8 @@ const docsIn = { joinery_details_received_at: '2026-12-02T05:00:00Z', design_she
 const booked = { booking_recorded_at: '2026-12-02T05:00:00Z' }
 
 describe('stages', () => {
-  it('lists only the stage that is built', () => {
-    expect(ORDER_STAGES.map((s) => s.key)).toEqual(['post_sales'])
+  it('lists only the stages that are built', () => {
+    expect(ORDER_STAGES.map((s) => s.key)).toEqual(['post_sales', 'production'])
   })
 })
 

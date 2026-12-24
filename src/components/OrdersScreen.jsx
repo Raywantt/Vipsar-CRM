@@ -6,20 +6,24 @@ import OrdersSidePanel from './OrdersSidePanel'
 import { fetchOrdersBoard } from '../lib/orderQueries'
 import {
   BOARD_STALE_MS,
+  DOCKET_PHASES,
   ORDER_PHASES,
   ORDER_STAGES,
   currentStepText,
+  docketPhaseOf,
   filterOrders,
   officeOptions,
   orderPhase,
   orderStagesFor,
   ownerOptions,
-  phaseCounts,
   phaseLabel,
+  productionRows,
   progressMarks,
   sortOrders,
+  sortProductionRows,
 } from '../lib/ordersBoard'
-import { daysAgoLabel, orderDay, orderLeadName, orderSiteAddress } from '../lib/orders'
+import { daysAgoLabel, orderDay, orderLeadName, orderSiteAddress, visitDayLabel } from '../lib/orders'
+import { docketSummary } from '../lib/docket'
 import { formatCurrency } from '../lib/format'
 import { errorMessage } from '../lib/errorMessage'
 import { invalidateAllQueries } from '../lib/queryCache'
@@ -69,18 +73,32 @@ function OrdersScreen() {
   const rows = useMemo(() => (result && !result.error ? result.data ?? NO_ROWS : null), [result])
   const loadError = result?.error ? errorMessage(result.error) : null
 
-  const all = rows ?? NO_ROWS
-  const counts = useMemo(() => phaseCounts(all), [all])
-  const shown = useMemo(() => sortOrders(filterOrders(all, { search, phase, owner, office })), [all, search, phase, owner, office])
+  const everything = rows ?? NO_ROWS
+  // The Production tab (owner, 2026-12-24) lists the orders whose final
+  // measurement is in; the other tab lists every order.
+  const isProduction = stage === 'production'
+  const production = useMemo(() => productionRows(everything), [everything])
+  const all = isProduction ? production : everything
+  const phaseOf = isProduction ? docketPhaseOf : orderPhase
+  const phaseList = isProduction ? DOCKET_PHASES : ORDER_PHASES
+  const counts = useMemo(() => {
+    const c = Object.fromEntries(phaseList.map((p) => [p.key, 0]))
+    for (const r of all) c[phaseOf(r)] += 1
+    return c
+  }, [all, phaseList, phaseOf])
+  const shown = useMemo(() => {
+    const kept = filterOrders(all, { search, phase, owner, office, phaseOf })
+    return isProduction ? sortProductionRows(kept) : sortOrders(kept)
+  }, [all, search, phase, owner, office, phaseOf, isProduction])
   const owners = useMemo(() => ownerOptions(all), [all])
   const offices = useMemo(() => officeOptions(all), [all])
-  const phases = ORDER_PHASES.filter((p) => counts[p.key] > 0)
+  const phases = phaseList.filter((p) => counts[p.key] > 0)
   const filtered = Boolean(search.trim() || phase || owner || office)
 
   // The open order lives in the address (?order=<id>), so Back closes it and a
   // link opens it; it is read from the rows, so a change refreshes the panel.
   const openId = Number(params.get('order')) || null
-  const openRow = openId ? all.find((r) => r.order_id === openId) ?? null : null
+  const openRow = openId ? everything.find((r) => r.order_id === openId) ?? null : null
   function openOrder(id) {
     const next = new URLSearchParams(params)
     next.set('order', String(id))
@@ -108,10 +126,13 @@ function OrdersScreen() {
             type="button"
             className={`vip-seg-btn${stage === s.key ? ' vip-active' : ''}`}
             aria-pressed={stage === s.key}
-            onClick={() => setStage(s.key)}
+            onClick={() => {
+              setStage(s.key)
+              setPhase('')
+            }}
           >
             {s.label}
-            {rows != null && <span className="vip-t2-count">{rows.length}</span>}
+            {rows != null && <span className="vip-t2-count">{s.key === 'production' ? production.length : rows.length}</span>}
           </button>
         ))}
       </div>
@@ -125,7 +146,7 @@ function OrdersScreen() {
               aria-pressed={phase === ''}
               onClick={() => setPhase('')}
             >
-              All {rows.length}
+              All {all.length}
             </button>
             {phases.map((p) => (
               <button
@@ -188,10 +209,52 @@ function OrdersScreen() {
           </div>
         ) : rows == null ? (
           <p className="vip-empty vip-t2-card-pad">Loading…</p>
+        ) : isProduction && production.length === 0 ? (
+          <p className="vip-empty vip-t2-card-pad">Nothing here yet. A deal appears as soon as its final measurement is in.</p>
         ) : rows.length === 0 ? (
           <p className="vip-empty vip-t2-card-pad">No won deals yet. A deal appears here as soon as it is marked Won.</p>
         ) : shown.length === 0 ? (
           <p className="vip-empty vip-t2-card-pad">No order matches.</p>
+        ) : isProduction ? (
+          <table className="vip-ob-table">
+            <thead>
+              <tr>
+                <th scope="col">Client</th>
+                <th scope="col">Salesperson</th>
+                <th scope="col">Office</th>
+                <th scope="col">Measured</th>
+                <th scope="col">Production docket</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((r) => (
+                <tr key={r.order_id} className={`vip-ob-row${openId === r.order_id ? ' vip-ob-row-open' : ''}`}>
+                  <td data-label="Client" className="vip-ob-client">
+                    <button type="button" className="vip-ob-open" onClick={() => openOrder(r.order_id)}>
+                      <span className="vip-ob-name">{orderLeadName(r)}</span>
+                      {orderSiteAddress(r) && <span className="vip-ob-site">{orderSiteAddress(r)}</span>}
+                    </button>
+                  </td>
+                  <td data-label="Salesperson">{r.owner_name ?? '—'}</td>
+                  <td data-label="Office">{r.office_territory ? territoryLabel(r.office_territory) : '—'}</td>
+                  <td data-label="Measured">
+                    <span className="vip-ob-cell">
+                      {visitDayLabel(r.measurement?.measured_on) ?? '—'}
+                      <span className="vip-ob-sub"> · {r.measurement?.windows} windows</span>
+                    </span>
+                  </td>
+                  <td data-label="Production docket" className="vip-ob-step">
+                    <span className="vip-ob-stepwrap">
+                      <span className={`vip-ob-phase vip-ob-phase-${docketPhaseOf(r) === 'made' ? 'measured' : 'measure'}`}>
+                        {docketPhaseOf(r) === 'made' ? 'Docket made' : 'Waiting for docket'}
+                      </span>
+                      {r.docket && <span className="vip-ob-steptext">{docketSummary(r.docket)}</span>}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         ) : (
           <table className="vip-ob-table">
             <thead>

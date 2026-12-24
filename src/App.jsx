@@ -28,6 +28,7 @@ import RfqDesk from './pages/RfqDesk'
 import MyRfqs from './pages/MyRfqs'
 import TeamReport from './pages/TeamReport'
 import Orders from './pages/Orders'
+import Dockets from './pages/Dockets'
 import {
   canCreateLead,
   canLogActivity,
@@ -37,6 +38,7 @@ import {
   canSeeRfqDesk,
   canSeeMyRfqs,
   canSeeOrdersBoard,
+  canSeeDocketQueue,
   canOpenLeads,
   canSearch,
   canSeeMyArchitects,
@@ -251,6 +253,16 @@ function App() {
               // the owner. The accountant herself has it as her Today.
               <ProtectedRoute allowedRoles={rolesWith(canSeeOrdersBoard)}>
                 <Orders />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dockets"
+            element={
+              // The Production Executive's own screen (owner, 2026-12-24): the
+              // deals whose final measurement is in and docket isn't made.
+              <ProtectedRoute allowedRoles={rolesWith(canSeeDocketQueue)}>
+                <Dockets />
               </ProtectedRoute>
             }
           />

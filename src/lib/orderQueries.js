@@ -132,3 +132,50 @@ export function setNextVisit(orderId, date, siteEngineerId) {
     p_site_engineer_id: siteEngineerId,
   })
 }
+
+// ---------------------------------------------------------------------------
+// The production docket (owner, 2026-12-24; Schema/migration_production_docket.sql).
+
+// The Production Executive's list: deals whose final measurement is in and
+// docket isn't. Order details and measurement facts only — no phone, no lead,
+// no money. The owner reads it too.
+export function fetchDocketQueue() {
+  return fetchAllRows(() => supabase.rpc('docket_queue', {}, { count: 'exact' }), {
+    orderBy: 'order_id',
+    ascending: true,
+  })
+}
+
+// The fixed colour pick list (changed by SQL, no code).
+export function fetchDocketColours() {
+  return fetchAllRows(
+    () =>
+      supabase
+        .from('docket_colours')
+        .select('id, name, sort_order', { count: 'exact' })
+        .eq('is_active', true)
+        .order('sort_order', { ascending: true }),
+    {}
+  )
+}
+
+function docketArgs(orderId, values) {
+  return {
+    p_order_id: orderId,
+    p_shipping_type: values.shipping,
+    p_colours: values.colours,
+    p_total_windows: Number(values.totalWindows),
+    p_ms_used: values.msUsed,
+    p_submerge_windows: Number(values.submerge),
+  }
+}
+
+// Make the docket — once per order, the Production Executive or an owner.
+export function makeDocket(orderId, values) {
+  return supabase.rpc('order_make_docket', docketArgs(orderId, values))
+}
+
+// Fix a saved docket — the same two roles; who and when are kept.
+export function correctDocket(orderId, values) {
+  return supabase.rpc('order_correct_docket', docketArgs(orderId, values))
+}

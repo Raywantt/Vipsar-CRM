@@ -1,16 +1,71 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCachedQuery } from '../hooks/useCachedQuery'
 import LeadOrderCard from './LeadOrderCard'
+import DocketFacts from './DocketFacts'
+import { DocketForm } from './OrderForms'
 import { Facts } from './BookingBlock'
 import { fetchSiteEngineers } from '../lib/orderQueries'
 import { boardOrder, isBookingOnly } from '../lib/ordersBoard'
 import { daysAgoLabel, orderDay, orderLeadName, orderSiteAddress } from '../lib/orders'
-import { canHandleOrders } from '../lib/roles'
+import { canHandleOrders, canMakeDocket } from '../lib/roles'
 import { formatCurrency } from '../lib/format'
 import { territoryLabel } from '../lib/territoryOptions'
 
 const NO_ROWS = []
+
+// The production docket (owner, 2026-12-24): what it says once made, or that it
+// is waiting; the Production Executive and an owner may make or correct it here.
+// Shown once the final measurement is in. Everyone else just reads it.
+function DocketSection({ row, viewer }) {
+  const [form, setForm] = useState(null) // 'make' | 'correct'
+  const [saved, setSaved] = useState(null)
+  const canMake = canMakeDocket(viewer?.role)
+  const docket = row.docket
+
+  function done(message) {
+    setForm(null)
+    setSaved(message)
+  }
+
+  return (
+    <section className="vip-or-card vip-dk-section" aria-label="Production docket">
+      <div className="vip-card-head">
+        <h2 className="vip-card-title">Production docket</h2>
+      </div>
+      {saved && (
+        <p className="vip-wo-saved" role="status">
+          {saved}
+        </p>
+      )}
+      {docket ? (
+        form === 'correct' ? (
+          <DocketForm orderId={row.order_id} docket={docket} onSaved={done} onCancel={() => setForm(null)} />
+        ) : (
+          <>
+            <DocketFacts docket={docket} />
+            {canMake && (
+              <button type="button" className="vip-t2-link" onClick={() => setForm('correct')}>
+                Correct the docket
+              </button>
+            )}
+          </>
+        )
+      ) : form === 'make' ? (
+        <DocketForm orderId={row.order_id} measuredWindows={row.measurement?.windows} onSaved={done} onCancel={() => setForm(null)} />
+      ) : (
+        <>
+          <span className="vip-or-quiet">Waiting for the Production Executive to make the docket.</span>
+          {canMake && (
+            <button type="button" className="vip-btn" onClick={() => setForm('make')}>
+              Make the docket
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
 
 // One order on the Orders screen, in the CRM's side panel (full screen on a
 // phone) — POST-SALES.md section 7, P30. The facts of the deal, then the SAME
@@ -89,6 +144,8 @@ function OrdersSidePanel({ row, viewer, onClose }) {
           engineers={engineers}
           bookingOnly={bookingOnly}
         />
+
+        {!bookingOnly && row.measurement && <DocketSection key={`dk-${row.order_id}`} row={row} viewer={viewer} />}
       </div>
     </>
   )

@@ -7,7 +7,7 @@ import { parseTimestamp } from '../lib/dbTime'
 import { stageLabel } from '../lib/leadStageOptions'
 import { stageChipClass } from '../lib/statusColors'
 import { leadDisplayName } from '../lib/leadName'
-import { fetchOrdersBoard } from '../lib/orderQueries'
+import { fetchDocketQueue, fetchOrdersBoard } from '../lib/orderQueries'
 import { BOARD_STALE_MS } from '../lib/ordersBoard'
 import { orderLeadName, plannedVisit, visitDayLabel } from '../lib/orders'
 import { boardOrder } from '../lib/ordersBoard'
@@ -73,6 +73,8 @@ function rowMeta(row, visitDay) {
   const who = row.actor?.name
   if (row.kind === 'order_won') return 'Deal won — record the booking amount'
   if (row.kind === 'order_docs_due') return 'Deal won — collect the Planned Joinery Details and Design Sheet'
+  if (row.kind === 'order_measured') return 'Final measurement is in — make the production docket'
+  if (row.kind === 'order_docket_made') return 'Production docket is made'
   if (row.kind === 'order_visit_set') {
     const base = who ? `First site visit set by ${who}` : 'First site visit set'
     return visitDay ? `${base} — ${visitDay}` : base
@@ -102,10 +104,17 @@ function AssignedLeadsCard() {
   // The accountant's 'order_won' alert: she can't read the lead (P14), so the
   // deal is named from, and opened in, the Orders screen — the same read it uses.
   // The exec's 'order_visit_set' alert names the day the same way, from the visit now planned.
-  const needsBoard = rows.some((r) => r.kind === 'order_won' || r.kind === 'order_visit_set')
+  const needsBoard = rows.some((r) => r.kind === 'order_won' || r.kind === 'order_visit_set' || r.kind === 'order_docket_made')
   const boardQuery = useCachedQuery(['orders', 'board'], fetchOrdersBoard, { enabled: needsBoard, staleTime: BOARD_STALE_MS })
   const boardRows = boardQuery.result && !boardQuery.result.error ? boardQuery.result.data ?? [] : []
-  const boardRowFor = (row) => (row.kind === 'order_won' ? boardRows.find((b) => b.lead_id === row.lead_id) : null)
+  const boardRowFor = (row) =>
+    row.kind === 'order_won' || row.kind === 'order_docket_made' ? boardRows.find((b) => b.lead_id === row.lead_id) : null
+  // The Production Executive's 'order_measured' alert: she can't read the lead
+  // either, so the deal is named from her docket list, which it opens.
+  const needsDocketQueue = rows.some((r) => r.kind === 'order_measured')
+  const docketQuery = useCachedQuery(['docket', 'queue', employee?.id], fetchDocketQueue, { enabled: needsDocketQueue && Boolean(employee?.id) })
+  const docketRows = docketQuery.result && !docketQuery.result.error ? docketQuery.result.data ?? [] : []
+  const docketRowFor = (row) => (row.kind === 'order_measured' ? docketRows.find((d) => d.lead_id === row.lead_id) : null)
   // The day of the visit now planned on the order — nothing once it was cancelled or made.
   const visitDayFor = (row) => {
     if (row.kind !== 'order_visit_set') return null
@@ -159,15 +168,26 @@ function AssignedLeadsCard() {
           const when = relativeTime(row.created_at)
           const stage = row.leads?.current_stage
           const boardRow = boardRowFor(row)
+          const docketRow = docketRowFor(row)
           return (
             <Link
               key={row.id}
-              to={boardRow ? `/orders?order=${boardRow.order_id}` : row.kind === 'order_won' ? '/orders' : row.lead_id ? `/leads/${row.lead_id}` : '/'}
+              to={
+                row.kind === 'order_measured'
+                  ? '/dockets'
+                  : boardRow
+                    ? `/orders?order=${boardRow.order_id}`
+                    : row.kind === 'order_won' || row.kind === 'order_docket_made'
+                      ? '/orders'
+                      : row.lead_id
+                        ? `/leads/${row.lead_id}`
+                        : '/'
+              }
               className="vip-assigned-row"
               onClick={() => acknowledgeOne(row.id)}
             >
               <span className="vip-assigned-row-main">
-                <span className="vip-assigned-lead">{boardRow ? orderLeadName(boardRow) : leadName(row)}</span>
+                <span className="vip-assigned-lead">{boardRow ? orderLeadName(boardRow) : docketRow ? orderLeadName(docketRow) : leadName(row)}</span>
                 <span className="vip-assigned-meta">
                   {rowMeta(row, visitDayFor(row))}
                   {when ? ` · ${when}` : ''}

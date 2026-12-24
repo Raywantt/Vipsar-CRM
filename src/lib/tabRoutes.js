@@ -1,4 +1,4 @@
-import { canSeeOrdersBoard, canSeeSalesDashboard } from './roles'
+import { canSeeDocketQueue, canSeeOrdersBoard, canSeeSalesDashboard } from './roles'
 
 // BottomNav's own destinations — the only routes that (a) get no AppNav back
 // button and (b) keep the mobile tab bar visible. Every other route was
@@ -17,5 +17,7 @@ export const TAB_ROUTES = new Set(['/', '/search', '/dashboard'])
 // callers.
 export function isTabRoute(pathname, role) {
   if (TAB_ROUTES.has(pathname)) return true
+  // The Production Executive's Docket required screen is her one tab after Today.
+  if (pathname === '/dockets') return canSeeDocketQueue(role)
   return pathname === '/orders' && canSeeOrdersBoard(role) && !canSeeSalesDashboard(role)
 }

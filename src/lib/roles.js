@@ -208,6 +208,20 @@ export function canSeeOrdersBoard(role) {
   )
 }
 
+// The production docket (owner, 2026-12-24; Schema/migration_production_docket.sql).
+//   canSeeDocketQueue — the Production Executive's own "Docket required" screen
+//                       (the waiting list) — hers alone, not the owner's
+//   canMakeDocket     — make or correct a docket: mirrors order_make_docket() /
+//                       order_correct_docket() (production + owner); the owner
+//                       does it from the Orders screen's Production tab
+export function canSeeDocketQueue(role) {
+  return CONFIG.postSales === true && role === ROLES.PRODUCTION_EXECUTIVE
+}
+
+export function canMakeDocket(role) {
+  return CONFIG.postSales === true && (role === ROLES.PRODUCTION_EXECUTIVE || role === ROLES.OWNER)
+}
+
 export function canCreateLead(role) {
   return [ROLES.SALES_EXECUTIVE, ROLES.OWNER, ROLES.SALES_COORDINATOR, ROLES.SALES_MANAGER, ROLES.BDM].includes(role)
 }
