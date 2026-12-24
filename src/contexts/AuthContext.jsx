@@ -256,7 +256,9 @@ export function AuthProvider({ children }) {
       clearQueryData()
       clearActiveBusiness()
       rememberEmployee(null, null)
-      return supabase.auth.signOut()
+      // 'local' ends this device's session only. auth-js defaults to 'global',
+      // which logged the same account out on every other device too.
+      return supabase.auth.signOut({ scope: 'local' })
     },
   }
 
