@@ -7362,3 +7362,24 @@ div.vip-or-row { cursor: default; }
   .vip-dk .vip-dk-row { max-width: 760px; }
 }
 
+
+/* The Production tab's two sections: Docket pending and Docket completed
+   (owner, 2026-12-24). Side by side from 1024px (desktop), stacked on a phone.
+   Cells are tightened inside the split so four columns fit half the width; a
+   section's table scrolls inside itself as a safety net, never the page. */
+.vip-ob-split { display: grid; grid-template-columns: minmax(0, 1fr); }
+.vip-ob-sec { min-width: 0; overflow-x: auto; }
+.vip-ob-sec-head {
+  display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 16px;
+  font-size: 15px; font-weight: 700; color: var(--vip-ink);
+}
+.vip-ob-sec + .vip-ob-sec { border-top: 1px solid var(--vip-line-soft); }
+@media (min-width: 1024px) {
+  .vip-ob-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vip-ob-sec + .vip-ob-sec { border-top: 0; border-left: 1px solid var(--vip-line-soft); }
+  .vip-ob-split .vip-ob-table { font-size: 13px; }
+  .vip-ob-split .vip-ob-table th, .vip-ob-split .vip-ob-table td { padding-left: 8px; padding-right: 8px; }
+  .vip-ob-split .vip-ob-table th:first-child, .vip-ob-split .vip-ob-table td:first-child { padding-left: 16px; }
+  .vip-ob-split .vip-ob-table th:last-child, .vip-ob-split .vip-ob-table td:last-child { padding-right: 16px; }
+  .vip-ob-split .vip-ob-name { font-size: 14px; }
+}
