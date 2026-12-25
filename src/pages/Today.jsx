@@ -41,6 +41,7 @@ import { AccountantToday } from './Orders'
 //   accountant        — AccountantToday (Orders.jsx): waiting for a booking
 //                       amount + booked (POST-SALES.md Step 1). A first draft;
 //                       Claude Design will redraw it.
+//   ops_coordinator   — a "being set up" card; the role was created empty.
 //
 // EVERY ROLE IS NAMED. This used to end in a bare `return <Home />`, which
 // silently handed any role nobody had thought about an exec's screen and an
@@ -64,6 +65,17 @@ function Today() {
       return <EstimationToday />
     case ROLES.ACCOUNTANT:
       return <AccountantToday />
+    case ROLES.OPS_COORDINATOR:
+      return (
+        <div className="vip-narrow">
+          <div className="vip-card">
+            <h2 className="vip-card-title">Your Today screen is being set up</h2>
+            <p className="vip-form-note" style={{ marginTop: 0 }}>
+              Nothing is here yet. Your account works, and Profile is open.
+            </p>
+          </div>
+        </div>
+      )
     default:
       return (
         <div className="vip-narrow">

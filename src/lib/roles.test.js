@@ -26,6 +26,10 @@ import {
   canSeeMyRfqs,
   canRecordBooking,
   canUndoBooking,
+  canHandleOrders,
+  canSeeOrdersBoard,
+  canSeeDocketQueue,
+  canMakeDocket,
   isAccountant,
   carriesOwnLeads,
   createActionLabel,
@@ -315,5 +319,48 @@ describe('the accountant and post-sales', () => {
 
   it('undoes a "received": owners only (P13, order_undo_booking)', () => {
     expect(rolesWith(canUndoBooking)).toEqual([ROLES.OWNER])
+  })
+})
+
+// The Ops Coordinator was created empty (2026-12-25): a name in the dropdowns,
+// Today and Profile, and no capability at all.
+describe('the ops coordinator', () => {
+  it('is offered in the role dropdowns, with its name', () => {
+    expect(ROLE_OPTIONS.map((o) => o.value)).toContain('ops_coordinator')
+    expect(roleLabel(ROLES.OPS_COORDINATOR)).toBe('Ops Coordinator')
+  })
+
+  it('has no capability yet', () => {
+    for (const can of [
+      canCreateLead,
+      canLogActivity,
+      canSeeTeamDirectory,
+      canSeeTeamReport,
+      canOpenEmployeeProfiles,
+      canSeeMyArchitects,
+      canSeeArchitectNetwork,
+      canSeeBdmFollowUps,
+      canOpenArchitectProfiles,
+      canSeeSalesDashboard,
+      canSearch,
+      canOpenLeads,
+      carriesOwnLeads,
+      canHaveCoordinator,
+      canHaveManager,
+      canReviewRfqs,
+      canEstimateRfqs,
+      canSeeRfqDesk,
+      isRfqDeskRole,
+      isAccountant,
+      canRecordBooking,
+      canUndoBooking,
+      canHandleOrders,
+      canSeeOrdersBoard,
+      canSeeDocketQueue,
+      canMakeDocket,
+    ]) {
+      expect(can(ROLES.OPS_COORDINATOR)).toBe(false)
+    }
+    expect(canExportLeads(ROLES.OPS_COORDINATOR)).toBe(false)
   })
 })

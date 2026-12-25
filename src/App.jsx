@@ -63,6 +63,8 @@ const EVERY_ROLE = [
   'estimation_executive',
   // POST-SALES.md: Today (a greeting, her alerts and an Orders tile) and Orders.
   'accountant',
+  // Created empty (2026-12-25): Today and Profile only.
+  'ops_coordinator',
 ]
 
 function App() {

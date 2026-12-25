@@ -4767,6 +4767,16 @@ removing your own login.
 
 ### Outstanding migrations
 
+* **`migration_ops_coordinator_role.sql`** (2026-12-25, **not yet run**; safe
+  before or after the deploy) — adds the role `ops_coordinator` ("Ops
+  Coordinator") and nothing else: it re-creates `employees_role_check` (9 roles).
+  The role is **empty on purpose** (owner's word): it logs in, sees a "being set
+  up" Today and Profile, and has no capability in `roles.js`. **Re-running
+  `migration_post_sales.sql`, `migration_rfq_desk_roles.sql`,
+  `migration_bdm_role.sql`, `migration_sales_manager.sql` or
+  `migration_sales_coordinator.sql` puts the 8-role list back — re-run this file
+  after any of them.** Not to be confused with `sales_coordinator`.
+
 * **`migration_bdm_remarks.sql`** (2026-12-23, **run by the owner the same
   day**; its check query was not read back and no remark on a handed-off lead
   has been driven live) — a BDM may add remarks on any lead they brought in. Replaces
