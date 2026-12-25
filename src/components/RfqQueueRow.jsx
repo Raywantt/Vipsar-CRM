@@ -32,7 +32,9 @@ function sinceTitle(value) {
 // My RFQs (MyRfqs.jsx) also passes: `step`, the desk step a waiting RFQ is at;
 // `when`, replacing the waiting age on a finished one ("Quote in · 3 Oct").
 // A lead the viewer can no longer read is named without a link.
-function RfqQueueRow({ rfq, others = [], note, step, when, children }) {
+// `revTag` replaces the plain Fresh / R1 text (estimation's lists pass the
+// tappable RfqNumberTag).
+function RfqQueueRow({ rfq, others = [], note, step, when, revTag, children }) {
   const productMap = useProductMap()
   const level = rfqWaitLevel(rfq)
   const age = rfqWaitLabel(rfq)
@@ -69,7 +71,7 @@ function RfqQueueRow({ rfq, others = [], note, step, when, children }) {
         )}
       </div>
       <div className="vip-rfq-qrow-meta">
-        <span className="vip-rfq-rev">{revisionLabel(rfq)}</span>
+        {revTag ?? <span className="vip-rfq-rev">{revisionLabel(rfq)}</span>}
         {step && <span className="vip-rfq-facts">{step}</span>}
         {who && <span className="vip-rfq-facts">{who}</span>}
         {FLAGGED_STAGES.has(stage) && <span className={`${stageChipClass(stage)} vip-rfq-qrow-stage`}>Lead {stageLabel(stage)}</span>}

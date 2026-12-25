@@ -3,6 +3,7 @@ import ShowMoreRows from './ShowMoreRows'
 import RfqReviewActions from './RfqReviewActions'
 import RfqEstimationActions from './RfqEstimationActions'
 import RfqWithdrawControl from './RfqWithdrawControl'
+import RfqNumberTag from './RfqNumberTag'
 import { errorMessage } from '../lib/errorMessage'
 import { canEstimateRfqs, canReviewRfqs, isRfqDeskRole } from '../lib/roles'
 import { formatCurrencyCompact, formatDateShort } from '../lib/format'
@@ -62,10 +63,11 @@ function firstName(embed) {
 
 // The row's title (brand v2, screen 6 — the owner's 0A drawing): "RFQ R1 ·
 // quote in from Lixil". A fresh RFQ and a price revision name themselves.
+// Returned in two parts: `name` is the number tag, tappable for estimation.
 function rowTitle(rfq, replaced) {
   const rev = revisionLabel(rfq)
   const name = /^R\d/.test(rev) ? `RFQ ${rev}` : rev === 'Fresh' ? 'Fresh RFQ' : rev
-  if (replaced) return `${name} · replaced`
+  if (replaced) return { name, phrase: 'replaced' }
   const phrase = {
     [RFQ_STATUS.WITH_TECHNICAL]: 'at the technical check',
     [RFQ_STATUS.WITH_ESTIMATION]: 'with estimation',
@@ -74,7 +76,7 @@ function rowTitle(rfq, replaced) {
     [RFQ_STATUS.SENT_BACK]: 'sent back',
     [RFQ_STATUS.WITHDRAWN]: 'withdrawn',
   }[rfq.status]
-  return phrase ? `${name} · ${phrase}` : name
+  return { name, phrase }
 }
 
 // The step track (owner's call, 2026-12-05: the real steps). Each step shows
@@ -150,6 +152,7 @@ function LeadRfqCard({
   onRfqDecided,
   onRfqsStale,
   onRfqCreated,
+  onRfqRenumbered,
 }) {
   const [visible, setVisible] = useState(ROWS_SHOWN)
   const [notice, setNotice] = useState(null)
@@ -187,6 +190,10 @@ function LeadRfqCard({
             canMarkQuoteSent={canMarkQuoteSent}
             onRfqUpdated={onRfqUpdated}
             onLeadUpdated={onLeadUpdated}
+            onRenumbered={(updated) => {
+              setNotice({ tone: 'success', text: `Number changed — it's now ${revisionLabel(updated)}.` })
+              onRfqRenumbered(updated)
+            }}
             canRevisePrice={canRevisePrice && rfq.id === currentQuoteId}
             onDecided={(action, updated) => {
               setNotice({ tone: 'success', text: decisionNotice(action, updated) })
@@ -226,6 +233,7 @@ function RfqRow({
   canRevisePrice,
   onRfqUpdated,
   onLeadUpdated,
+  onRenumbered,
   onDecided,
   onMovedOn,
   onPriceRevisionStarted,
@@ -285,6 +293,7 @@ function RfqRow({
   }
 
   const track = rfqTrack(rfq)
+  const title = rowTitle(rfq, replaced)
   const sent = rfq.status === RFQ_STATUS.QUOTED && isCurrentQuote && quoteSentToClient(lead, rfq)
   const amount = rfq.status === RFQ_STATUS.QUOTED && rfq.quote_value != null ? formatCurrencyCompact(Number(rfq.quote_value)) : null
 
@@ -307,7 +316,16 @@ function RfqRow({
   return (
     <div className="vip-rfq-row vip-l2-rfq">
       <div className="vip-l2-rfq-head">
-        <span className="vip-l2-rfq-title">{rowTitle(rfq, replaced)}</span>
+        <span className="vip-l2-rfq-title">
+          <RfqNumberTag
+            rfq={rfq}
+            viewer={viewer}
+            label={title.name}
+            suffix={title.phrase ? ` · ${title.phrase}` : ''}
+            onDone={onRenumbered}
+            onMovedOn={onMovedOn}
+          />
+        </span>
         {amount && <span className="vip-l2-rfq-amt">{amount}</span>}
       </div>
       <div className="vip-l2-rfq-line">

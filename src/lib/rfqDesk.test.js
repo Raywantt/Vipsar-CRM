@@ -5,6 +5,9 @@ import {
   RFQ_SEGMENT_OPTIONS,
   segmentsLabel,
   revisionLabel,
+  canRenumberRfq,
+  rfqNumber,
+  rfqNumberChoices,
   rfqStepSince,
   daysAgoLabel,
   rfqHeadline,
@@ -64,6 +67,33 @@ describe('product segments are one closed list on both sides', () => {
     expect(segmentsLabel(['in16', 'tostem'])).toBe('Tostem + IN16')
     expect(segmentsLabel(['others', 'skylight'])).toBe('Sky Light + Others')
     expect(segmentsLabel([])).toBeNull()
+  })
+})
+
+describe('changing the RFQ number', () => {
+  it('is for the Estimation Executive and the owner only', () => {
+    expect(canRenumberRfq('estimation_executive')).toBe(true)
+    expect(canRenumberRfq('owner')).toBe(true)
+    for (const role of ['production_executive', 'sales_executive', 'sales_manager', 'sales_coordinator', undefined]) {
+      expect(canRenumberRfq(role)).toBe(false)
+    }
+  })
+
+  it('starts on the number the label shows', () => {
+    expect(rfqNumber({ kind: 'fresh', revision: 2 })).toBe(0)
+    expect(rfqNumber({ kind: 'revised', revision: 2 })).toBe(2)
+    expect(rfqNumber({ kind: 'price_revision', revision: 1 })).toBe(1)
+  })
+
+  it('offers Fresh to R10, further near the end, never past R99', () => {
+    const fresh = rfqNumberChoices({ kind: 'fresh', revision: 0 })
+    expect(fresh.map((c) => c.label)).toEqual(['Fresh', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10'])
+    expect(rfqNumberChoices({ kind: 'revised', revision: 12 }).at(-1).value).toBe(15)
+    expect(rfqNumberChoices({ kind: 'revised', revision: 99 }).at(-1).value).toBe(99)
+  })
+
+  it('calls zero on a price revision "No number", not Fresh', () => {
+    expect(rfqNumberChoices({ kind: 'price_revision', revision: 1 })[0].label).toBe('No number')
   })
 })
 

@@ -1461,6 +1461,13 @@ function LeadDetail() {
             setSalesFormBump((n) => n + 1)
           }}
           onRfqDecided={handleRfqDecided}
+          onRfqRenumbered={(updated) => {
+            setRfqs((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
+            // The RFQ Raised entry takes the same kind in the database; match it
+            // here so the history and Sales progress's RFQ dates agree at once.
+            if (updated.kind === 'price_revision') return
+            setActivities((prev) => prev.map((a) => (a.id === updated.activity_id ? { ...a, rfq_kind: updated.kind } : a)))
+          }}
           onRfqCreated={(created) => setRfqs((prev) => [created, ...prev])}
           onRfqsStale={() =>
             fetchRfqsForLead(lead.id).then(({ data, error }) => {

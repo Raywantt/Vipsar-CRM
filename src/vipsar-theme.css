@@ -6780,6 +6780,7 @@ button.vip-biz-label:focus-visible { outline: 2px solid #ffffff; box-shadow: 0 0
   .vip-biz-onphone { display: none; }
   /* Under the logo, above the first link; centred in the closed rail. */
   .vip-biz-rail { display: flex; justify-content: center; margin: 0 0 8px; flex: 0 0 auto; }
+  .vip-biz-rail:empty { display: none; }  /* one business: no label, no gap */
 }
 
 .vip-biz-choose {
@@ -7361,3 +7362,22 @@ div.vip-or-row { cursor: default; }
 @media (min-width: 1024px) {
   .vip-dk .vip-dk-row { max-width: 760px; }
 }
+
+/* ===========================================================================
+   58. RFQ number tag (RfqNumberTag.jsx) — Fresh / R1 as a button for the
+       Estimation Executive and the owner, and its picker.
+   =========================================================================== */
+.vip-rfq-numtag {
+  background: var(--vip-teal-soft, transparent); border: 1px solid var(--vip-line); border-radius: var(--vip-r-pill);
+  min-height: 32px; padding: 2px 10px; font: inherit; font-weight: 700; color: var(--vip-ink); cursor: pointer;
+}
+.vip-rfq-numedit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 0 0 100%; margin: 6px 0; }
+.vip-rfq-numedit .vip-select { width: auto; min-width: 110px; }
+/* The lead card's title takes the whole line while its picker is open. */
+.vip-l2-rfq-head:has(.vip-rfq-numedit) { flex-wrap: wrap; }
+.vip-l2-rfq-head:has(.vip-rfq-numedit) .vip-l2-rfq-title { flex: 0 0 100%; }
+.vip-rfq-numedit .vip-error { flex: 0 0 100%; margin: 0; }
+/* The separator dots between a queue row's facts skip the picker's line. */
+.vip-e2 .vip-rfq-qrow-meta > .vip-rfq-numedit::before,
+.vip-e2 .vip-rfq-qrow-meta > .vip-rfq-numedit + *::before { content: none; }
+.vip-e2 .vip-rfq-qrow-meta > .vip-rfq-numtag { font-size: 13px; }

@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useState } from 'react'
 import { useCachedQuery } from '../hooks/useCachedQuery'
 import RfqQueueRow from './RfqQueueRow'
 import RfqEstimationActions from './RfqEstimationActions'
+import RfqNumberTag from './RfqNumberTag'
 import { fetchEstimationQueue } from '../lib/rfqQueries'
 import { DESK_QUEUE_REFRESH_MS, RFQ_STATUS, otherRevisionsWaiting, queueHeadNote, quoteSummary, revisionLabel, rfqLeadName, sortRfqsByWait } from '../lib/rfqDesk'
 import { parseTimestamp } from '../lib/dbTime'
@@ -130,6 +131,19 @@ function EstimationQueues({ viewer }) {
             rfq={rfq}
             others={siblings.get(rfq.id) ?? []}
             note={card === 'estimation' ? estimationNote(rfq) : null}
+            revTag={
+              <RfqNumberTag
+                rfq={rfq}
+                viewer={viewer}
+                label={revisionLabel(rfq)}
+                className="vip-rfq-rev"
+                onDone={(updated) => {
+                  replace(updated)
+                  setFlash({ card, text: `Number changed — ${rfqLeadName(rfq)} is now ${revisionLabel(updated)}.` })
+                }}
+                onMovedOn={handleMovedOn(rfq, card)}
+              />
+            }
           >
             <RfqEstimationActions
               rfq={rfq}

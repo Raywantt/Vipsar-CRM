@@ -4144,6 +4144,16 @@ on Lead Detail** ("Start a price revision" on the current quote,
 the send-back form there, not in a copy. Both strips are the Day Review's
 `DayKpiStrip`. The "being set up" Today card is gone.
 
+**Changing an RFQ's number (owner's ruling, 2026-12-25).** The Estimation
+Executive and the owner can set any RFQ they can open to Fresh or R1, R2…
+(`rfq_set_number()`, `canRenumberRfq`, `migration_rfq_set_number.sql`). The
+Fresh / R1 tag is the button (`RfqNumberTag`, one component) on estimation's
+two lists and on Lead Detail's RFQ card; the owner's RFQ Desk stays view only.
+The RFQ's kind follows the number, and so does the RFQ Raised activity behind
+it, so dates and reports agree; a price revision keeps its kind. Targets already
+counted stay counted. On a lead with a hand-set number the next RFQ continues
+from the highest standing one. Each change is an `rfq_events` 'renumbered' row.
+
 **Product segments = the product portfolio (owner's ruling, 2026-10-06).** The
 RFQ Raised form's "Product segment" chips are VIPSAR's ten products —
 `RFQ_SEGMENT_OPTIONS`, in the owner's order (Tostem, IN16, GIESTA, Noki, Sky
@@ -4761,6 +4771,13 @@ removing your own login.
   day**; its check query was not read back and no remark on a handed-off lead
   has been driven live) — a BDM may add remarks on any lead they brought in. Replaces
   policy `bdm_pool_insert` with `bdm_tagged_insert`.
+
+* **`migration_rfq_set_number.sql`** (2026-12-25, **run by the owner the
+  same day; the function answers live**) — `rfqs.number_set_at`, `rfq_set_number()`, the
+  'renumbered' event and a re-created `rfq_from_activity()`. **Re-running
+  `migration_rfq_replace_waiting.sql`, `migration_rfq_fresh_after_send_back.sql`,
+  `migration_lead_products.sql` or `migration_rfq_desk.sql` drops the
+  "continues from R3" rule — re-run this file after.** Not yet driven live.
 
 * **`migration_estimation_sees_all_orders.sql`** (2026-12-24, **run and verified live the
   same day** — `verify_estimation_sees_all_orders.sql` T01–T10 all PASS, 0 FAIL, as real

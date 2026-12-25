@@ -180,6 +180,13 @@ export function startPriceRevision(leadId) {
   return supabase.rpc('rfq_start_price_revision', { p_lead_id: leadId })
 }
 
+// rfq_set_number(): change an RFQ's number — 0 is Fresh, 3 is R3
+// (Schema/migration_rfq_set_number.sql). The RFQ Raised activity behind it
+// takes the matching kind.
+export function setRfqNumber(rfqId, number) {
+  return supabase.rpc('rfq_set_number', { p_rfq_id: rfqId, p_number: number })
+}
+
 // Both of the Estimation Executive's lists in one read — waiting for
 // estimation and with Lixil — since an RFQ moves from one to the other with a
 // tap and the screen keeps them as one set of rows. RLS scopes it to the

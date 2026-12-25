@@ -108,6 +108,28 @@ export function revisionLabel(rfq) {
   return rfq.revision > 0 ? `R${rfq.revision}` : 'Fresh'
 }
 
+// ---- Changing the number (owner's ruling, 2026-12-25) ----
+//
+// rfq_set_number(): the Estimation Executive or the owner, any status.
+export function canRenumberRfq(role) {
+  return canEstimateRfqs(role)
+}
+
+// The number the label shows: 0 is "Fresh" (a price revision's "no number").
+export function rfqNumber(rfq) {
+  return rfq?.kind === 'fresh' ? 0 : (rfq?.revision ?? 0)
+}
+
+// Fresh, R1 … R10, or further when the lead is already near the end. The
+// function takes up to 99.
+export function rfqNumberChoices(rfq) {
+  const top = Math.min(99, Math.max(10, rfqNumber(rfq) + 3))
+  return Array.from({ length: top + 1 }, (_, n) => ({
+    value: n,
+    label: n > 0 ? `R${n}` : rfq?.kind === 'price_revision' ? 'No number' : 'Fresh',
+  }))
+}
+
 // When the RFQ arrived at the step it is on now — the clock "waiting N days"
 // reads. A price revision starts at estimation with no approval, so its
 // raised_at stands in.
