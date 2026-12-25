@@ -65,6 +65,7 @@ const EVERY_ROLE = [
   'accountant',
   // Created empty (2026-12-25): Today and Profile only.
   'ops_coordinator',
+  'ops_head',
 ]
 
 function App() {

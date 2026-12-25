@@ -4767,6 +4767,12 @@ removing your own login.
 
 ### Outstanding migrations
 
+* **`migration_ops_head_role.sql`** (2026-12-25, **not yet run**; safe before or
+  after the deploy) — adds the role `ops_head` ("Ops Head"), empty like
+  `ops_coordinator`: login, a "being set up" Today and Profile, no capability.
+  Re-creates `employees_role_check` with all 10 roles, so **re-run it after any
+  re-run of `migration_ops_coordinator_role.sql`** or the files that one names.
+
 * **`migration_ops_coordinator_role.sql`** (2026-12-25, **not yet run**; safe
   before or after the deploy) — adds the role `ops_coordinator` ("Ops
   Coordinator") and nothing else: it re-creates `employees_role_check` (9 roles).

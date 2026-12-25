@@ -40,6 +40,9 @@ export const ROLES = {
   // leads, reports to nobody and has no capability below until the owner says
   // what the role does.
   OPS_COORDINATOR: 'ops_coordinator',
+  // The head of operations (owner, 2026-12-25). Also created empty: login,
+  // Today (a "being set up" card) and Profile, nothing else.
+  OPS_HEAD: 'ops_head',
 }
 
 // Order is deliberate: it's the order these appear in every dropdown, running
@@ -55,6 +58,7 @@ export const ROLE_OPTIONS = [
   { value: ROLES.ESTIMATION_EXECUTIVE, label: 'Estimation Executive' },
   { value: ROLES.ACCOUNTANT, label: 'Accountant' },
   { value: ROLES.OPS_COORDINATOR, label: 'Ops Coordinator' },
+  { value: ROLES.OPS_HEAD, label: 'Ops Head' },
   { value: ROLES.OWNER, label: 'Owner' },
 ]
 

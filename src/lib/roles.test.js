@@ -324,10 +324,12 @@ describe('the accountant and post-sales', () => {
 
 // The Ops Coordinator was created empty (2026-12-25): a name in the dropdowns,
 // Today and Profile, and no capability at all.
-describe('the ops coordinator', () => {
+describe('the ops roles (ops coordinator and ops head)', () => {
   it('is offered in the role dropdowns, with its name', () => {
     expect(ROLE_OPTIONS.map((o) => o.value)).toContain('ops_coordinator')
     expect(roleLabel(ROLES.OPS_COORDINATOR)).toBe('Ops Coordinator')
+    expect(ROLE_OPTIONS.map((o) => o.value)).toContain('ops_head')
+    expect(roleLabel(ROLES.OPS_HEAD)).toBe('Ops Head')
   })
 
   it('has no capability yet', () => {
@@ -360,7 +362,9 @@ describe('the ops coordinator', () => {
       canMakeDocket,
     ]) {
       expect(can(ROLES.OPS_COORDINATOR)).toBe(false)
+      expect(can(ROLES.OPS_HEAD)).toBe(false)
     }
     expect(canExportLeads(ROLES.OPS_COORDINATOR)).toBe(false)
+    expect(canExportLeads(ROLES.OPS_HEAD)).toBe(false)
   })
 })
