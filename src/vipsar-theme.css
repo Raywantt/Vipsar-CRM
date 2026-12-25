@@ -6781,6 +6781,7 @@ button.vip-biz-label:focus-visible { outline: 2px solid #ffffff; box-shadow: 0 0
   /* Under the logo, above the first link; centred in the closed rail. */
   .vip-biz-rail { display: flex; justify-content: center; margin: 0 0 8px; flex: 0 0 auto; }
   .vip-biz-rail:empty { display: none; }  /* one business: no label, no gap */
+  .vip-biz-rail:empty { display: none; }  /* one business: no label, no gap */
 }
 
 .vip-biz-choose {

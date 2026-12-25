@@ -4595,7 +4595,7 @@ Tostem's. `SEAFORM.md` holds the decisions and the build log.
   shared.
 * **Who is asked.** Someone in both businesses picks on opening the app
   (`BusinessChooser`) and can switch from the label on Today. Someone in one
-  goes straight in and sees a plain label.
+  goes straight in and sees **no label at all** (owner, 2026-12-25).
 * **What differs lives in `src/lib/businessConfig.js`** (stages, sources,
   products' features: no RFQ desk, offices, targets, Architect Network or
   joinery on Seaform). The lists are built when the app loads, so changing

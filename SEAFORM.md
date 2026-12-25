@@ -46,7 +46,7 @@ the most valuable thing the CRM can show.
 | D11 | Seaform's real process | **Placeholder**, to come from the owner later (Phase 5). |
 | D12 | Seaform's colour | **Plum** `#6e3b7a` (tint `#f2e9f4`). Tostem keeps its blue. |
 | D13 | Choosing a business (2026-12-16) | People in both are **asked when the app is opened**, before Today. To change, they **tap the label on Today only**; everywhere else the label does nothing. No switch bar. |
-| D14 | Everyone else (2026-12-16) | A plain "Tostem" or "Seaform" label. |
+| D14 | Everyone else (2026-12-16, changed 2026-12-25) | **No label at all.** Only people in both businesses see "Tostem" / "Seaform". |
 | D15 | "Both" (2026-12-16) | **Left for later.** The choice is Tostem or Seaform for now; D3's combined view still happens, in Phase 4. |
 | D16 | Seaform's products | **Kitchen** and **Wardrobes**. |
 | D17 | Lead sources | Scanning, Referral, Architect referral, Walk-in and **Seaform** (leads the brand passes on, Lixil's counterpart). No Lixil. |
