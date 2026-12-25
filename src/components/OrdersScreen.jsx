@@ -6,6 +6,7 @@ import OrdersSidePanel from './OrdersSidePanel'
 import { fetchOrdersBoard } from '../lib/orderQueries'
 import {
   BOARD_STALE_MS,
+  DOCKET_PHASES,
   ORDER_PHASES,
   ORDER_STAGES,
   currentStepText,
@@ -41,7 +42,6 @@ import { territoryLabel } from '../lib/territoryOptions'
 // Claude Design will redraw it.
 
 const NO_ROWS = []
-const NO_PHASES = []
 const SHORT = { booking: 'Booking', documents: 'Documents', visits: 'Visits', measure: 'Measurement' }
 
 function Marks({ row }) {
@@ -93,8 +93,7 @@ function OrdersScreen() {
   const postSales = useMemo(() => postSalesRows(everything), [everything])
   const all = isProduction ? production : postSales
   const phaseOf = isProduction ? docketPhaseOf : orderPhase
-  // Production has no step chips: its two sections say it (owner, 2026-12-24).
-  const phaseList = isProduction ? NO_PHASES : ORDER_PHASES
+  const phaseList = isProduction ? DOCKET_PHASES : ORDER_PHASES
   const counts = useMemo(() => {
     const c = Object.fromEntries(phaseList.map((p) => [p.key, 0]))
     for (const r of all) c[phaseOf(r)] += 1
@@ -104,9 +103,6 @@ function OrdersScreen() {
     const kept = filterOrders(all, { search, phase, owner, office, phaseOf })
     return isProduction ? sortProductionRows(kept) : sortOrders(kept)
   }, [all, search, phase, owner, office, phaseOf, isProduction])
-  // sortProductionRows puts the waiting ones first, then the made ones.
-  const pendingDockets = useMemo(() => (isProduction ? shown.filter((r) => docketPhaseOf(r) === 'waiting') : NO_ROWS), [shown, isProduction])
-  const doneDockets = useMemo(() => (isProduction ? shown.filter((r) => docketPhaseOf(r) === 'made') : NO_ROWS), [shown, isProduction])
   const owners = useMemo(() => ownerOptions(all), [all])
   const offices = useMemo(() => officeOptions(all), [all])
   const phases = phaseList.filter((p) => counts[p.key] > 0)
@@ -230,85 +226,51 @@ function OrdersScreen() {
           <p className="vip-empty vip-t2-card-pad">Nothing here yet. A deal appears as soon as its final measurement is in.</p>
         ) : rows.length === 0 ? (
           <p className="vip-empty vip-t2-card-pad">No won deals yet. A deal appears here as soon as it is marked Won.</p>
-        ) : isProduction ? (
-          <div className="vip-ob-split">
-            <div className="vip-ob-sec">
-              <h3 className="vip-ob-sec-head">
-                Docket pending <span className="vip-t2-count">{pendingDockets.length}</span>
-              </h3>
-              {pendingDockets.length === 0 ? (
-                <p className="vip-empty vip-t2-card-pad">{filtered ? 'No order matches.' : 'No docket is waiting.'}</p>
-              ) : (
-                <table className="vip-ob-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Client</th>
-                      <th scope="col">Salesperson</th>
-                      <th scope="col">Office</th>
-                      <th scope="col">Measured</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pendingDockets.map((r) => (
-                      <tr key={r.order_id} className={`vip-ob-row${openId === r.order_id ? ' vip-ob-row-open' : ''}`}>
-                        <ClientCell row={r} onOpen={openOrder} />
-                        <td data-label="Salesperson">{r.owner_name ?? '—'}</td>
-                        <td data-label="Office">{r.office_territory ? territoryLabel(r.office_territory) : '—'}</td>
-                        <td data-label="Measured">
-                          <span className="vip-ob-cell">
-                            {visitDayLabel(r.measurement?.measured_on) ?? '—'}
-                            <span className="vip-ob-sub"> · {r.measurement?.windows} windows</span>
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-
-            <div className="vip-ob-sec">
-              <h3 className="vip-ob-sec-head">
-                Docket completed <span className="vip-t2-count">{doneDockets.length}</span>
-              </h3>
-              {doneDockets.length === 0 ? (
-                <p className="vip-empty vip-t2-card-pad">{filtered ? 'No order matches.' : 'No docket has been made yet.'}</p>
-              ) : (
-                <table className="vip-ob-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Client</th>
-                      <th scope="col">Salesperson</th>
-                      <th scope="col">Office</th>
-                      <th scope="col">Production docket</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {doneDockets.map((r) => (
-                      <tr key={r.order_id} className={`vip-ob-row${openId === r.order_id ? ' vip-ob-row-open' : ''}`}>
-                        <ClientCell row={r} onOpen={openOrder} />
-                        <td data-label="Salesperson">{r.owner_name ?? '—'}</td>
-                        <td data-label="Office">{r.office_territory ? territoryLabel(r.office_territory) : '—'}</td>
-                        <td data-label="Production docket" className="vip-ob-step">
-                          <span className="vip-ob-stepwrap">
-                            <span className="vip-ob-steptext">{docketSummary(r.docket)}</span>
-                            <span className="vip-ob-sub">
-                              Made {orderDay(r.docket?.made_at) ?? '—'}
-                              {r.docket?.maker?.name ? ` · ${r.docket.maker.name}` : ''}
-                            </span>
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          </div>
-        ) : postSales.length === 0 ? (
+        ) : !isProduction && postSales.length === 0 ? (
           <p className="vip-empty vip-t2-card-pad">No order is waiting for its final measurement.</p>
         ) : shown.length === 0 ? (
           <p className="vip-empty vip-t2-card-pad">No order matches.</p>
+        ) : isProduction ? (
+          <table className="vip-ob-table">
+            <thead>
+              <tr>
+                <th scope="col">Client</th>
+                <th scope="col">Salesperson</th>
+                <th scope="col">Office</th>
+                <th scope="col">Measured</th>
+                <th scope="col">Production docket</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((r) => (
+                <tr key={r.order_id} className={`vip-ob-row${openId === r.order_id ? ' vip-ob-row-open' : ''}`}>
+                  <ClientCell row={r} onOpen={openOrder} />
+                  <td data-label="Salesperson">{r.owner_name ?? '—'}</td>
+                  <td data-label="Office">{r.office_territory ? territoryLabel(r.office_territory) : '—'}</td>
+                  <td data-label="Measured">
+                    <span className="vip-ob-cell">
+                      {visitDayLabel(r.measurement?.measured_on) ?? '—'}
+                      <span className="vip-ob-sub"> · {r.measurement?.windows} windows</span>
+                    </span>
+                  </td>
+                  <td data-label="Production docket" className="vip-ob-step">
+                    <span className="vip-ob-stepwrap">
+                      <span className={`vip-ob-phase vip-ob-phase-${docketPhaseOf(r) === 'made' ? 'measured' : 'measure'}`}>
+                        {docketPhaseOf(r) === 'made' ? 'Docket completed' : 'Docket pending'}
+                      </span>
+                      {r.docket && <span className="vip-ob-steptext">{docketSummary(r.docket)}</span>}
+                      {r.docket && (
+                        <span className="vip-ob-sub">
+                          Made {orderDay(r.docket.made_at) ?? '—'}
+                          {r.docket.maker?.name ? ` · ${r.docket.maker.name}` : ''}
+                        </span>
+                      )}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         ) : (
           <table className="vip-ob-table">
             <thead>

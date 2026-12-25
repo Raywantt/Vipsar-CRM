@@ -36,8 +36,8 @@ export function orderStagesFor(role) {
 // The Production tab: the orders whose final measurement is in (the docket is
 // the next step), and where each stands on it.
 export const DOCKET_PHASES = [
-  { key: 'waiting', label: 'Waiting for docket' },
-  { key: 'made', label: 'Docket made' },
+  { key: 'waiting', label: 'Docket pending' },
+  { key: 'made', label: 'Docket completed' },
 ]
 
 export function productionRows(rows = []) {
