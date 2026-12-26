@@ -144,6 +144,17 @@ const RFQ_KINDS = ['rfq_new', 'rfq_approved', 'rfq_sent_back', 'rfq_bounced', 'r
 const RFQ_KIND_SET = new Set(RFQ_KINDS)
 
 // src/lib/rfqDesk.js's segment labels, which this runtime can't import.
+const FOLLOW_UP_TYPE_LABELS: Record<string, string> = {
+  site_visit: 'Site visit',
+  call: 'Call',
+  client_meeting: 'Client meeting',
+  architect_meeting: 'Architect meeting',
+  rfq_raised: 'RFQ raised',
+  design_sheet: 'Design sheet',
+  office_day: 'Office day',
+  booking_update: 'Booking update',
+}
+
 const RFQ_SEGMENT_LABELS = {
   windows: 'Windows',
   giesta: 'Giesta',
@@ -356,7 +367,7 @@ async function drainFollowUps(supabase, now) {
   while (offset < FOLLOWUP_RUN_LIMIT) {
     const { data: page, error: fetchError } = await supabase
       .from('follow_ups')
-      .select('id, assigned_to, title, notes, due_date, due_time, notified_at, lead_id, parties(name)')
+      .select('id, assigned_to, notes, due_date, due_time, notified_at, lead_id, planned_activity_type, parties(name)')
       .eq('status', 'open')
       .lte('due_date', istToday(now))
       .order('due_date', { ascending: true })
@@ -386,12 +397,12 @@ async function drainFollowUps(supabase, now) {
     const overdueBy = Math.floor(
       (new Date(`${istToday(now)}T00:00:00Z`).getTime() - new Date(`${f.due_date}T00:00:00Z`).getTime()) / 86400000
     )
+    // No title (owner, 2026-12-26): who it's about, then the type and notes.
+    const about = f.parties?.name ?? 'Follow-up reminder'
+    const type = FOLLOW_UP_TYPE_LABELS[f.planned_activity_type ?? '']
     const payload = JSON.stringify({
-      title: overdueBy > 0 ? `${overdueBy}d overdue: ${f.title}` : f.title,
-      // The notes are the actual instruction. Showing them here matters more
-      // than usual, because the reminder's own notes were until recently
-      // unreadable on every screen in the app.
-      body: f.notes || (f.parties?.name ? `Re: ${f.parties.name}` : 'Follow-up reminder'),
+      title: overdueBy > 0 ? `${overdueBy}d overdue: ${about}` : about,
+      body: [type, f.notes].filter(Boolean).join(' · ') || 'Follow-up reminder',
       url: f.lead_id ? `/leads/${f.lead_id}` : '/',
     })
 

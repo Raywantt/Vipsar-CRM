@@ -2,9 +2,25 @@ import { useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { FOLLOWUP_OPTIONS, followupDateFor } from '../lib/followupDates'
 import { createFollowUp } from '../lib/followUpQueries'
+import { defaultFollowUpTitle } from '../lib/followUpTitle'
 import { LOGGABLE_ACTIVITY_TYPES } from '../lib/activityTypes'
 import LeadSearchSelect from './LeadSearchSelect'
 import { errorMessage } from '../lib/errorMessage'
+
+// Quick times. Nothing picked means 10 am, the reminder sender's own default.
+const TIME_OPTIONS = [
+  { value: '12:00', label: '12 pm' },
+  { value: '15:00', label: '3 pm' },
+  { value: '17:00', label: '5 pm' },
+]
+
+// "Sun 27 Dec", the day a date button lands on.
+function dayLabel(iso) {
+  const d = new Date(`${iso}T00:00:00`)
+  const weekday = d.toLocaleDateString('en-GB', { weekday: 'short' })
+  const month = d.toLocaleDateString('en-GB', { month: 'short' })
+  return `${weekday} ${d.getDate()} ${month}`
+}
 
 // assignedTo is locked, not a picker — the caller (Home for a self reminder,
 // EmployeeProfile for an owner assigning one, LeadQuickActions for a reminder
@@ -31,7 +47,7 @@ function FollowUpForm({ assignedTo, createdBy, lead = null, onSaved, onCancel })
   const [followupChoice, setFollowupChoice] = useState('')
   const [customDate, setCustomDate] = useState('')
   const [dueTime, setDueTime] = useState('')
-  const [title, setTitle] = useState('')
+  const [otherTime, setOtherTime] = useState(false)
   const [notes, setNotes] = useState('')
   const [pickedLead, setPickedLead] = useState(null)
   const [activityType, setActivityType] = useState('')
@@ -43,14 +59,10 @@ function FollowUpForm({ assignedTo, createdBy, lead = null, onSaved, onCancel })
   // A preset lead always wins over the picker (the picker isn't rendered in
   // that case anyway).
   const linkedLead = lead ?? pickedLead
-
-  function handleLeadSelect(nextLead) {
-    setPickedLead(nextLead)
-    if (!nextLead) setActivityType('')
-  }
+  const typeOptions = [...LOGGABLE_ACTIVITY_TYPES, { value: 'other', label: 'Other' }]
 
   async function handleSave() {
-    if (!dueDate || !title.trim() || saving) return
+    if (!dueDate || saving) return
     setSaving(true)
     setError(null)
 
@@ -59,8 +71,9 @@ function FollowUpForm({ assignedTo, createdBy, lead = null, onSaved, onCancel })
       createdBy,
       partyId: linkedLead?.party_id ?? null,
       leadId: linkedLead?.id ?? null,
-      activityType: linkedLead ? activityType || null : null,
-      title: title.trim(),
+      activityType: activityType || null,
+      // Never shown. The column is required, so it is written for the row.
+      title: defaultFollowUpTitle(linkedLead, activityType),
       notes: notes.trim() || null,
       dueDate,
       dueTime: dueTime || null,
@@ -84,89 +97,131 @@ function FollowUpForm({ assignedTo, createdBy, lead = null, onSaved, onCancel })
   }
 
   return (
-    <div className="vip-form vip-section-split">
-      <div className="vip-field">
-        When
-        <div className="vip-chip-wrap">
-          {FOLLOWUP_OPTIONS.map((label) => (
+    <div className="vip-form vip-section-split vip-nf">
+      {!lead && (
+        <div className="vip-nf-group">
+          {pickedLead && <span className="vip-nf-label">Lead</span>}
+          <LeadSearchSelect
+            onSelect={setPickedLead}
+            employeeId={assignedTo}
+            allLeads={searchAllLeads}
+            label={
+              <span>
+                Lead <span className="vip-field-hint">optional</span>
+              </span>
+            }
+            introNote={false}
+          />
+        </div>
+      )}
+
+      <div className="vip-nf-group">
+        <span className="vip-nf-label">
+          Type <span className="vip-field-hint">optional</span>
+        </span>
+        <div className="vip-nf-opts" role="group" aria-label="Type">
+          {typeOptions.map((opt) => (
             <button
-              key={label}
+              key={opt.value}
               type="button"
-              className="vip-chip-select"
-              aria-pressed={followupChoice === label}
-              onClick={() => setFollowupChoice(label)}
+              className="vip-nf-opt"
+              aria-pressed={activityType === opt.value}
+              onClick={() => setActivityType(activityType === opt.value ? '' : opt.value)}
             >
-              {label}
+              {opt.label}
             </button>
           ))}
         </div>
       </div>
-      {followupChoice === 'Custom date' && (
-        <input type="date" className="vip-input" value={customDate} onChange={(e) => setCustomDate(e.target.value)} />
-      )}
 
-      <label className="vip-field">
-        Time <span className="vip-field-hint">optional</span>
-        <input type="time" className="vip-input" value={dueTime} onChange={(e) => setDueTime(e.target.value)} />
-      </label>
-
-      <label className="vip-field">
-        What's this reminder about?
-        <input
-          className="vip-input"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="e.g. Call about quote follow-up"
-        />
-      </label>
-
-      {!lead && (
-        <div className="vip-field">
-          Related lead <span className="vip-field-hint">optional</span>
-          <LeadSearchSelect onSelect={handleLeadSelect} employeeId={assignedTo} allLeads={searchAllLeads} />
-        </div>
-      )}
-
-      {linkedLead && (
-        <div className="vip-field">
-          Type of follow-up <span className="vip-field-hint">optional</span>
-          <div className="vip-chip-wrap">
-            {LOGGABLE_ACTIVITY_TYPES.map((opt) => (
+      <div className="vip-nf-group">
+        <span className="vip-nf-label">When</span>
+        <div className="vip-nf-dates" role="group" aria-label="When">
+          {FOLLOWUP_OPTIONS.map((label) => {
+            const isCustom = label === 'Custom date'
+            const day = followupDateFor(label, customDate)
+            return (
               <button
-                key={opt.value}
+                key={label}
                 type="button"
-                className="vip-chip-select"
-                aria-pressed={activityType === opt.value}
-                onClick={() => setActivityType(opt.value)}
+                className="vip-nf-opt vip-nf-date"
+                aria-pressed={followupChoice === label}
+                onClick={() => setFollowupChoice(label)}
               >
-                {opt.label}
+                <span>{isCustom ? 'Pick date' : label}</span>
+                <span className="vip-nf-day">{day ? dayLabel(day) : 'Any day'}</span>
               </button>
-            ))}
-            <button
-              type="button"
-              className="vip-chip-select"
-              aria-pressed={activityType === 'other'}
-              onClick={() => setActivityType('other')}
-            >
-              Other
-            </button>
-          </div>
+            )
+          })}
         </div>
-      )}
+        {followupChoice === 'Custom date' && (
+          <input
+            type="date"
+            className="vip-input"
+            aria-label="Date"
+            value={customDate}
+            onChange={(e) => setCustomDate(e.target.value)}
+          />
+        )}
+      </div>
+
+      <div className="vip-nf-group">
+        <span className="vip-nf-label">
+          Time <span className="vip-field-hint">10 am if you don&apos;t pick</span>
+        </span>
+        <div className="vip-nf-opts" role="group" aria-label="Time">
+          {TIME_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              className="vip-nf-opt"
+              aria-pressed={!otherTime && dueTime === opt.value}
+              onClick={() => {
+                setDueTime(!otherTime && dueTime === opt.value ? '' : opt.value)
+                setOtherTime(false)
+              }}
+            >
+              {opt.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="vip-nf-opt"
+            aria-pressed={otherTime}
+            onClick={() => {
+              setDueTime('')
+              setOtherTime(!otherTime)
+            }}
+          >
+            Other time
+          </button>
+        </div>
+        {otherTime && (
+          <input
+            type="time"
+            className="vip-input"
+            aria-label="Time"
+            value={dueTime}
+            onChange={(e) => setDueTime(e.target.value)}
+          />
+        )}
+      </div>
 
       <label className="vip-field">
-        Notes <span className="vip-field-hint">optional</span>
-        <textarea className="vip-textarea" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <span>
+          Notes <span className="vip-field-hint">optional</span>
+        </span>
+        <textarea className="vip-textarea" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </label>
 
       {error && <p className="vip-error" role="alert">{error}</p>}
 
-      <div className="vip-btn-row">
-        <button type="button" className="vip-btn vip-btn-sm" disabled={!dueDate || !title.trim() || saving} onClick={handleSave}>
+      <div className="vip-btn-row vip-nf-actions">
+        <button type="button" className="vip-btn vip-nf-save" disabled={!dueDate || saving} onClick={handleSave}>
           {saving ? 'Saving…' : 'Save reminder'}
         </button>
         {onCancel && (
-          <button type="button" className="vip-btn vip-btn-secondary vip-btn-sm" onClick={onCancel} disabled={saving}>
+          <button type="button" className="vip-btn vip-btn-secondary" onClick={onCancel} disabled={saving}>
             Cancel
           </button>
         )}

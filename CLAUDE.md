@@ -2238,8 +2238,16 @@ rows are the desk's `RfqQueueRow`. Verified with sample data only (375px and
 >   `compareFollowUps` is the same order client-side.
 
 `follow_ups` (self-service reminders, not tied to logging an activity) plus
-`push_subscriptions` (one row per browser/device). Required: due date and a
-short title. Optional: time, a linked lead, an activity-type tag, notes.
+`push_subscriptions` (one row per browser/device). Required on the form: a due
+date. Optional: a linked lead, type, time, notes. **No title anywhere (owner,
+2026-12-26)**: rows, the day sheet and the push show who it's about, the type
+and the notes. `follow_ups.title` is still written (required column, and the
+hold review is found by it) but never shown. **The create form
+(2026-12-26, owner's rulings; theme section 61, `.vip-nf`)** reads Lead → Type →
+When → Time → Notes, opens inside the card, and is the same on every
+mount. Date buttons show the day they land on; time is 12 pm / 3 pm / 5 pm /
+Other (none = 10 am). The stored title is written from the type and lead
+(`followUpTitle.js`); a type can be picked with no lead.
 
 * **`FollowUpForm`/`FollowUpList`** are the shared create form and row list,
   reused by all four surfaces. Date presets come from

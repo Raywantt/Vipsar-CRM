@@ -7381,3 +7381,28 @@ div.vip-or-row { cursor: default; }
 .vip-e2 .vip-rfq-qrow-meta > .vip-rfq-numedit::before,
 .vip-e2 .vip-rfq-qrow-meta > .vip-rfq-numedit + *::before { content: none; }
 .vip-e2 .vip-rfq-qrow-meta > .vip-rfq-numtag { font-size: 13px; }
+
+/* ===========================================================================
+   61. New follow-up form (FollowUpForm.jsx, .vip-nf). Tokens only: it is
+   mounted on v2 screens and on the exec profile, which is not v2 yet.
+   =========================================================================== */
+.vip-nf .vip-nf-group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.vip-nf .vip-nf-label { font-size: 13px; font-weight: 600; color: var(--vip-ink); }
+.vip-nf .vip-field-hint { font-size: 12px; font-weight: 500; color: var(--vip-muted); }
+.vip-nf-opts, .vip-nf-dates { display: flex; flex-wrap: wrap; gap: 8px; }
+.vip-nf-opt {
+  flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 12px;
+  border: 0; border-radius: 12px; cursor: pointer; white-space: nowrap;
+  background: var(--vip-track, var(--vip-canvas-2)); color: var(--vip-body); font: 600 13.5px var(--vip-sans);
+}
+.vip-nf-opt[aria-pressed='true'] {
+  background: var(--vip-v2-tint, var(--vip-teal-soft)); color: var(--vip-v2-tint-ink, var(--vip-teal)); font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.vip-nf-date { flex: 1 1 92px; flex-direction: column; gap: 1px; padding: 7px 8px; }
+.vip-nf-day { font-size: 11.5px; font-weight: 500; color: var(--vip-muted); }
+.vip-nf-opt[aria-pressed='true'] .vip-nf-day { color: inherit; }
+.vip-nf .vip-nf-actions .vip-nf-save { flex: 1 1 auto; justify-content: center; }
+@media (max-width: 1023.98px) {
+  .vip-nf .vip-input, .vip-nf .vip-textarea { font-size: 16px; }
+}

@@ -141,13 +141,11 @@ function LogActivityLeadPanel({ mode, leadId, enabled, onChange, justLoggedId = 
           </div>
           {openFollowUps.map((f) => {
             const chip = dueChip(f.due_date)
-            const meta = [f.activity_type ? ACTIVITY_LABELS[f.activity_type] : null, f.assigned_to_employee?.name]
-              .filter(Boolean)
-              .join(' · ')
+            const meta = [f.assigned_to_employee?.name, f.notes].filter(Boolean).join(' · ')
             return (
               <div key={f.id} className="vip-la-fu">
                 <div className="vip-la-fu-main">
-                  <div className="vip-la-fu-t">{f.title}</div>
+                  <div className="vip-la-fu-t">{ACTIVITY_LABELS[f.activity_type] ?? 'Follow-up'}</div>
                   {meta && <div className="vip-la-fu-m">{meta}</div>}
                 </div>
                 <span className={`vip-la-chip${chip.tone === 'bad' ? ' vip-la-chip-bad' : ''}`}>{chip.label}</span>

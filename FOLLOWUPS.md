@@ -105,6 +105,9 @@ activity step at completion (Rule 4.3).
 
 **RULE 3.3 — Required fields: assignee, title, due date.** Everything else — time,
 lead, party, activity type, notes — is optional. Unchanged from today's schema.
+Since 2026-12-26 nobody types or sees a title (owner's ruling; this replaces Rule
+5.6): it is written from the type and lead (`src/lib/followUpTitle.js`) and rows show
+who it's about, the type and the notes.
 
 **RULE 3.4 — The hold review is a distinguished follow-up.** A follow-up created by
 the On Hold flow is badged as the hold review, is the one that drives the lead's

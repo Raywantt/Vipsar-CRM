@@ -181,15 +181,13 @@ function FollowUpRow({ f, viewerId, onMarkDone, onCancel, onReschedule, onReopen
         title={expanded ? 'Hide details' : 'Show details'}
       >
         <span className="vip-fu-head-main">
-          {/* Rule 5.6 — the title ALWAYS renders, never as a fallback for
-              something else. It is the actual instruction. */}
+          {/* Rule 5.6 — no title (owner, 2026-12-26): who it's about, then
+              the type and the notes. */}
           <span className={f.status === FOLLOW_UP_OPEN ? 'vip-fu-title' : 'vip-fu-title vip-fu-title-closed'}>
-            {f.title}
+            {linkLabel ?? typeLabel ?? 'Follow-up'}
           </span>
           <span className="vip-fu-meta">
-            {typeLabel}
-            {typeLabel && linkLabel ? ' · ' : ''}
-            {linkLabel}
+            {linkLabel ? typeLabel : null}
             <BdmChip bdmEmployeeId={f.leads?.bdm_employee_id} />
           </span>
           {/* Rule 5.8 — a clipped note must look expandable, and the caret
@@ -246,8 +244,8 @@ function FollowUpRow({ f, viewerId, onMarkDone, onCancel, onReschedule, onReopen
 
           {isMigrated(f) && (
             <p className="vip-fu-warn">
-              Created automatically from this lead's old follow-up date. Its title and
-              the person it's assigned to were inferred — nobody recorded who set it.
+              Created automatically from this lead's old follow-up date. The person
+              it's assigned to was inferred — nobody recorded who set it.
             </p>
           )}
 

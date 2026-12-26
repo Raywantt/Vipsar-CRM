@@ -855,8 +855,7 @@ function shapeFollowUp(f) {
   const kind = f.activity_type ? ACTIVITY_LABELS[f.activity_type] ?? 'Follow-up' : 'Follow-up'
   return {
     id: f.id,
-    party: leadName(f.leads, f.parties) || f.title,
-    title: f.title,
+    party: leadName(f.leads, f.parties) || 'Follow-up',
     leadId: f.lead_id,
     stage: f.leads?.current_stage ? { label: stageLabel(f.leads.current_stage), chipClass: stageChipClass(f.leads.current_stage) } : null,
     due: time ? `Due ${time} · ${kind}` : kind,
